@@ -92,7 +92,12 @@ export function TypingLegend({
           </button>
         ) : null}
 
-        {loading ? <span className="legend-note">loading…</span> : null}
+        {/* With no swatches yet the list below shows placeholders; with some, a spinner. */}
+        {loading && entries.length > 0 ? (
+          <span className="legend-note" role="status">
+            <span className="spinner" aria-hidden="true" /> updating…
+          </span>
+        ) : null}
         {error ? <span className="legend-note error">{error}</span> : null}
       </div>
 
@@ -102,6 +107,17 @@ export function TypingLegend({
             ? "Choose a column to colour by."
             : "No isolate data for the leaves on screen."}
         </p>
+      ) : null}
+
+      {loading && entries.length === 0 ? (
+        <ul className="legend-swatches" role="status" aria-label="Loading isolate data">
+          {[5, 7, 4].map((width) => (
+            <li key={width} className="legend-placeholder">
+              <span className="skeleton swatch" />
+              <span className="skeleton" style={{ width: `${width}em` }} />
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       <ul className="legend-swatches">

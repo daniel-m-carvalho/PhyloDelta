@@ -173,6 +173,7 @@ html, body { overflow: hidden; }
 .side-counts strong { color: var(--accent); }
 
 .panels {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
@@ -469,6 +470,7 @@ html, body { overflow: hidden; }
  * the upload did not work when it did.
  */
 .upload-status.partial { color: var(--warn); }
+.upload-status.working { color: var(--ink); display: flex; align-items: center; gap: 8px; }
 
 /*
  * Leaving a comparison is a navigation, so it looks like a button rather than
@@ -832,3 +834,77 @@ html, body { overflow: hidden; }
 }
 .key-column-note { font-size: 12px; color: var(--muted); }
 .key-column-note.failed { color: var(--danger); }
+
+/* --- waiting (§57) ---
+ * One look for everything that waits on the server: a shimmer bar where a value
+ * will be, a spinner beside words. Still for anyone who asked for less motion. */
+.skeleton {
+  display: inline-block;
+  height: 0.9em;
+  min-width: 2em;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--line) 25%, var(--bg) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spinner-turn 0.8s linear infinite;
+}
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .spinner { animation: none; }
+}
+
+/* The first slice of a panel: the whole panel waits, not a corner of it. */
+.panel-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* A re-root building: both panels behind a veil, the view itself inert. */
+.panels-blocked {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(251 251 253 / 78%);
+}
+.panels-blocked-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Paused controls look paused: the wrappers are display: contents, so their children dim. */
+.upload [inert] > *, .app-bar [inert] > * { opacity: 0.5; transition: opacity 0.2s; }
+
+.legend-placeholder .skeleton.swatch { width: 12px; min-width: 12px; height: 12px; }
