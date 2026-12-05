@@ -37,14 +37,32 @@ Then open <http://localhost:3001>. The API is on <http://localhost:8001> (refere
 To change the ports, set the machine's memory budget or turn on login, copy `.env.example` to
 `.env` and fill it in; [`deploy/README.md`](deploy/README.md) explains each setting.
 
-**For development**, in three terminals (needs Python 3.12 with [uv](https://docs.astral.sh/uv/),
-and Node 20.19+ or 22.12+):
+**For development**, in three terminals, each started from the repository root (needs Python 3.12
+with [uv](https://docs.astral.sh/uv/), and Node 20.19+ or 22.12+). Run one block per terminal; the
+API and the worker keep running.
+
+Once, to build the demo data:
 
 ```bash
-cd code/server && uv sync && uv run phylodelta build-all             # once: builds the demo data
-cd code/server && uv run uvicorn phylodelta.api.app:app --reload     # API on :8000
-cd code/server && uv run phylodelta worker                           # computes uploaded comparisons
-cd code && npm install && npm start                                  # web app on :5173
+cd code/server && uv sync && uv run phylodelta build-all
+```
+
+Terminal 1, the API on :8000:
+
+```bash
+cd code/server && uv run uvicorn phylodelta.api.app:app --reload
+```
+
+Terminal 2, the worker that computes uploaded comparisons:
+
+```bash
+cd code/server && uv run phylodelta worker
+```
+
+Terminal 3, the web app on :5173:
+
+```bash
+cd code && npm install && npm start
 ```
 
 ## Repository
