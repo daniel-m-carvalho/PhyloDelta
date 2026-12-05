@@ -4,8 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "../api/client";
-import type { MetricSummary } from "../api/types";
-import { UploadPanel } from "./UploadPanel";
+import type { ComparisonStatus, MetricSummary } from "../api/types";
+import { UploadPanel, uploadStage } from "./UploadPanel";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -44,5 +44,16 @@ describe("UploadPanel", () => {
     );
     expect([...host.querySelectorAll("option")].some((o) => o.textContent?.includes("Robinson-Foulds"))).toBe(true);
     expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe("uploadStage", () => {
+  // Said beside a spinner while the form is paused (§57): each stage the wait goes through.
+  it("names each stage of an upload in order", () => {
+    const at = (status: string) => ({ status }) as unknown as ComparisonStatus;
+    expect(uploadStage(null)).toBe("Uploading the trees…");
+    expect(uploadStage(at("pending"))).toBe("Queued — waiting for a worker…");
+    expect(uploadStage(at("running"))).toBe("Computing the comparison…");
+    expect(uploadStage(at("ready"))).toBe("Opening the comparison…");
   });
 });

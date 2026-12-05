@@ -45,8 +45,9 @@ On the home page, under **New comparison**:
    memory budget is declined, and the list says why.
 5. Click **Upload and compare**.
 
-The comparison is computed on the server in the background. The panel shows **Queued — waiting for a
-worker**, then **Computing the comparison…**, then opens the comparison when it is ready. Large trees can take minutes. You can leave
+The comparison is computed on the server in the background. Beside a spinner, the panel shows
+**Uploading the trees…**, **Queued — waiting for a worker…**, then **Computing the comparison…**,
+and opens the comparison when it is ready. The form is paused (dimmed) meanwhile. Large trees can take minutes. You can leave
 the page and come back: the comparison appears in your list when it is done. If one of several
 metrics could not be computed, the panel says which and why; the rest of the comparison is still
 usable.
@@ -89,9 +90,10 @@ disagree on most. You go deeper by opening them.
   right-click anywhere in that panel to act on it, which is handy for nodes too small to hit.
 - **Re-root here** (right-click a node): root this tree on the branch above the node, at its
   midpoint. This **builds a new comparison and recomputes every metric**, as an upload does: seconds
-  for a few thousand leaves, minutes near 500,000. You can keep using the current comparison while
-  it builds; the header shows its progress, and the new one opens when it is ready, with the number
-  before re-rooting beside the new one. The current comparison is kept and marked *superseded*,
+  for a few thousand leaves, minutes near 500,000. While it builds, the current comparison stays on
+  screen but paused: the panels show the build's progress, and they, the search and View options
+  cannot be used. **Back** still works. The new one opens when it is ready, with the number before
+  re-rooting beside the new one. The current comparison is kept and marked *superseded*,
   unless you tick **Replace this comparison** in the dialog. Not offered on the root or on a child
   of the root, which would give the same clades.
 

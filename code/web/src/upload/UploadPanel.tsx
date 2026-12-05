@@ -177,6 +177,8 @@ export function UploadPanel({
         uploaded together and compared on the server.
       </p>
 
+      {/* Paused while the upload is sent and computed (§57): an edit then would change nothing. */}
+      <div style={{ display: "contents" }} inert={busy}>
       <div className="drop-row">
         <DropZone
           label="Left tree"
@@ -285,20 +287,19 @@ export function UploadPanel({
         Naming both species lets the result say whether matching leaf labels
         mean the same organisms. Left blank, it reports that it could not check.
       </p>
+      </div>
 
       <button type="button" className="primary" disabled={!ready || busy} onClick={submit}>
         {busy ? "Uploading…" : "Upload and compare"}
       </button>
 
-      {status ? (
+      {busy ? (
+        <p className="upload-status working" role="status">
+          <span className="spinner" aria-hidden="true" /> {uploadStage(status)}
+        </p>
+      ) : status ? (
         <p className={`upload-status ${status.status}`}>
-          {status.status === "pending"
-            ? "Queued — waiting for a worker."
-            : status.status === "running"
-              ? "Computing the comparison…"
-              : status.status === "failed"
-                ? `Failed: ${status.error ?? "no reason given"}`
-                : "Ready."}
+          {status.status === "failed" ? `Failed: ${status.error ?? "no reason given"}` : "Ready."}
         </p>
       ) : null}
       {/*
@@ -330,6 +331,14 @@ export function UploadPanel({
       {error ? <p className="upload-status failed">{error}</p> : null}
     </section>
   );
+}
+
+/** What a running upload is doing, from the last status polled; none yet means the files are still going up. */
+export function uploadStage(status: ComparisonStatus | null): string {
+  if (!status) return "Uploading the trees…";
+  if (status.status === "pending") return "Queued — waiting for a worker…";
+  if (status.status === "running") return "Computing the comparison…";
+  return "Opening the comparison…";
 }
 
 /** A table's header as read in the browser: nothing yet, read, or refused. */

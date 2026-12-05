@@ -450,6 +450,7 @@ export function ComparisonView({
   exporting = false,
   onExportClose,
   reroot,
+  blocked,
 }: {
   pair: PairSummary;
   initial?: { left: number[]; right: number[] };
@@ -473,6 +474,8 @@ export function ComparisonView({
   onExportClose?: () => void;
   /** Re-rooting from the menu (§56); absent, it is not offered. */
   reroot?: RerootMenu;
+  /** Set while a re-root builds: said over the panels, and nothing here can be used (§57). */
+  blocked?: string;
 }) {
   // Both panels are the same height, so one measurement serves both — and
   // both must ask for the same detail or the two sides stop being comparable
@@ -1288,7 +1291,7 @@ export function ComparisonView({
     : [];
 
   return (
-    <div className="comparison">
+    <div className="comparison" inert={blocked !== undefined}>
       <div className="comparison-tools">
         <SearchBox
           trees={[
@@ -1312,6 +1315,7 @@ export function ComparisonView({
       <div className="panels">
         <Panel host={leftHost} state={left} onDismissJump={leftActions.dismissJumpFailure} />
         <Panel host={rightHost} state={right} onDismissJump={rightActions.dismissJumpFailure} />
+        <BlockedOverlay message={blocked} />
       </div>
 
       {options.typing ? (
@@ -1355,7 +1359,20 @@ export function ComparisonView({
   );
 }
 
-function Panel({
+/** Over both panels while a re-root builds (§57); nothing without a message. */
+export function BlockedOverlay({ message }: { message?: string }) {
+  if (message === undefined) return null;
+  return (
+    <div className="panels-blocked" role="status">
+      <p className="panels-blocked-card">
+        <span className="spinner" aria-hidden="true" />
+        {message}
+      </p>
+    </div>
+  );
+}
+
+export function Panel({
   host,
   state,
   onDismissJump,
@@ -1367,7 +1384,18 @@ function Panel({
   return (
     <section className="panel">
       <div className="sigma-host" ref={host} />
-      {state.loading ? <p className="panel-note">Loading slice…</p> : null}
+      {/* The first slice fills the panel; a later one is a note over the tree still drawn. */}
+      {state.loading && !state.slice ? (
+        <div className="panel-loading" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Loading tree…
+        </div>
+      ) : null}
+      {state.loading && state.slice ? (
+        <p className="panel-note" role="status">
+          <span className="spinner" aria-hidden="true" /> Loading slice…
+        </p>
+      ) : null}
       {state.error ? <p className="panel-note error">{state.error}</p> : null}
       {/*
         Only failure speaks. A jump that worked is visible — the panel moved
@@ -1386,7 +1414,7 @@ function Panel({
   );
 }
 
-function Side({
+export function Side({
   label,
   name,
   state,
@@ -1460,7 +1488,11 @@ function Side({
             : null}
           {state.canGoBack ? ` · ${state.path.length} level(s) in` : null}
         </p>
-      ) : null}
+      ) : state.error ? null : (
+        <p className="side-counts" aria-label="Loading leaf counts">
+          <span className="skeleton" style={{ width: "14em" }} />
+        </p>
+      )}
     </div>
   );
 }

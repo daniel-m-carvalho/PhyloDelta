@@ -71,7 +71,8 @@ export function App() {
     [setView, view],
   );
   const [chosen, setChosen] = useState<PairSummary | null>(null);
-  const [summary, setSummary] = useState<ComparisonSummary | null>(null);
+  // Undefined while it is being fetched, null when there is none (§57).
+  const [summary, setSummary] = useState<ComparisonSummary | null | undefined>(null);
   /** The open comparison's /status: its isolate joins (§47) and its re-root relations (§56). */
   const [chosenStatus, setChosenStatus] = useState<ComparisonStatus | null>(null);
   const isolateJoins = chosenStatus?.isolates;
@@ -162,6 +163,7 @@ export function App() {
       setSummary(null);
       return;
     }
+    setSummary(undefined);
     api
       .comparison(chosen.id, viewMetric(chosen))
       .then(setSummary)
@@ -193,7 +195,7 @@ export function App() {
   const top = summary ? headline(summary, manifest) : null;
   const offered = metric ? presentationsOf(metric, metrics) : [];
   const shown = shownPresentation(options.colour, offered);
-  const before = headlineBefore(summary, manifest, chosenStatus?.reroot, metric);
+  const before = headlineBefore(summary ?? null, manifest, chosenStatus?.reroot, metric);
 
   // --- re-rooting (§56) -------------------------------------------------------
   // Refs, because a build takes minutes and must act on what the user is
@@ -338,12 +340,16 @@ export function App() {
               </em>
             ) : null}
           </span>
+        ) : chosen && summary === undefined ? (
+          <span className="headline" role="status" aria-label="Loading the comparison's number">
+            {metricTitle(viewMetric(chosen), metrics)} <span className="skeleton" style={{ width: "4em" }} />
+          </span>
         ) : null}
         {rebuild ? (
           <span
             className={`chip rebuild ${rebuild.error ? "warn" : ""}`}
             role="status"
-            title={rebuild.error ?? `${REROOT_COST}; this comparison stays usable meanwhile`}
+            title={rebuild.error ?? `${REROOT_COST}; the view is paused until the re-rooted one opens`}
           >
             Re-rooting {rebuild.what}: {rebuild.error ? `failed — ${rebuild.error}` : rebuildLabel(rebuild.status)}
             {rebuild.waiting ? (
@@ -388,6 +394,8 @@ export function App() {
         ) : me ? (
           <span className="chip">{me.display_name || me.owner_id}</span>
         ) : null}
+        {/* Paused with the view while a re-root builds (§57); leaving stays possible. */}
+        <span style={{ display: "contents" }} inert={building}>
         {chosen ? (
           /*
            * One menu rather than a checkbox each. Three switches across a
@@ -562,6 +570,7 @@ export function App() {
             Export
           </button>
         ) : null}
+        </span>
         {chosen ? (
           <button
             type="button"
@@ -601,7 +610,7 @@ export function App() {
           title={`Re-root ${sideName(asking.side, treeNames)} above this node?`}
           detail={
             `${REROOT_COST}, as an upload is: seconds for a few thousand leaves, ` +
-            "minutes near 500,000. This comparison stays open and usable meanwhile; " +
+            "minutes near 500,000. This comparison stays on screen but paused meanwhile; " +
             "the re-rooted one opens when it is ready."
           }
           confirm={{
@@ -657,11 +666,16 @@ export function App() {
             }}
             options={options}
             onOptions={setOptions}
-            summary={summary}
+            summary={summary ?? null}
             metric={metric ?? "rf"}
             shown={shown}
             exporting={exporting}
             onExportClose={() => setExporting(false)}
+            blocked={
+              building && rebuild
+                ? `Re-rooting ${rebuild.what}: ${rebuildLabel(rebuild.status)}…`
+                : undefined
+            }
             reroot={{
               busy: building ? "A re-root is already being built" : undefined,
               onReroot: (side, storedId) => {
@@ -716,7 +730,14 @@ export function App() {
                       <span className="pair-name">{pairName(pair, datasets)}</span>
                       {/* One comparison, one metric (§52): which one, named here. */}
                       <span className="pair-metric">{metricTitle(viewMetric(pair), metrics)}</span>
-                      <span className={`pair-status ${pair.status}`}>{pair.status}</span>
+                      <span className={`pair-status ${pair.status}`}>
+                        {pair.status === "pending" || pair.status === "running" ? (
+                          <>
+                            <span className="spinner" aria-hidden="true" />{" "}
+                          </>
+                        ) : null}
+                        {pair.status}
+                      </span>
                       {pair.status === "ready" ? (
                         <span className="pair-detail">
                           {pair.shared_leaves.toLocaleString()} shared leaves

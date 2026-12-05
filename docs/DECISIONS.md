@@ -6115,6 +6115,7 @@ comparison removes the record; replacing it in turn repoints the records that le
 **Failure leaves the original untouched.** Nothing about the original changes until the new
 comparison is ready, so a re-root that fails is only a failed new comparison: the user stays on the
 original throughout, sees the build's progress in the header, and gets the reason if it fails.
+(The original stays on screen but is no longer usable while the build runs: §57.)
 
 **The header shows the number before and after.** The original's summary per metric is kept on the
 new comparison's row at the moment of the re-root, so "before re-rooting" is there even when the
@@ -6150,6 +6151,46 @@ it.
 **Not used: the library's own re-rooting.** `rerootTree` and `TreeViewer.reroot` re-root a tree the
 browser holds, which the comparison view never does — it holds a slice — so the view does not use
 them, and they remain for consumers that hold whole trees.
+
+## 57. Waiting looks like waiting; a re-root pauses the view
+
+**Daniel's call, reversing one line of §56.** While a re-root built, the original stayed fully usable
+and the only sign was a chip in the top bar ("Re-rooting …: computing"); then both panels swapped at
+once. In use that read as nothing happening, and anything explored meanwhile was thrown away when
+the new comparison opened at its root. Now, from the request until the new comparison opens or the
+build fails:
+
+* both panels sit behind a veil with a spinner and the same words as the chip ("Re-rooting <tree>:
+  computing…"), as a `role="status"`;
+* the comparison view (panels, search) and the top bar's View options and Export carry the HTML
+  `inert` attribute: no click, wheel, drag, right-click, focus or key reaches them. The top bar's
+  paused controls are dimmed, so they look as unusable as they are. One attribute
+  rather than a disabled flag threaded into every control, so a control added later is covered;
+* **Back** and "Back to the previous rooting" stay usable. Leaving is not exploring, and §56's path
+  for it holds: a build that ends while another comparison is open offers "Open" in the chip.
+
+A failure lifts the veil and the chip says why, as before. Everything else in §56 stands: the
+original is untouched until the new one is ready, and the header shows before and after.
+
+**Every field that waits on the server says so, in one look:** a shimmer bar (`.skeleton`) where a
+value will be, a spinner beside words, both still under `prefers-reduced-motion`.
+
+* A panel's **first** slice fills the panel ("Loading tree…"). A later slice (expand, back) keeps
+  the tree drawn and puts a spinner in the corner note: a full veil on every click would flash.
+* "showing N of M leaves" is a shimmer bar until the first slice.
+* The header's metric reads its name and a shimmer bar while the summary is fetched. That needed
+  the summary's two absences told apart: `undefined` while fetching, `null` when there is none.
+  Before, both were `null`, so a failed fetch and a slow one looked alike.
+* The typing legend shows three placeholder swatches until its first data, and keeps the swatches
+  it has, with "updating…", after that.
+* **An upload waits the same way.** The form is inert and dimmed from "Upload and compare" until
+  the comparison opens or fails: an edit then would change nothing that was sent. A spinner names
+  the stage (`uploadStage`): uploading the trees, queued for a worker, computing, opening. A
+  comparison still pending or running in the list has a spinner beside its status. A failure
+  un-pauses the form with the reason, as before.
+
+**Absent data still looks absent** (CLAUDE.md): a placeholder stands only for something on its way.
+A side whose slice failed shows its error and no shimmer; a summary that failed shows nothing.
 
 ## References and provenance
 
