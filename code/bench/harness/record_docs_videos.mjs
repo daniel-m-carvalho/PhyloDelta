@@ -9,9 +9,9 @@
  * every video is this script driving the real app, so they stay consistent
  * with one another and with the guide.
  *
- * Needs, against a **fresh store** (the upload video adds a comparison and the
- * remove video deletes it, so run all of them, in order, on a store you do not
- * mind changing):
+ * Needs, against a **fresh store** (the upload video adds a comparison, the
+ * re-root video adds another, and the remove video deletes every comparison but
+ * the demo, so run all of them, in order, on a store you do not mind changing):
  *
  *   export PHYLODELTA_STORE=/tmp/docs_store
  *   uv run phylodelta build-all                                   # code/server
@@ -19,8 +19,8 @@
  *   uv run phylodelta worker                                      # code/server
  *   PHYLODELTA_API=http://127.0.0.1:8020 npx vite --port 5181     # code/web
  *
- * and ffmpeg on the PATH (Playwright records WebM; GitHub and most players
- * want H.264 MP4).
+ * and ffmpeg and uv on the PATH (Playwright records WebM; GitHub and most players
+ * want H.264 MP4; the animated WebP the guide shows is made from that MP4).
  *
  * Headless Chrome draws no pointer, so the page gets a drawn one that follows
  * the mouse and shows each click, and a caption line saying what is being done,
@@ -29,11 +29,11 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { launch } from "./browser.mjs";
+import { chromium } from "playwright";
 
 const WEB = process.argv[2] ?? "http://localhost:5181";
 const ONLY = process.argv[3]?.split(",") ?? null;
@@ -108,9 +108,9 @@ const OVERLAY = () => {
 
 /**
  * Runs `scenario` in a fresh recorded page and writes `<name>.mp4` and the
- * `<name>.png` still. The scenario gets helpers that move the drawn pointer
- * the way a hand would, and marks the moments to cut, speed up and use as the
- * still.
+ * `<name>.webp` the guide shows (docs_webp.py). The scenario gets helpers that
+ * move the drawn pointer the way a hand would, and marks the moments to cut and
+ * speed up.
  */
 async function record(browser, name, scenario) {
   if (ONLY && !ONLY.some((prefix) => name.startsWith(prefix))) return;
@@ -127,7 +127,7 @@ async function record(browser, name, scenario) {
   const now = () => (Date.now() - started) / 1000;
 
   let pointer = { x: SIZE.width / 2, y: SIZE.height / 2 };
-  const marks = { start: 0, fast: [], poster: null };
+  const marks = { start: 0, fast: [] };
 
   const h = {
     page,
@@ -194,16 +194,6 @@ async function record(browser, name, scenario) {
     fastEnd: () => {
       marks.fast[marks.fast.length - 1].to = now();
     },
-    /** This moment, without the caption, is the still the guide shows. */
-    poster: async () => {
-      await page.evaluate(() => document.getElementById("doc-caption")?.classList.remove("on"));
-      await page.waitForTimeout(300);
-      marks.poster = await page.screenshot();
-      await page.evaluate(() => {
-        const el = document.getElementById("doc-caption");
-        if (el?.textContent) el.classList.add("on");
-      });
-    },
     ...comparisonHelpers(page, () => h),
   };
 
@@ -216,7 +206,9 @@ async function record(browser, name, scenario) {
     await context.close();
     const webm = await video.path();
     encode(webm, join(VIDEOS, `${name}.mp4`), marks.start, marks.fast, now());
-    if (marks.poster) still(marks.poster, join(VIDEOS, `${name}.png`));
+    execFileSync("uv", ["run", "-q", "--no-project", "--with", "pillow", "python3", join(here, "docs_webp.py"), join(VIDEOS, `${name}.mp4`)], {
+      stdio: "inherit",
+    });
     console.log(`  ${name}  ${now().toFixed(0)} s recorded`);
   }
 }
@@ -252,19 +244,6 @@ function encode(webm, mp4, start, fast, end) {
     ],
     { stdio: "inherit" },
   );
-}
-
-/** The still: the screenshot with a play button over it, so it reads as a video. */
-function still(png, out) {
-  const source = join(scratch, "poster-source.png");
-  writeFileSync(source, png);
-  const play =
-    "drawbox=x=(iw-120)/2:y=(ih-120)/2:w=120:h=120:color=black@0.55:t=fill," +
-    // A triangle, from three thin boxes would be crude; a geq mask draws it exactly.
-    "geq=r='if(between(X-(W/2-22),0,48)*lte(abs(Y-H/2),24-(X-(W/2-22))/2),255,r(X,Y))':" +
-    "g='if(between(X-(W/2-22),0,48)*lte(abs(Y-H/2),24-(X-(W/2-22))/2),255,g(X,Y))':" +
-    "b='if(between(X-(W/2-22),0,48)*lte(abs(Y-H/2),24-(X-(W/2-22))/2),255,b(X,Y))'";
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", source, "-vf", play, out], { stdio: "inherit" });
 }
 
 // --- the comparison page --------------------------------------------------
@@ -365,7 +344,8 @@ function comparisonHelpers(page, self) {
 
 // --- the scenarios: one per section of docs/web-app-guide.md ---------------
 
-const browser = await launch();
+// Playwright's own Chromium, not system Chrome (browser.mjs): a video measures nothing, so the pinned build doesn't matter.
+const browser = await chromium.launch();
 console.log(`recording against ${WEB} into ${VIDEOS}`);
 
 await record(browser, "01-upload", async (h) => {
@@ -386,7 +366,6 @@ await record(browser, "01-upload", async (h) => {
   await h.caption("Choose the metric. The line below says where its computation comes from", 600);
   await h.hover(".upload-metric select");
   await h.pause(2200);
-  await h.poster();
   await h.caption("Upload and compare", 500);
   await h.click(".upload button.primary");
   await page.waitForSelector(".upload-status");
@@ -408,9 +387,8 @@ await record(browser, "02-open-comparison", async (h) => {
   await h.caption("Your comparisons: one per metric, each with its shared leaves", 2200);
   await h.hover(".pair-list li >> nth=0");
   await h.pause(800);
-  await h.poster();
   await h.caption("Click one to open it", 600);
-  await h.click(page.locator(".pair", { hasText: "vibrio-nj vs vibrio-upgma" }));
+  await h.click(page.locator(".pair", { hasText: "vibrio-nj vs vibrio-upgma" }).filter({ hasText: "Robinson-Foulds" }));
   await h.settle();
   await h.caption("The address names what is on screen: bookmark it or share it", 3000);
   await h.caption("← Back returns to the list", 600);
@@ -437,16 +415,13 @@ await record(browser, "03-navigate", async (h) => {
   await h.moveTo(cx + 50, cy + 70);
   await page.mouse.up();
   await h.pause(700);
-  for (let i = 0; i < 3; i++) {
-    await page.mouse.wheel(0, 100);
-    await h.pause(250);
-  }
-  await h.pause(900);
+  await h.caption("The fit button (four corners) puts the tree back to fit its panel", 400);
+  await h.click(".ptv-reset-view");
+  await h.pause(1600);
 
   await h.caption("Triangles are collapsed clades. Right-click one → Expand this clade", 400);
   await h.menuOnNode(await h.wedgeOfSize(0, 150, 1500), null);
   await h.pause(900);
-  await h.poster();
   await h.click(page.locator(".context-menu-item", { hasText: "Expand this clade" }));
   await h.settle();
   await h.caption("The panel now shows that clade alone, in more detail", 2600);
@@ -494,7 +469,6 @@ await record(browser, "04-search", async (h) => {
   await h.click(".search-row >> nth=0");
   await h.settle();
   await h.caption("Each panel with the leaf moves to it and marks it", 3000);
-  await h.poster();
   await h.caption("Try a name only one tree has: the other panel stays and says so", 400);
   await page.fill(".search-input", "");
   await h.type(".search-input", "211");
@@ -515,7 +489,6 @@ await record(browser, "05-find-in-other-tree", async (h) => {
   await h.menuOnNode(leaf, "Find this leaf in the other tree");
   await h.settle();
   await h.caption("The other panel moves to the same leaf, with its surroundings, and marks it", 3200);
-  await h.poster();
   await h.caption("The chip above the panel names it. × or Esc clears the mark", 400);
   await h.hover(".found-clear");
   await h.pause(1200);
@@ -531,7 +504,6 @@ await record(browser, "06-view-options", async (h) => {
   await h.caption("View options holds every display setting", 400);
   await h.viewMenu("Clade sizes");
   await h.pause(1500);
-  await h.poster();
   await h.caption("Branch lengths: each branch's length, where there is room", 400);
   await h.click(viewItem(page, "Branch lengths"));
   await h.pause(1600);
@@ -540,12 +512,23 @@ await record(browser, "06-view-options", async (h) => {
   await h.settle();
   await h.pause(1500);
   await h.caption("Logarithmic scale: a few long branches no longer squash the rest", 400);
-  await h.click(viewItem(page, "Logarithmic"));
+  await h.click(viewItem(page, "Logarithmic").first());
   await h.settle();
   await h.pause(1800);
   await h.caption("Colour the divergence on the clades instead of the branches", 400);
   await h.click(viewItem(page, "Clades"));
   await h.pause(1800);
+  await h.caption("Wedge size: logarithmic keeps small clades visible beside big ones", 400);
+  // The second "Logarithmic": the first is the branch length scale.
+  await h.click(viewItem(page, "Logarithmic").last());
+  await h.pause(1800);
+  await h.caption("Navigation order: open the clades the two trees disagree on most", 400);
+  await h.click(viewItem(page, "Most different first"));
+  await h.settle();
+  await h.pause(1800);
+  await h.caption("Tree order: each node's children in the order of their counterparts in the other tree", 400);
+  await h.click(viewItem(page, "Order to match the other tree"));
+  await h.pause(2200);
   await page.keyboard.press("Escape");
   await h.clickAt(420, 24);
   await h.pause(2200);
@@ -570,7 +553,6 @@ await record(browser, "07-isolate-data", async (h) => {
   await page.keyboard.press("Escape");
   await h.clickAt(420, 24);
   await h.pause(1800);
-  await h.poster();
   await h.caption("Bar length: logarithmic by default, or linear", 400);
   const scale = page.locator(".legend-scale select");
   await h.hover(".legend-scale select");
@@ -600,7 +582,6 @@ await record(browser, "08-export", async (h) => {
   await h.click(page.locator(".back-button", { hasText: "Export" }));
   await page.waitForSelector(".export-panel");
   await h.pause(1500);
-  await h.poster();
   await h.caption("Choose HTML, PDF or PNG", 400);
   await h.click(page.locator(".export-formats label", { hasText: "PDF" }));
   await h.pause(900);
@@ -615,20 +596,66 @@ await record(browser, "08-export", async (h) => {
   await h.pause(1500);
 });
 
-await record(browser, "09-remove", async (h) => {
+// Before 10, which removes the comparison this one creates.
+await record(browser, "09-reroot", async (h) => {
+  const { page } = h;
+  await h.openComparison();
+  h.begin();
+  await h.caption("Find the node to root on, here leaf 5723 of the UPGMA tree", 400);
+  await h.type(".search-input", "5723");
+  await page.waitForSelector(".search-row");
+  await h.pause(600);
+  await h.click(page.locator(".search-row").filter({ hasText: /^\s*5723\b/ }).first());
+  await h.settle();
+  await h.pause(1200);
+  await h.caption("Right-click it → Re-root here", 400);
+  const leaf = (await h.drawn(1)).find((n) => n.label === "5723");
+  if (!leaf) throw new Error("09-reroot: leaf 5723 is not drawn in the right panel");
+  await h.menuOnNode(leaf, "Re-root here");
+  await page.waitForSelector(".notice");
+  await h.caption("It builds a new comparison and keeps this one, unless you tick Replace", 400);
+  await h.hover(".notice .notice-option");
+  await h.pause(2200);
+  await h.click(page.locator(".notice button", { hasText: /^Re-root$/ }));
+  await page.waitForSelector(".panels-blocked");
+  await h.caption("Meanwhile the view is paused; Back still works (sped up 8×)", 1500);
+  h.fastStart();
+  await page.waitForFunction(() => document.querySelector(".headline")?.textContent?.includes("before re-rooting"), null, {
+    timeout: 600_000,
+  });
+  await h.settle();
+  h.fastEnd();
+  await h.caption("The re-rooted comparison opens, with the number before re-rooting beside the new one", 400);
+  await h.hover(".headline");
+  await h.pause(3500);
+});
+
+await record(browser, "10-remove", async (h) => {
   const { page } = h;
   await page.goto(WEB);
   await page.waitForSelector(".pair-list");
   await h.pause(600);
   h.begin();
-  await h.caption("× removes a comparison, with the data only it was using", 400);
-  const item = page.locator(".pair-list li", { hasText: "Vibrio: NJ vs UPGMA" });
-  await h.click(item.locator(".pair-remove"));
-  await page.waitForSelector(".notice");
-  await h.caption("It asks first: this cannot be undone", 1800);
-  await h.poster();
-  await h.click(".notice .primary.danger");
-  await item.waitFor({ state: "detached", timeout: 30_000 });
+  // Everything but the demo: the comparison uploaded in 01 and the re-rooted one from 10.
+  const extra = page
+    .locator(".pair-list li")
+    .filter({ hasNot: page.locator(".pair-name", { hasText: /^vibrio-nj vs vibrio-upgma$/ }) })
+    .or(page.locator(".pair-list li").filter({ has: page.locator(".pair-detail", { hasText: /^re-rooted$/ }) }));
+  if (!(await extra.count())) throw new Error("10-remove: nothing to remove besides the demo");
+  for (let first = true; await extra.count(); first = false) {
+    const before = await extra.count();
+    if (first) await h.caption("× removes a comparison, with the data only it was using", 400);
+    await h.click(extra.first().locator(".pair-remove"));
+    await page.waitForSelector(".notice");
+    if (first) await h.caption("It asks first: this cannot be undone", 1800);
+    else await h.pause(900);
+    await h.click(".notice .primary.danger");
+    for (let waited = 0; (await extra.count()) >= before; waited += 250) {
+      if (waited > 30_000) throw new Error("10-remove: the comparison was not removed");
+      await page.waitForTimeout(250);
+    }
+    await h.pause(1200);
+  }
   await h.caption(null);
   await h.pause(2000);
 });

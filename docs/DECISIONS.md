@@ -6192,6 +6192,53 @@ value will be, a spinner beside words, both still under `prefers-reduced-motion`
 **Absent data still looks absent** (CLAUDE.md): a placeholder stands only for something on its way.
 A side whose slice failed shows its error and no shimmer; a summary that failed shows nothing.
 
+## 58. View options headings renamed; the guide's videos re-recorded
+
+**Three headings in View options say what they set** (Daniel's call):
+
+* "Draw the trees as" → **Tree layout**;
+* "Open clades" (§55.1) → **Navigation order**;
+* "Siblings" (§55.3) → **Tree order**. Its note loses "Only the drawing changes".
+
+The options, their values and the URL keys are unchanged. §55 keeps the old names as they were
+when it was written.
+
+**The guide's videos were re-recorded on v0.3** (§55–§57), against the demo comparison
+(vibrio NJ vs UPGMA, by RF):
+
+* 01 (upload) and 07 (isolate data) were recorded by hand in Safari. They were cropped to the page
+  and given the recorder's captions, rendered in its own style and overlaid by ffmpeg, because
+  that ffmpeg has no `drawtext`. They are 1280×680, the others 1280×800.
+* `record_docs_videos.mjs` recorded the rest, with these changes:
+  * 03 shows the fit button;
+  * 06 adds Wedge size, Navigation order and Tree order;
+  * a new **09-reroot** shows re-rooting leaf 5723 of the UPGMA tree: the dialog, the paused view,
+    then RF 13,628 beside 13,650;
+  * remove moves from 09 to **10**, since it deletes what re-root creates. The guide's sections
+    follow the videos: re-rooting moves out of "Navigate a tree" into its own section 9, §3
+    keeps a one-line pointer to it, and "Remove a comparison" becomes section 10. It removes every
+    comparison but the demo, which here means the 01 upload and 09's re-rooted comparison.
+    Removing the re-rooted one clears the demo's "superseded" mark;
+  * the picks in 02 and 06 became exact, because the demo is now listed once per metric (§52) and
+    two options read "Logarithmic". Strict mode had refused the old ones.
+* **The guide shows animated WebPs, linked to the MP4s.** GitHub plays no video inside a Markdown
+  page. A relative `<video>` is stripped, and a picture linked to an MP4 only opens the file
+  elsewhere, so a reader of the guide never saw a video play. An animated image plays in place,
+  on GitHub and in any viewer.
+  * WebP rather than GIF: GIF's 256 colours band the gradients, and at the same settings it is
+    3.2× larger. Measured with ffmpeg's palette GIF: 04-search is 1.21 MB as GIF and 0.37 MB as
+    WebP; 03-navigate is 3.09 MB and 0.97 MB. As GIFs, both would be over the 1 MB limit.
+  * `harness/docs_webp.py` makes each one at 960 px and 6 fps, enough to read the captions. It
+    lowers the quality until the file fits the 1 MB pre-commit limit; all ten fit at the first
+    step (quality 40, 0.26–0.97 MB). It uses Pillow because Homebrew's ffmpeg has no WebP
+    encoder.
+  * The recorder calls it after each MP4. The PNG stills with a drawn play button are gone,
+    because nothing showed them any more.
+* `docs/videos/` had never been committed. A local `.git/info/exclude` line ignored it, so the
+  guide's links were broken on GitHub. The line is removed.
+* The recorder now runs Playwright's own Chromium. A video measures nothing, so the pinned system
+  Chrome of `browser.mjs` (§34) buys nothing here, and it is not installed everywhere.
+
 ## References and provenance
 
 Where every algorithm and every implementation came from. Bibliographic details are taken from the
