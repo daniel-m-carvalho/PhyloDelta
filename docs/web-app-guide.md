@@ -4,7 +4,7 @@ PhyloDelta shows two trees side by side, the **left** and the **right** tree, co
 they agree. This guide walks through every task, each with a short video. For what the colours and
 shapes mean, see [Reading a comparison](reading-a-comparison.md).
 
-> Click a video's picture to play it.
+> Each picture plays by itself. Click it for the full-quality video.
 
 ## Contents
 
@@ -16,13 +16,14 @@ shapes mean, see [Reading a comparison](reading-a-comparison.md).
 6. [View options](#6-view-options)
 7. [Isolate data](#7-isolate-data)
 8. [Export a report](#8-export-a-report)
-9. [Remove a comparison](#9-remove-a-comparison)
+9. [Re-root a tree](#9-re-root-a-tree)
+10. [Remove a comparison](#10-remove-a-comparison)
 
 ---
 
 ## 1. Upload two trees
 
-[![Uploading two trees](videos/01-upload.png)](videos/01-upload.mp4)
+[![Uploading two trees](videos/01-upload.webp)](videos/01-upload.mp4)
 
 On the home page, under **New comparison**:
 
@@ -54,7 +55,7 @@ usable.
 
 ## 2. Open a comparison
 
-[![Opening a comparison](videos/02-open-comparison.png)](videos/02-open-comparison.mp4)
+[![Opening a comparison](videos/02-open-comparison.webp)](videos/02-open-comparison.mp4)
 
 **Your comparisons**, on the home page, lists every comparison you have, with how many leaves the two
 trees share and which metrics were computed. Click one to open it. **← Back** (top right) returns to
@@ -65,14 +66,14 @@ navigated and the view options. Bookmark it, refresh, or send it to someone, and
 
 ## 3. Navigate a tree
 
-[![Navigating a tree](videos/03-navigate.png)](videos/03-navigate.mp4)
+[![Navigating a tree](videos/03-navigate.webp)](videos/03-navigate.mp4)
 
 A tree too large to draw whole is shown as a summary: groups of leaves are drawn as **triangles**
 (collapsed clades). A triangle's height is in proportion to the leaves it holds, measured against
 the largest triangle on screen, which is always full height, so the same clade can look smaller
 beside a bigger one. Hover over a triangle for its exact number of leaves. **View options → Wedge
 size → Logarithmic** draws the heights by log₂ of the count instead, so small clades stay visible.
-Which groups are opened first is the **Open clades** option: the largest, or the ones the two trees
+Which groups are opened first is the **Navigation order** option: the largest, or the ones the two trees
 disagree on most. You go deeper by opening them.
 
 - **Zoom and move:** scroll to zoom, drag to move, in either panel. This only enlarges what is
@@ -88,21 +89,14 @@ disagree on most. You go deeper by opening them.
   fold it to its outline. "Expand all" is offered only when the result is small enough to draw.
 - **Select, then act:** click a node to select it ("node … selected" appears in the header), then
   right-click anywhere in that panel to act on it, which is handy for nodes too small to hit.
-- **Re-root here** (right-click a node): root this tree on the branch above the node, at its
-  midpoint. This **builds a new comparison and recomputes every metric**, as an upload does: seconds
-  for a few thousand leaves, minutes near 500,000. While it builds, the current comparison stays on
-  screen but paused: the panels show the build's progress, and they, the search and View options
-  cannot be used. **Back** still works. The new one opens when it is ready, with the number before
-  re-rooting beside the new one. The current comparison is kept and marked *superseded*,
-  unless you tick **Replace this comparison** in the dialog. Not offered on the root or on a child
-  of the root, which would give the same clades.
+- **Re-root:** right-click a node, then **Re-root here** ([section 9](#9-re-root-a-tree)).
 
 The header above each panel says **showing N of M leaves**: N drawn, M in the part of the tree on
 screen, and how many are folded into triangles.
 
 ## 4. Search for a leaf
 
-[![Searching for a leaf](videos/04-search.png)](videos/04-search.mp4)
+[![Searching for a leaf](videos/04-search.webp)](videos/04-search.mp4)
 
 Type a leaf's name in **Find a node by name** above the panels. In the demo trees the names are
 sequence types, e.g. `1203`. Results appear as you type, the exact name first, then names that start
@@ -120,7 +114,7 @@ that fades after a few seconds.
 
 ## 5. Find a leaf in the other tree
 
-[![Finding a leaf in the other tree](videos/05-find-in-other-tree.png)](videos/05-find-in-other-tree.mp4)
+[![Finding a leaf in the other tree](videos/05-find-in-other-tree.webp)](videos/05-find-in-other-tree.mp4)
 
 Right-click a leaf in one panel, then **Find this leaf in the other tree**. The other panel moves to
 the same leaf, shown with enough of its surroundings to read, and marks it. The header names it:
@@ -135,7 +129,7 @@ The mark stays until you clear it with **×** on the chip, or **Esc**.
 
 ## 6. View options
 
-[![View options](videos/06-view-options.png)](videos/06-view-options.mp4)
+[![View options](videos/06-view-options.webp)](videos/06-view-options.mp4)
 
 **View options** (top right) holds every display setting:
 
@@ -146,11 +140,11 @@ The mark stays until you clear it with **×** on the chip, or **Esc**.
 | **Isolate data** | A bar on each leaf counting its isolates ([section 7](#7-isolate-data)). |
 | **Clade sizes** | Label every triangle with its number of leaves. |
 | **Branch lengths** | Write each branch's length beside it, where there is room. Zoom in to see more. |
-| **Draw the trees as: Cladogram / Phylogram** | Cladogram: positions by depth, to read the shape. Phylogram: positions by branch length, to read distance. |
+| **Tree layout: Cladogram / Phylogram** | Cladogram: positions by depth, to read the shape. Phylogram: positions by branch length, to read distance. |
 | **Branch length scale: Linear / Logarithmic** | Phylogram only. Logarithmic draws each branch as log(1 + length), so a few very long branches no longer squash the rest. Labels still show the real length. |
-| **Open clades: Largest clades first / Most different first** | Where the detail goes. Largest first opens the biggest clades. Most different first opens the clades the two trees disagree on most, so a divergent clade the other order leaves folded is drawn. Fetches the trees again. |
+| **Navigation order: Largest clades first / Most different first** | Where the detail goes. Largest first opens the biggest clades. Most different first opens the clades the two trees disagree on most, so a divergent clade the other order leaves folded is drawn. Fetches the trees again. |
 | **Wedge size: Proportional / Logarithmic** | How a triangle's height follows its leaves: in proportion, against the largest triangle on screen, or by log₂ of the count. Only the drawing changes. |
-| **Siblings: Order to match the other tree** | Puts each node's children in the order of their counterparts in the other tree, so shared clades line up across the two panels. The left tree is then drawn in its file's order. Only the drawing changes: no clade or value moves. |
+| **Tree order: Order to match the other tree** | Puts each node's children in the order of their counterparts in the other tree, so shared clades line up across the two panels. The left tree is then drawn in its file's order. Only the drawing changes: no clade or value moves. |
 
 ### Moved leaves
 
@@ -171,7 +165,7 @@ SPR and Triplet.
 
 ## 7. Isolate data
 
-[![Isolate data](videos/07-isolate-data.png)](videos/07-isolate-data.mp4)
+[![Isolate data](videos/07-isolate-data.webp)](videos/07-isolate-data.mp4)
 
 When a tree has isolate data, turn on **View options → Isolate data**. Each leaf gets a bar whose
 length is its number of isolates, split into colours by a column of the table:
@@ -193,16 +187,29 @@ not used and a line above the trees says so. Upload the comparison again with th
 
 ## 8. Export a report
 
-[![Exporting a report](videos/08-export.png)](videos/08-export.mp4)
+[![Exporting a report](videos/08-export.webp)](videos/08-export.mp4)
 
 **Export** (top right) produces a report of the comparison: its scores, what the colours mean, and,
 if you keep **Include the two trees as they look now** ticked, pictures of both panels exactly as you
 have them. Choose **HTML** (selectable text, full-size pictures), **PDF** (for printing or attaching)
 or **PNG** (one image, for slides).
 
-## 9. Remove a comparison
+## 9. Re-root a tree
 
-[![Removing a comparison](videos/09-remove.png)](videos/09-remove.mp4)
+[![Re-rooting a tree](videos/09-reroot.webp)](videos/09-reroot.mp4)
+
+Right-click a node, then **Re-root here**, to root this tree on the branch above the node, at its
+midpoint. This **builds a new comparison and recomputes every metric**, as an upload does: seconds
+for a few thousand leaves, minutes near 500,000. While it builds, the current comparison stays on
+screen but paused: the panels show the build's progress, and they, the search and View options
+cannot be used. **Back** still works. The new one opens when it is ready, with the number before
+re-rooting beside the new one. The current comparison is kept and marked *superseded*,
+unless you tick **Replace this comparison** in the dialog. Not offered on the root or on a child
+of the root, which would give the same clades.
+
+## 10. Remove a comparison
+
+[![Removing a comparison](videos/10-remove.webp)](videos/10-remove.mp4)
 
 In **Your comparisons**, the **×** beside a comparison removes it, with the trees and isolate data
 that only it was using, after asking you to confirm. Trees another comparison still needs are kept.
