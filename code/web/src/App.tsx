@@ -451,7 +451,7 @@ export function App() {
                 checked: options.layout === "cladogram",
                 note: "Branch points by depth: read the topology",
                 group: "layout",
-                heading: "Draw the trees as",
+                heading: "Tree layout",
               },
               {
                 key: "layout:phylogram",
@@ -489,7 +489,7 @@ export function App() {
                 checked: options.order !== "difference",
                 note: "Detail goes to the biggest clades",
                 group: "order",
-                heading: "Open clades",
+                heading: "Navigation order",
               },
               {
                 key: "order:difference",
@@ -518,8 +518,8 @@ export function App() {
                 key: "match-order",
                 label: "Order to match the other tree",
                 checked: options.matchOrder,
-                heading: "Siblings",
-                note: "Each node's children in the order of their counterparts in the other tree. Only the drawing changes",
+                heading: "Tree order",
+                note: "Each node's children in the order of their counterparts in the other tree.",
               },
               // Where the gradient lands, not whether it is on — so the choice
               // is offered only while there is one to place.
