@@ -29,7 +29,7 @@ export interface DraftFields {
   /** Empty until chosen; restored only if the server still offers it. */
   metric: string;
   /**
-   * The key column, one for both tables (§47). Restored only if the tables'
+   * The key column, one for both tables. Restored only if the tables'
    * headers still have it — a file may have been replaced since.
    */
   key: string;

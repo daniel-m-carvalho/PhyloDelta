@@ -2,6 +2,8 @@ import type Sigma from "sigma";
 import type { NewickNode } from "../tree/types";
 import type { TreeViewer } from "../viewer/tree_viewer";
 import { countLeaves } from "../tree/model";
+import type { TreeOperator } from "./operator";
+import type { LayoutNode } from "../tree/layout";
 
 /**
  * How many leaves a collapsed clade stands for.
@@ -13,8 +15,6 @@ import { countLeaves } from "../tree/model";
 function hiddenLeaves(node: Parameters<typeof countLeaves>[0]): number {
   return node.trueLeafCount ?? countLeaves(node);
 }
-import type { TreeOperator } from "./operator";
-import type { LayoutNode } from "../tree/layout";
 
 export interface CladeShapeOptions {
   /**
@@ -236,7 +236,7 @@ export class CladeShapePresenter implements TreeOperator {
     const width = this.tooltip.offsetWidth;
     const height = this.tooltip.offsetHeight;
     // Inside the panel on both axes: a tooltip past its edge widens the page,
-    // which on Windows brings in a scrollbar that moves everything (§39).
+    // which on Windows brings in a scrollbar that moves everything.
     const x = Math.max(0, Math.min(pos.x + 8, container.clientWidth - width));
     const above = pos.y - wedge.halfHeight * this.drawnFactor - 4 - height;
     this.tooltip.style.left = `${x}px`;
@@ -288,7 +288,7 @@ export class CladeShapePresenter implements TreeOperator {
    *
    * The mark belongs on the triangle, because the triangle is what is drawn:
    * this presenter hides the clade's own marker, and a highlight painted on
-   * the marker brought it back as a coloured ball beside a black wedge.
+   * the marker would bring it back as a coloured ball beside a black wedge.
    * {@link ComparisonOperator.drawMarkWith} calls this as the mark moves and
    * blinks; `color` null shows the wedge's own colour.
    *

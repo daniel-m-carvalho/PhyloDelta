@@ -1,4 +1,4 @@
-"""SPR distance and its agreement forest, by rspr (§53).
+"""SPR distance and its agreement forest, by rspr.
 
 The **rooted SPR distance** is the fewest prune-and-regraft moves that turn one
 rooted tree into the other. It equals the size of a **maximum agreement
@@ -9,12 +9,11 @@ is one move. So the forest is also the picture: which leaves moved *together*.
 Why a range
 -----------
 Exact rooted SPR is NP-hard, and the exact search grows exponentially with the
-distance. On the demo pair it is in the thousands, and the exact search did
-not finish in 600 s even at 1,000 leaves. rspr also gives a linear-time
-3-approximation: a forest with ``a`` blocks beyond the root's, where
+distance, which on real pairs is in the thousands. rspr also gives a
+linear-time 3-approximation: a forest with ``a`` blocks beyond the root's, where
 ``d <= a <= 3d``. So the metric reports what is known — ``ceil(a/3)`` to the
 best ``a`` found — and the exact value only when the exact search finishes
-within ``EXACT_BUDGET_S``. On the demo pair: 1,905 to 5,653, in 0.23 s.
+within ``EXACT_BUDGET_S``.
 
 How rspr is used
 ----------------
@@ -22,16 +21,15 @@ As a separate program (GPL-3.0; built by ``native/build_rspr.sh``), on rooted
 binary Newick of the reconciled trees. Leaves are relabelled ``L0..Ln`` so no
 label can collide with Newick syntax or with ``p``, which is how rspr prints
 the root when the root ends up in a block of its own. The root's block is the
-one holding ``p``, else the first printed — checked against an exact
-agreement-forest search on 1,020 small forests, every one valid.
+one holding ``p``, else the first printed.
 
 Per node, for the view
 ----------------------
 * ``moved``: how many of the clade's leaves are outside the forest's largest
   block — 1 or 0 at a leaf. SPR moves every block but one; which one is a
   matter of where the root is put, and rspr's approximation often leaves the
-  root in a block of its own (on the demo pair it did, so every leaf would be
-  "moved"). The largest block is the backbone the view keeps, and the count of
+  root in a block of its own, which would make every leaf "moved". The largest
+  block is the backbone the view keeps, and the count of
   moves is the summary's, not this column's.
 * ``similarity``: how intact the clade is, ``1 - (pieces - 1) / (leaves - 1)``,
   where ``pieces`` is how many blocks its leaves fall into: 1 in one piece, 0
@@ -62,10 +60,10 @@ from ...runners import MetricFailed
 EXACT_BUDGET_S = 10.0
 
 #: Above this lower bound the exact search is not attempted: it is exponential
-#: in the distance, and did not finish in 600 s at a lower bound of 147 (§53).
+#: in the distance, and does not finish at lower bounds in the low hundreds.
 EXACT_TRY_UP_TO = 100
 
-#: Measured peak of `rspr -approx` per leaf: 3.1 GB at 564,640 (§53).
+#: Measured peak of `rspr -approx` per leaf: 3.1 GB at 564,640 leaves.
 BYTES_PER_LEAF = 6_000
 
 _LEAF = re.compile(r"[^(),;\s]+")
@@ -76,7 +74,7 @@ def program() -> str:
 
 
 def memory_bytes(left: TreeArrays, right: TreeArrays) -> int:
-    """The estimate the runner checks against the deployment's budget (§50)."""
+    """The estimate the runner checks against the deployment's budget."""
     return int(left.n_leaves) * BYTES_PER_LEAF
 
 

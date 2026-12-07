@@ -1,9 +1,8 @@
 /**
  * What the slice cache must and must not do.
  *
- * The bound is the part that matters: this project's claim is that the browser
- * holds an amount that does not grow with the tree, and a cache is the easiest
- * possible way to give that back by accident.
+ * The bound is the part that matters: the browser must hold an amount that
+ * does not grow with the tree, and a cache could easily break that.
  */
 
 import { describe, expect, it } from "vitest";
@@ -62,13 +61,13 @@ describe("the key is the request", () => {
   });
 
   it("keys the size order as a request that names none", () => {
-    // The default, so a cache filled before the order was offered still hits.
+    // The default, so it shares a key with a request that omits it.
     expect(sliceKey(parts({ order: "size" }))).toBe(sliceKey(parts()));
     expect(sliceKey(parts({ order: "difference" }))).not.toBe(sliceKey(parts()));
   });
 
   it("keys the shared correspondence as a request that names none", () => {
-    // The default, so a cache filled before the parameter existed still hits.
+    // The default, so it shares a key with a request that omits it.
     expect(sliceKey(parts({ correspondence: "shared" }))).toBe(sliceKey(parts()));
   });
 
@@ -93,7 +92,7 @@ describe("the key is the request", () => {
 
 describe("size estimation", () => {
   it("is not constant — it grows with the slice", () => {
-    // The failure this guards: charging every slice the same would let a
+    // Charging every slice the same would let a
     // handful of expanded slices sit inside a budget that thinks it is empty.
     expect(estimateSliceBytes(slice(400))).toBeGreaterThan(
       estimateSliceBytes(slice(40)) * 5,
@@ -108,7 +107,7 @@ describe("size estimation", () => {
 
   it("charges for every array the comparison carries, named here or not", () => {
     // The promise is the bound, so the test is the bound: at least a slot for
-    // every value received. Listing fields by name missed `id` and `exact`.
+    // every value received, not only for fields listed by name.
     const n = 100;
     const bare = slice(n);
     const full = {
@@ -132,8 +131,8 @@ describe("size estimation", () => {
   });
 
   it("lands in the right order of magnitude for a real slice", () => {
-    // Measured on the wire: 5.4–6.9 KB for a ~120-leaf compared slice. An
-    // estimate that were out by 100x would make the byte budget meaningless.
+    // A ~120-leaf compared slice is 5–7 KB on the wire. An estimate out by
+    // 100x would make the byte budget meaningless.
     const bytes = estimateSliceBytes(slice(120, { compare: true, labels: 20 }));
     expect(bytes).toBeGreaterThan(2_000);
     expect(bytes).toBeLessThan(60_000);
@@ -149,8 +148,8 @@ describe("the bound", () => {
   });
 
   it("is a constant, not a function of tree size", () => {
-    // The claim itself: 3.6 MB flat from 1,000 to 564,640 leaves. A cache that
-    // scaled with the tree would hand back exactly what the design bought.
+    // The frontend's memory is flat in the number of leaves; a cache that
+    // scaled with the tree would undo that.
     expect(SLICE_CACHE_BYTES).toBe(2 * 1024 * 1024);
   });
 
@@ -162,8 +161,8 @@ describe("the bound", () => {
   });
 
   it("declines an oversized slice instead of throwing or emptying itself", () => {
-    // "Expand all" on a 5,000-leaf tree can exceed the whole budget. Refusing
-    // to display it because it will not fit in a cache would be absurd.
+    // "Expand all" on a 5,000-leaf tree can exceed the whole budget; it must
+    // still be displayed.
     const cache = new SliceCache(16 * 1024);
     cache.put(parts({ root: 1 }), slice(120));
     expect(() => cache.put(parts({ root: 2 }), slice(20_000))).not.toThrow();

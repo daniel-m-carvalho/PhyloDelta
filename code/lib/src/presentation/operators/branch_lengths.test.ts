@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Branch lengths written beside the branches (§44).
+ * Branch lengths written beside the branches.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BranchLengthPresenter, formatBranchLength } from "./branch_lengths";

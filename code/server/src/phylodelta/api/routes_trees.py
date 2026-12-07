@@ -1,8 +1,8 @@
 """Tree metadata and slicing.
 
-The slice endpoint is where the thesis claim is actually cashed out: the client
-asks for a subtree at a leaf budget it can afford to draw, and receives only
-that. Nodes it would have discarded after downloading are never sent.
+The client asks for a subtree at a leaf budget it can afford to draw, and
+receives only that. Nodes it would have discarded after downloading are never
+sent.
 """
 
 from __future__ import annotations
@@ -70,30 +70,23 @@ def tree_ancestor(
 ) -> NodeContext:
     """Climb from `node` to an ancestor-or-self worth rooting a view at.
 
-    Answers one question the client provably cannot: it holds the other tree
-    only as the slice it asked for, so a node outside that slice has no known
-    ancestors there. Without this, "find this leaf in the other tree" rooted a
-    panel at a single tip — a view of nothing — whenever the match was a leaf,
-    which for a leaf matched by label it always is.
+    Answers one question the client cannot: it holds the other tree only as
+    the slice it asked for, so a node outside that slice has no known ancestors
+    there. Without this, "find this leaf in the other tree" would root a panel
+    at a single tip.
 
-    There is deliberately **no ceiling**. One was tried, because on the
-    ladder-shaped clades UPGMA produces a tip's ancestors run 1, 2, 2478 — so
-    the smallest ancestor meeting a floor of 20 is a tenth of the tree, and the
-    tip ends up summarised behind a wedge. Stopping the climb early was the
-    wrong trade: a 60-leaf ceiling put **27% of jumps below the floor and 2.4%
-    on a two-leaf clade**, which on screen is two dots and a line — it says the
-    leaf exists and nothing about where it sits. Keeping the target drawn is
-    `keep`'s job on the slice (§27.4), so the climb is free to go as wide as the
-    floor requires.
+    There is deliberately **no ceiling**: on ladder-shaped clades the smallest
+    ancestor meeting the floor can be a large part of the tree, but stopping
+    early leaves jumps on clades too small to show where the leaf sits. Keeping
+    the target drawn is `keep`'s job on the slice, so the climb is free to go
+    as wide as the floor requires.
 
     **`keep` holds at any subtree size, not at any budget.** It works by sending
     the branch that contains the node first, which costs nothing while there is
     budget left to send — but the per-child allotment still has to reach 2 for a
     clade to be expanded rather than drawn as a wedge, and down a deep path from
-    a distant root it does not. Measured on vibrio-nj at the tree's own root:
-    `keep` is honoured at a budget of 200 and not at 50, which is the viewport
-    default. Within the ancestor this endpoint picks it is reliable, which is
-    what it was added for; across the whole tree it is best-effort (§33).
+    a distant root it does not. Within the ancestor this endpoint picks it is
+    reliable; across the whole tree it is best-effort.
 
     Walks the memory-mapped parent column, so it reads a handful of integers
     rather than materialising the tree.
@@ -120,10 +113,8 @@ def climb(reader, node: int, min_leaves: int) -> NodeContext:
     while reader.leaf_count_of(at) < min_leaves:
         parent = reader.parent_of(at)
         # The parent column is UNSIGNED, so the root's "-1" arrives as
-        # 4,294,967,295 — a `parent < 0` test never fires and the climb walks
-        # straight off the end of the column. Anything outside the tree means
-        # there is nowhere further to go, and the caller is told so rather than
-        # being handed a number that silently missed the request.
+        # 4,294,967,295 and a `parent < 0` test would never fire. Anything
+        # outside the tree means there is nowhere further to go.
         if not 0 <= parent < nodes or parent == at:
             return NodeContext(
                 node=at, leaves=reader.leaf_count_of(at), climbed=climbed, reached_root=True
@@ -149,7 +140,7 @@ def tree_search(
     limit: int = Query(20, ge=1, le=MAX_SEARCH_RESULTS, description="Most matches to return."),
     owner: str = Depends(current_owner),
 ) -> NodeSearch:
-    """Find nodes by label, in this tree only (§37).
+    """Find nodes by label, in this tree only.
 
     Here because the client cannot: it holds the tree as one slice, so a name
     behind a wedge is not there to find. Matches every node with a real label,
@@ -245,10 +236,8 @@ def tree_slice(
 ) -> TreeSlice:
     reader = tree_or_404(owner, tree_id)
     if around is not None:
-        # One request where a jump took two (§40): `/ancestor`, then this.
-        # Each is a round trip, and on a poor connection the round trips are
-        # the whole cost — measured at 300 ms each, a jump waited a median
-        # 672 ms for ~2 ms of server work.
+        # One request where a jump would take two (`/ancestor`, then this):
+        # on a poor connection the round trips are the whole cost.
         if root is not None or keep is not None:
             raise errors.unprocessable(
                 "around_with_root_or_keep",

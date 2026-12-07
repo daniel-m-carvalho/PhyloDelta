@@ -87,7 +87,7 @@ interface LeafBar {
  * `options.data`, then `options.dataOf`, then the `counts`/`countOf`
  * single-value shorthands. If none has data for a leaf, that leaf gets **no
  * bar** — the presenter never invents a value, since a fabricated bar is
- * indistinguishable from a real one (§2: the app owns the data).
+ * indistinguishable from a real one (the app owns the data).
  *
  * What the data *means* is likewise the app's: the default tooltip states bare
  * magnitudes, and `tooltipOf` supplies domain wording (e.g. "12 isolates").
@@ -96,7 +96,7 @@ interface LeafBar {
  * semantically from the shared color scale (so the same category is the same
  * color in every tree). A single-value datum renders as one segment.
  *
- * The "linear or algorithmic" sizing requirement is exposed as `scale`:
+ * Bar length follows `scale`:
  * "linear" maps total -> width proportionally; "log" maps log1p(total), which
  * compresses heavy-tailed abundance distributions.
  */
@@ -278,13 +278,9 @@ export class BarChartPresenter implements TreeOperator {
 
       /*
        * No datum means no bar — never a fabricated one. It does **not** mean no
-       * label: this used to `continue` here, which skipped the rest of the loop
-       * body, and the label is built further down in it. Since the reducer above
-       * blanks Sigma's native label for every leaf while bars are on, a leaf
-       * without typing data was left with no identifier at all. On a pair whose
-       * leaves have no typing data for the chosen species, that is every leaf on
-       * screen, and the trees lost all their labels the moment typing was
-       * enabled.
+       * label, so no `continue` here: the label is built further down, and the
+       * reducer above blanks Sigma's native label for every leaf while bars are
+       * on, so a skipped leaf would have no identifier at all.
        *
        * `total` and `maxTotal` stay inside this branch, so the bar scale is set
        * by the leaves that actually have data. `maxLabelWidth` deliberately does

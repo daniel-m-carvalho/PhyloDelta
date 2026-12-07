@@ -5,8 +5,8 @@ every internal node with exactly two children. The rest of the backend leans on
 that. Real files do not always arrive that way, so they are normalised once at
 ingest rather than defended against on every request.
 
-Found in the data, not anticipated: ``vibrio-nj-tree.nwk`` is written as ``(X);``
--- a root with a single child. A unary node is not harmless.
+Some files have a root with a single child (``vibrio-nj-tree.nwk`` is written
+as ``(X);``). A unary node is not harmless.
 
 * It **duplicates a bipartition.** A node's cluster is the leaf set beneath it;
   a unary node's cluster is identical to its only child's. Robinson-Foulds is
@@ -128,9 +128,9 @@ def suppress_unary_with_map(arrays: TreeArrays) -> tuple[TreeArrays, int, np.nda
 def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
     """Make a root with exactly three children binary. Returns the tree and whether it did.
 
-    Found in the data, like the unary root above: ``aureus-rapidnj-tree.nwk``
-    ends ``...,'10103':0,'9630':3.48);`` -- a clade and two leaves under one
-    root. That is how neighbour-joining tools (rapidNJ, most NJ implementations)
+    For example ``aureus-rapidnj-tree.nwk`` ends ``...,'10103':0,'9630':3.48);``
+    -- a clade and two leaves under one root. That is how neighbour-joining
+    tools (rapidNJ, most NJ implementations)
     write an **unrooted** tree: the root is only where the file had to start,
     and three children is the unrooted degree.
 
@@ -148,7 +148,7 @@ def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
     some other rooting. It is recorded as ``resolved_root`` in ``meta.json``
     for that reason. Only a root of degree three is resolved: four or more
     children, or a multifurcation below the root, is a real polytomy and not a
-    convention, and ``assert_rooted_binary`` refuses it. See DECISIONS.md §32.
+    convention, and ``assert_rooted_binary`` refuses it.
     """
     n = arrays.n_nodes
     if n == 0:
@@ -266,14 +266,14 @@ def assert_rooted_binary(arrays: TreeArrays) -> None:
 
 
 class RerootRefused(ValueError):
-    """A re-root that cannot be done, or would change nothing, said by name (§56)."""
+    """A re-root that cannot be done, or would change nothing, said by name."""
 
 
 def check_reroot(parent, node: int) -> None:
     """The refusals of ``reroot`` that need only the parent column, by name.
 
     Three reads of ``parent`` whatever the tree's size, so the API can answer
-    with them at once from the stored, memory-mapped column (§23.1), and leave
+    with them at once from the stored, memory-mapped column, and leave
     the re-root itself to the worker.
     """
     n = len(parent)
@@ -293,13 +293,13 @@ def check_reroot(parent, node: int) -> None:
 
 
 def reroot(arrays: TreeArrays, node: int) -> TreeArrays:
-    """The tree rooted on the branch above ``node``, at the branch's midpoint (§56).
+    """The tree rooted on the branch above ``node``, at the branch's midpoint.
 
     The new root splits the branch above ``node`` in two: ``node`` keeps half
     its length, and the other half leads to its old parent. Every node on the
     path from there to the old root has its parent pointer reversed, so each
     takes, as its new branch, the length of the edge that used to lead down to
-    it. The old root is left with one child and is removed as §1.4 removes any
+    it. The old root is left with one child and is removed like any other
     unary node, its two edges joined into one: ``suppress_unary`` adds the
     lengths, and keeps NaN — "no length given" — as NaN rather than inventing
     a zero. Half of NaN is NaN, so a tree without lengths gains none.
@@ -385,7 +385,7 @@ def reroot(arrays: TreeArrays, node: int) -> TreeArrays:
             labels.append(arrays.labels[v])
 
     rebuilt = _from_preorder_parents(out_parent, out_len, labels)
-    # The old root now has one child; remove it and join its two edges (§1.4).
+    # The old root now has one child; remove it and join its two edges.
     rebuilt, _ = suppress_unary(rebuilt)
     return rebuilt
 

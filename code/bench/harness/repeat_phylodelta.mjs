@@ -1,12 +1,9 @@
 /**
  * PhyloDelta, five times per rung.
  *
- * The ladder is n=1 per cell. For phylo.io that is defensible — 0.8s to 153s
- * is a shape no plausible noise invents. For PhyloDelta it is not: the numbers
- * are sub-second, so run-to-run variance is the same order as the measurement,
- * and the first ladder reported 2.7s and 3.6s at the top two rungs that a
- * direct probe could not reproduce (~30ms for the same API burst). Reporting
- * that as a degradation would have invented a limit the design does not have.
+ * PhyloDelta's load times are sub-second, so run-to-run variance is the same
+ * order as the measurement; one load per rung could report a degradation the
+ * design does not have.
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -18,9 +15,8 @@ import { attach, heapBytes } from "./metrics_cdp.mjs";
 const BENCH = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const built = JSON.parse(readFileSync(join(BENCH, "results", "server_build.json"), "utf8"));
 const PORT = 8098;
-//: Five measured page loads per rung, after the warm-up below (§34.24): the
-//: count the supervisor asked of both tools, reported as median and
-//: interquartile range. Was seven, six measured.
+//: Five measured page loads per rung, after the warm-up below, as for both
+//: tools; reported as median and interquartile range.
 const MEASURED = Number(process.env.BENCH_LOADS || 5);
 //: The first sample of a rung is thrown away. A fresh Chrome's first page is
 //: reliably the slowest thing it ever does, and that cost belongs to the
@@ -45,8 +41,8 @@ for (const rung of wanted) {
   const browser = await launch();
   for (let i = 0; i < REPEATS; i++) {
     // A fresh PAGE, not a fresh browser. Page isolation is what the
-    // measurement needs — no cache, no retained heap — and 45 Chrome launches
-    // were themselves the largest and most variable cost in the first attempt.
+    // measurement needs — no cache, no retained heap — and Chrome launches
+    // would be the largest and most variable cost.
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const client = await attach(page);
     const before = await heapBytes(client);
@@ -81,7 +77,7 @@ for (const rung of wanted) {
     heap_samples: heaps,
   };
   // Merged into what is already there, so measuring one rung does not
-  // discard the other nine.
+  // discard the others.
   const file = join(BENCH, "results", "phylodelta_repeats.json");
   const existing = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
   const merged = [...existing.filter((r) => r.leaves !== row.leaves), row].sort(

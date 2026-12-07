@@ -1,11 +1,8 @@
 """Does the chosen metric change what a build costs?
 
-§9 claims it barely does: **correspondence is shared**, it is the O(n²) step, and
-a metric runs once over trees that are already parsed and reconciled. So asking
-for three metrics should cost about what asking for one costs. That is an
-argument, not a measurement, and it is the kind of argument this project has
-already been wrong about — so it is measured through the real upload path, the
-same way the thread comparison was.
+The design expects it barely does: **correspondence is shared**, it is the O(n²)
+step, and a metric runs once over trees that are already parsed and reconciled.
+This measures that through the real upload path.
 
 Four sets, at the deployment thread count:
 
@@ -13,7 +10,7 @@ Four sets, at the deployment thread count:
     rf, rf-treediff           adds one subprocess over a succinct representation
     rf, rf-treediff, triplet  adds a finer-grained distance
     all five                  adds MAST and SPR, each with its own correspondence
-                              (§52-§54): what supporting several metrics costs
+                              — what supporting several metrics costs
 
 Each set is a **separate upload**, so each figure is a whole build: parse,
 reconcile, correspondence, store, metrics. That is deliberate — the question is

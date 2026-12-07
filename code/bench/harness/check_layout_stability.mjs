@@ -1,5 +1,5 @@
 /**
- * Does anything on screen make the page resize itself? (§39)
+ * Does anything on screen make the page resize itself?
  *
  *   node harness/check_layout_stability.mjs [comparison id] [web url]
  *
@@ -7,19 +7,15 @@
  * failure, so it can gate a change to the layout, the panels or the library's
  * overlays.
  *
- * **Why it exists.** On Windows the app trembled: zooming the right panel, or
- * switching the typing data on, flipped the layout every frame. Sigma sized
- * its canvases in whole pixels, so a 639.5px panel got 640px canvases and the
- * right panel's half pixel landed past the window. Half a pixel of overflow is
- * a 17px scrollbar on Windows; the scrollbar narrowed the panels until the
- * overflow went away, the scrollbar left, and round again.
+ * **The loop it guards against.** Sigma sizes its canvases in whole pixels,
+ * so a 639.5px panel gets 640px canvases and half a pixel lands past the
+ * window. On Windows that is a 17px scrollbar, which narrows the panels until
+ * the overflow goes away, the scrollbar leaves, and round again every frame.
  *
  * **Why it looks like Windows.** On a Mac, scrollbars float over the content
- * and take no space, so the loop cannot happen there and nobody developing on
- * one would ever see it. Two things make Chrome behave like Windows here:
- * Playwright's default `--hide-scrollbars` is dropped, and the overlay
- * scrollbar feature is disabled — measured: a scrolling div then reports a
- * 15px scrollbar, against 0px with either left in place.
+ * and take no space, so the loop cannot happen there. Two things make Chrome
+ * give scrollbars width: Playwright's default `--hide-scrollbars` is dropped,
+ * and the overlay scrollbar feature is disabled; either alone is not enough.
  *
  * **What counts as a failure.** A frame where the page's usable width or
  * height changed (a flip), or where the page has a scrollbar at all. The app
@@ -31,7 +27,7 @@ import { chromium } from "playwright";
 const PAIR = process.argv[2] ?? "vibrio-nj__vibrio-upgma";
 const WEB = process.argv[3] ?? "http://localhost:5173";
 // Even and odd widths: the half-pixel only exists where (width - gap) / 2 is
-// fractional, so an odd width can pass while an even one fails. 1281 did.
+// fractional, so one parity can pass while the other fails.
 const WIDTHS = [1280, 1281, 1366, 1600];
 
 const browser = await chromium.launch({

@@ -50,7 +50,7 @@ docker compose run --rm phylodelta-service phylodelta compute-pairs --metric rf 
 docker compose run --rm phylodelta-service phylodelta ingest-isolates
 ```
 
-**A store built before moved leaves existed** (§46) has RF but not `mast`. Add it once — it leaves
+**A store built before moved leaves existed** (DECISIONS §9.4) has RF but not `mast`. Add it once — it leaves
 everything else as it is, and takes seconds per pair:
 
 ```sh
@@ -75,9 +75,9 @@ not acceptable on the open internet. For real authentication set
 `PHYLODELTA_AUTH=jwt` and the `PHYLODELTA_JWT_*` settings in `.env`; `.env.example`
 lists them and `docs/api-integration.md` §1 explains each.
 
-`PHYLODELTA_THREADS` is set to **2** for all three services in `docker-compose.yml`. `0` would take every core, and the measured trade-off is that two threads give ~2x at 94% efficiency where ten give ~4.7x at 57% (DECISIONS §34.8). Two is also the setting every build time this project reports was measured at, so a deployment on the default would not behave like the documented one. Raise it if the machine is dedicated and single-comparison latency matters more than being a good neighbour.
+`PHYLODELTA_THREADS` is set to **2** for all three services in `docker-compose.yml`. `0` would take every core, and the measured trade-off is that two threads give ~2x at 94% efficiency where ten give ~4.7x at 57% (DECISIONS §29.3). Two is also the setting every build time this project reports was measured at, so a deployment on the default would not behave like the documented one. Raise it if the machine is dedicated and single-comparison latency matters more than being a good neighbour.
 
-`PHYLODELTA_METRIC_MEMORY` is the memory one metric run may take, read by the worker and the seed. **It has no default**: the right value depends on the machine, so set it in `.env` (e.g. `PHYLODELTA_METRIC_MEMORY=64G`, as on the VM); the worker prints the budget it is using when it starts. Only MAST declares a need today: its table is measured at 594 MiB for 17,645 shared leaves and 2,377 MiB for 35,290, growing with the square of the leaves (DECISIONS §50). A comparison whose MAST would need more is still computed, without MAST, and `/status` and the view options say why with both numbers. Set it from the machine's RAM: what is free with the stack running (`free -h`, `docker stats`), less a margin. Left unset, MAST runs on any pair, and one larger than the machine can hold ends with the worker killed by the kernel and the whole comparison failing after three attempts.
+`PHYLODELTA_METRIC_MEMORY` is the memory one metric run may take, read by the worker and the seed. **It has no default**: the right value depends on the machine, so set it in `.env` (e.g. `PHYLODELTA_METRIC_MEMORY=64G`, as on the VM); the worker prints the budget it is using when it starts. Only MAST declares a need today: its table is measured at 594 MiB for 17,645 shared leaves and 2,377 MiB for 35,290, growing with the square of the leaves (DECISIONS §8.5). A comparison whose MAST would need more is still computed, without MAST, and `/status` and the view options say why with both numbers. Set it from the machine's RAM: what is free with the stack running (`free -h`, `docker stats`), less a margin. Left unset, MAST runs on any pair, and one larger than the machine can hold ends with the worker killed by the kernel and the whole comparison failing after three attempts.
 
 **This machine's settings go in `.env`**, next to `docker-compose.yml`: copy
 `.env.example`, which lists every setting compose reads from it, and uncomment

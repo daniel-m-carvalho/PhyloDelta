@@ -1,5 +1,5 @@
 /**
- * What the app says about a re-root (§56), kept apart from the view so it can
+ * What the app says about a re-root, kept apart from the view so it can
  * be tested without one.
  */
 

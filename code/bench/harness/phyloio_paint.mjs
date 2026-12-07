@@ -1,30 +1,18 @@
 /**
  * phylo.io 2.2.5: does it paint at 17,645 and 35,290 leaves, and how often?
  *
- * **Why this runner exists.** The ladder (`ceiling.json`) was re-measured on
- * 2.2.5 and records `phylo.io exceeded 660s` from 17,645 up, with no paint
- * figure — the outer deadline covers load *and* comparison, so a run that
- * paints and then fails to compare is recorded only as a failure. The earlier
- * 2.1.1 ladder had caught the paint separately (9.3 s at 17,645, 25.1 s at
- * 35,290), and those two numbers were still being quoted beside 2.2.5 rows
- * everywhere else: one table reporting two versions, with the paint rows from
- * the older one.
- *
- * So this measures the paint alone, on 2.2.5, as its own question. It is
- * deliberately *not* a change to `ceiling.mjs`: that runner's budgets are what
- * every published row was measured under, and loosening them to recover one
- * cell would re-scale the rest.
+ * In the ladder (`ceiling.mjs`) one deadline covers load *and* comparison, so
+ * a run that paints and then fails to compare is recorded only as a failure.
+ * This measures the paint alone, as its own question, without changing the
+ * budgets every ladder row was measured under.
  *
  * **Protocol, matching `ceiling.mjs` so the numbers are comparable:** same
  * `phyloio.html` harness, same `launch()` flags, same 1440x900 viewport, the
  * same two nested animation frames before reading, and the same element census.
  * `load()` already reports both halves — `total` is the time to paint and
- * `compareComplete` says whether the worker landed — so the only change needed
- * is an **outer deadline longer than the inner budget**. `ceiling.mjs` wraps the
- * whole attempt in 660 s against an inner 600 s, which leaves 60 s for a paint
- * that takes 25 s and a worker that will use all 600; whichever part overruns,
- * the result is one word. Here the outer wait is 700 s, so paint and compare are
- * recorded separately whatever happens to either.
+ * `compareComplete` says whether the worker landed — and the outer deadline is
+ * longer than the inner budget, so paint and compare are recorded separately
+ * whatever happens to either.
  *
  *     PHYLOIO_HOME=../vendor/phyloio-2.2.5 node harness/phyloio_paint.mjs
  */
@@ -40,14 +28,13 @@ const BENCH = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const PORT = 8099;
 const VIEWPORT = { width: 1440, height: 900 };
 
-//: The two rungs whose paint figures the thesis still quotes from 2.1.1.
+//: The rungs where phylo.io paints but its comparison may not complete.
 const RUNGS = (process.env.BENCH_RUNGS ?? "17645 35290").split(" ").map(Number);
-//: The campaign's `paint_extra` step writes 70,580 to its own file (§34.22).
+//: The campaign's `paint_extra` step writes 70,580 to its own file.
 const OUT = process.env.BENCH_OUT ?? "phyloio_paint_2.2.5.json";
 
-//: Five loads per rung (§34.24), the count asked of every browser figure; was
-//: three. One load cannot distinguish "cannot do this size" from "did not this
-//: time", which is the whole question here.
+//: Five loads per rung, as for every browser figure. One load cannot
+//: distinguish "cannot do this size" from "did not this time".
 const LOADS = Number(process.env.BENCH_LOADS || 5);
 
 //: Page load and harness readiness only — not the measurement.
@@ -56,8 +43,7 @@ const PAINT_MS = 300_000;
 //: means the same thing it means in Table 1.
 const COMPARE_MS = 600_000;
 //: Outer deadline, comfortably above COMPARE_MS so that the inner budget is the
-//: thing that expires. This is the fix: 660 s against 600 s was too tight to
-//: leave room for the paint it was also meant to be timing.
+//: thing that expires, with room left for the paint.
 const ATTEMPT_MS = 700_000;
 
 const nwk = (leaves, side) =>
@@ -112,9 +98,8 @@ async function oneLoad(leaves) {
       texts: document.querySelectorAll("text").length,
     }));
     const after = await heapBytes(client);
-    // CDP's counter, the one Table 2 reads. This used to be
-    // `querySelectorAll("*")`, which skips text nodes: 3,558 here against 6,921
-    // there at the same rung.
+    // CDP's counter, the one Table 2 reads; `querySelectorAll("*")` would skip
+    // text nodes.
     const dom = await domCounters(client).catch(() => null);
 
     return {

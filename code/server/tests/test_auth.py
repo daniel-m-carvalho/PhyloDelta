@@ -32,6 +32,10 @@ from phylodelta.api.auth import (
     select,
 )
 
+from phylodelta.api.identity import SINGLE_OWNER
+from phylodelta import config, db
+from phylodelta.api.app import create_app
+
 ISSUER = "https://accounts.example.org"
 AUDIENCE = "phylodelta"
 SECRET = "a-shared-secret-for-tests-long-enough-for-hs256"
@@ -109,7 +113,6 @@ def test_the_mock_accepts_anything_and_says_so(monkeypatch):
 
 def test_the_mock_owner_matches_what_the_pipeline_writes():
     """So a catalogue built by `build-all` is readable in the demo."""
-    from phylodelta.api.identity import SINGLE_OWNER
 
     assert MockInterceptor().authenticate(fake_request()).owner_id == SINGLE_OWNER
 
@@ -158,8 +161,8 @@ def test_no_algorithm_at_all_is_refused_at_start():
 @pytest.mark.parametrize("value, expected", [(None, ["RS256"]), ("", ["RS256"]), ("  ", ["RS256"]),
                                              ("HS256", ["HS256"]), ("RS256, HS256", ["RS256", "HS256"])])
 def test_an_empty_algorithm_list_reads_as_unset(monkeypatch, value, expected):
-    # docker-compose.yml passes the placeholder as "" when .env leaves it out
-    # (§51); that must mean the default, as an absent variable does.
+    # docker-compose.yml passes the placeholder as "" when .env leaves it out;
+    # that must mean the default, as an absent variable does.
     monkeypatch.setenv("PHYLODELTA_AUTH", "jwt")
     monkeypatch.setenv("PHYLODELTA_JWT_ISSUER", ISSUER)
     monkeypatch.setenv("PHYLODELTA_JWT_AUDIENCE", AUDIENCE)
@@ -345,8 +348,6 @@ class Broken:
 
 @pytest.fixture
 def app_with(monkeypatch):
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
 
     def build(interceptor, tmp_path):
         monkeypatch.setattr(config, "STORE_DIR", tmp_path)

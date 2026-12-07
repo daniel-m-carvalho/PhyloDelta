@@ -2,9 +2,8 @@
 
 The extension is optional by design. It is gitignored, needs a C++ compiler,
 and is not required for correctness: every native component has a Python
-counterpart that produced the numbers this project reports, and those remain
-the reference implementations. A machine without a compiler — a grader's
-laptop, a minimal container — runs the whole backend from `uv sync` alone.
+counterpart, and those remain the reference implementations. A machine without
+a compiler runs the whole backend from `uv sync` alone.
 
 So nothing imports the extension directly. Callers ask here, get ``None`` if it
 is absent, and fall back.

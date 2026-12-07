@@ -11,8 +11,8 @@ from phylodelta.trees.newick import parse_newick, parse_newick_file
 from phylodelta.trees.normalise import assert_rooted_binary, suppress_unary
 from phylodelta.trees.store import COLUMNS, TreeMeta, read_tree, store_bytes, write_tree
 
-#: The gate for milestone 1: leaf counts of the real trees, cross-checked
-#: against an independent regex count of the source files.
+#: Leaf counts of the real trees, cross-checked against an independent regex
+#: count of the source files.
 EXPECTED = {
     "vibrio-upgma": 17_646,
     "vibrio-nj": 17_645,
@@ -91,8 +91,7 @@ def test_real_trees_are_binary_and_rooted(real_store):
     """The scope assumption, asserted rather than trusted.
 
     goeBURST forests violate both halves of this, which is why they are out of
-    scope; if a dataset ever slipped in, this fails loudly instead of producing
-    quietly wrong comparisons.
+    scope; if one slipped in, this fails instead of producing wrong comparisons.
     """
     for tree_id in EXPECTED:
         arrays = read_tree(real_store / "trees" / tree_id).to_arrays()
@@ -101,7 +100,7 @@ def test_real_trees_are_binary_and_rooted(real_store):
 
 
 def test_storage_cost_per_node(real_store):
-    """Recorded as evidence: the store is ~25 B/node, so size is not the problem."""
+    """The store stays small: ~25 B/node."""
     for tree_id in EXPECTED:
         directory = real_store / "trees" / tree_id
         reader = read_tree(directory)

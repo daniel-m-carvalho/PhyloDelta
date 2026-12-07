@@ -1,9 +1,8 @@
 """Every table the comparison needs, generated from the result files.
 
-Written as a generator rather than transcribed into the thesis by hand: a
-number that is copied is a number that silently stops matching its source the
-first time anything is re-run. Everything here reads `results/*.json` and can
-be regenerated after any change.
+A generator rather than hand-copied numbers, which stop matching their source
+the first time anything is re-run. Everything here reads `results/*.json` and
+can be regenerated after any change.
 
     python3 harness/make_tables.py > results/TABLES.md
 """
@@ -14,6 +13,8 @@ import json
 import re
 from pathlib import Path
 from statistics import median, quantiles
+import subprocess
+import csv
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parent / "results"
@@ -22,11 +23,8 @@ RESULTS = HERE.parent / "results"
 def _run(*argv, default="unknown"):
     """A short command's first line of output, or a stated default.
 
-    Read rather than written down: a hand-copied commit is wrong from the next
-    commit onwards, and this file exists because a copied number stops matching
-    its source. A missing tool degrades to "unknown" instead of failing the run.
+    A missing tool degrades to "unknown" instead of failing the run.
     """
-    import subprocess
 
     try:
         out = subprocess.run(argv, capture_output=True, text=True, timeout=10)
@@ -41,7 +39,7 @@ def _commit() -> str:
     Not this checkout's HEAD: the results are measured in a clean clone of the
     tag and the tables are generated wherever they are committed, so HEAD says
     which checkout printed them and nothing about which code produced the
-    numbers. `campaign_env.py` refused to start on a dirty tree or off the tag.
+    numbers. `campaign_env.py` refuses to start on a dirty tree or off the tag.
     """
     env = load("environment.json")
     if env is None:
@@ -60,37 +58,28 @@ ceiling = load("ceiling.json", {})
 server = {r["leaves"]: r for r in load("server_build.json", [])}
 endurance = load("endurance.json", [])
 #: Full builds at pinned thread counts. Table 8 reports the 2-thread column as
-#: the deployment setting; Table 9 compares all three.
-#: Pinned-thread builds. 10 is loaded like the others now: it used to be taken
-#: from `server_build.json` on the assumption that the benchmark store had been
-#: built with the default thread count. That assumption silently became false
-#: the moment the store was rebuilt at 2 threads, and the table then showed a
-#: 2-thread run in a column headed "10 threads" — the same failure as the
-#: mislabelled file in DECISIONS Corrections, in the generator this time.
+#: the deployment setting; Table 9 compares all three. Each count comes from its
+#: own pinned run, never from however the benchmark store was built.
 pinned = {n: load(f"thread_builds_{n}.json") for n in (1, 2, 10)}
 
 #: Build time at the **deployment** thread count, which is what every table that
 #: quotes one precompute figure must use.
-#:
-#: `server_build.json` is the original run and used the default — ten threads,
-#: the whole machine. Quoting it as "the precompute" overstates the design by
-#: ~1.5x at the top rung (339.5 s against 492.7 s) and contradicts Table 8 on the
-#: same page. Tables 1 and 13 were doing exactly that.
+#: `server_build.json` used the default — ten threads, the whole machine — and
+#: would overstate the design.
 DEPLOY_THREADS = 2
 deploy_build = {
     r["leaves"]: r["build_s"]
     for r in (pinned.get(DEPLOY_THREADS) or {"rungs": []})["rungs"]
 }
-#: Every build at the deployment setting, per rung: five from v0.3.0 (§34.24),
-#: one before, so `deploy_build` is their median and this their spread.
+#: Every build at the deployment setting, per rung (one in older results), so
+#: `deploy_build` is their median and this their spread.
 deploy_builds = {
     r["leaves"]: r.get("builds_s") or [r["build_s"]]
     for r in (pinned.get(DEPLOY_THREADS) or {"rungs": []})["rungs"]
 }
 
 
-#: Measured at 10 threads, from its own pinned run — never inferred from
-#: whatever the benchmark store happened to be built with.
+#: Measured at 10 threads, from its own pinned run.
 ten_thread = {
     r["leaves"]: r["build_s"] for r in (pinned.get(10) or {"rungs": []})["rungs"]
 }
@@ -144,16 +133,14 @@ nav_rows = navigation.get("rows", [])
 #: Published by npm, not measured: `npm view phyloio time`. The version beside it
 #: is read from the package the run used.
 PHYLOIO_RELEASED = "2026-01-30"
-#: Every navigation figure is a frame count at this refresh (§34.14).
+#: Every navigation figure is a frame count at this refresh.
 FRAME_MS = 1000 / 60
 
 
 # --- which of these belong in the thesis ----------------------------------
 #
-# Eighteen tables is more than a thesis chapter can carry, and most were produced
-# to answer a question that came up rather than to make an argument. The tier is
-# recorded here, beside the generator, so the classification is part of the
-# artefact rather than a judgement made once in conversation and lost.
+# More tables than a thesis chapter can carry; each carries a tier, so the
+# generated file says what to present.
 #
 #   PRESENT   the argument. Drop one and a claim goes unsupported.
 #   SUPPORT   defends a choice or a limit of a PRESENT table. Appendix, or a
@@ -197,7 +184,7 @@ TIERS = {
     16: (WORKING, "The attribution behind Table 15: the round trip is a few "
                   "milliseconds of a three-frame navigation. One sentence, not a "
                   "table."),
-    17: (SUPPORT, "Why the metric choice is not free, and where §9's claim holds. "
+    17: (SUPPORT, "Why the metric choice is not free, and where §7.4's claim holds. "
                   "Relevant only if the thesis discusses metric plugins."),
     18: (SUPPORT, "Validation: two independent RF implementations in a fixed "
                   "ratio at every rung. A sentence, with the table in an "
@@ -219,7 +206,7 @@ TIERS = {
                   "paper's own code; this is the check an examiner will ask for."),
     24: (PRESENT, "The one interaction where both tools must redo the expensive "
                   "half: a re-root. phylo.io recomputes in the page; PhyloDelta "
-                  "rebuilds on the server (§56). The cost of the design, measured "
+                  "rebuilds on the server (§22). The cost of the design, measured "
                   "at the moment it is paid again."),
 }
 
@@ -232,12 +219,8 @@ def table(number: int, title: str, lead: str = "\n") -> None:
     print(f"> **{tier}** — {why}\n")
 
 
-#: Binary units throughout, because mixing them is how a table comes to state
-#: two different things under one heading. `ps -o rss` reports KiB and the
-#: harness divides by 1024, so the RSS figures were always binary and were
-#: merely labelled wrongly; the byte counts below were divided by 1e6 and are
-#: converted here rather than relabelled, which would have changed the meaning
-#: of the number without changing the number.
+#: Binary units throughout, so one heading never covers two units. `ps -o rss`
+#: reports KiB and the harness divides by 1024, so the RSS figures are binary.
 KIB = 1024
 MIB = 1024 * 1024
 
@@ -261,7 +244,7 @@ def fmt(value, unit="", nd=1, dash="—"):
 
 
 def quartiles(values):
-    """(Q1, median, Q3) of the values given, or None for none (§34.24).
+    """(Q1, median, Q3) of the values given, or None for none.
 
     Inclusive quartiles — the ones a spreadsheet's QUARTILE gives — so with five
     samples Q1 and Q3 are the second and fourth: real samples, not values
@@ -277,7 +260,7 @@ def quartiles(values):
 
 
 def miqr(values, unit="", nd=1, scale=1.0, dash="—"):
-    """"median [Q1–Q3]", the form every repeated figure is reported in (§34.24)."""
+    """"median [Q1–Q3]", the form every repeated figure is reported in."""
     q = quartiles([v * scale for v in values if v is not None])
     if q is None:
         return dash
@@ -295,7 +278,7 @@ OVER_ATTEMPT = f"over {ceiling.get('attempt_ms', 0) / 1000:.0f} s"
 
 
 def phyloio_reading(row):
-    """phylo.io at one rung, over every load the ceiling run made (§34.24).
+    """phylo.io at one rung, over every load the ceiling run made.
 
     Five loads, each its own outcome: painted or not, compared or not. Medians
     are over the loads that got that far, and the counts say how many did, so a
@@ -416,7 +399,7 @@ if env["moved_during_run"]:
 if notes.get("ceiling_rerun"):
     print(f"**The ceiling step was run twice.** {notes['ceiling_rerun']}\n")
 if long_compare:
-    # v0.1.0: four checks run by hand after the campaign, from the same tag.
+    # Older results: four checks run by hand after the campaign, from the same tag.
     print("**Measured after the campaign, from the same tag.** Four checks, each in its "
           "own file, which the tables say where they use them: 2,500 leaves run four more "
           "times (`accuracy_repeats.json`), the paint runner at 70,580 "
@@ -424,7 +407,7 @@ if long_compare:
           "(`endurance_extra.json`), and the comparison given 30 minutes "
           "(`phyloio_long_compare.json`).\n")
 elif endurance_extra or paint_extra or accuracy_repeats:
-    # From v0.2.1 they are steps of the campaign itself (§34.22).
+    # Otherwise they are steps of the campaign itself.
     print("**Every table here comes from the campaign's own steps**, the checks beyond "
           "its default sizes included, each in its own file: the 30-minute run at the "
           "sizes `endurance` leaves out (`endurance_extra.json`), the paint runner at "
@@ -670,7 +653,7 @@ if endurance:
               "budget, and that defaults to 600 s. Its `ok` therefore does not mean the "
               "comparison finished, which is why this table reads `compareComplete`.*\n")
     elif phyloio_every:
-        # Worked out, not written down: the sentence follows the rows (§34.22).
+        # Worked out, not written down: the sentence follows the rows.
         def leaves_list(sizes):
             names = [f"{n:,}" for n in sorted(sizes)]
             return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
@@ -743,7 +726,7 @@ if accuracy:
     print("*`clades` is the clades both sides scored. A clade phylo.io leaves "
           "unscored has no gap to compare, so it drops out here.*\n")
     if accuracy_repeats:
-        # Worked out from the runs, not written down (§34.22).
+        # Worked out from the runs, not written down.
         runs = accuracy_repeats["runs"]
         n = len(runs)
         missed = [r["worse"] for r in runs]
@@ -766,7 +749,7 @@ table(6, "Where phylo.io's time goes")
 print("Its own phase split. Parsing and drawing are cheap and near-linear; "
       "**the comparison is what scales badly** — which is the same finding as "
       "this project's own correspondence search being the quadratic step "
-      "(DECISIONS §17), reached independently by both implementations.\n")
+      "(DECISIONS §7.3), reached independently by both implementations.\n")
 print("| leaves | parse | layout | paint | compare | compare as % of total |")
 print("|---:|---:|---:|---:|---:|---:|")
 for row in rows:
@@ -815,7 +798,7 @@ if server:
           "correspondence search and the metrics asked for. **Twice**, because the "
           "two answers differ: (a) `rf` alone, which is what `DEFAULT_UPLOAD_METRICS` "
           "builds and the upload form's default; (b) `rf,mast`, one upload computed by "
-          "two metrics, which the app lists as two comparisons (§52), with MAST run "
+          "two metrics, which the app lists as two comparisons (§8.7), with MAST run "
           "where its memory estimate fits the budget and declined where it does not. "
           "Each build's metrics are read back from the pair.\n")
     _app_n = max((len(r.get("builds_s") or [1]) for r in app_builds), default=1)
@@ -859,8 +842,7 @@ if all(pinned.values()):
         if not (ten and b):
             continue
         # Below 35,290 the worker's 2 s poll interval is most of the elapsed
-        # time, so the ratios are noise: this is where 1,000 leaves "gains"
-        # 3.81x and 5,000 "loses" 0.80x.
+        # time, so the ratios are noise.
         mark = ""
         if leaves < 35_290:
             mark = " *(floor-limited — ratios are noise)*"
@@ -945,11 +927,9 @@ if memory:
             other = ten_by.get(row["leaves"])
             peak = row["peak_rss_mb"]
             marginal = row["over_idle_mb"]
-            # "difference", not "saved": measured on an idle machine the two
-            # thread counts are within 0-3%, and an earlier version of this
-            # table reported a 25-39% saving that came from a contaminated
-            # 2-thread figure. A column headed "saved" asserts a direction the
-            # numbers do not support.
+            # "difference", not "saved": on an idle machine the two thread
+            # counts are within a few percent, and "saved" would assert a
+            # direction the numbers do not support.
             saved = f"{1 - peak / other['peak_rss_mb']:+.0%}" if other else "—"
             other_peak = f"{other['peak_rss_mb']:,.0f} MiB" if other else "—"
             # Growth is taken on the MARGINAL figure, not on peak RSS: peak
@@ -1000,7 +980,7 @@ if latency:
           "same few milliseconds and the same few kilobytes.**\n")
     print("Measured twice, each with `correspondence=metric` as the app asks: on the "
           "`rf` store, and with `metric=mast` on the store built with `rf,mast` — the "
-          "slice of a MAST comparison, coloured by MAST's own correspondence (§52). "
+          "slice of a MAST comparison, coloured by MAST's own correspondence (§8.6). "
           "Where MAST was declined the pair has no such metric and the server says so "
           "by name.\n")
     print("| leaves | median | min | max | response | gzip | leaves drawn | `metric=mast` median | response | gzip |")
@@ -1035,7 +1015,7 @@ print("| Whole tree ever visible | yes, in memory | **no, never transferred** |"
 print("| Works offline from a file | yes | no |")
 print("| Comparison recomputed on demand | in the page, but a re-root of a compared tree "
       "throws before recomputing it (Table 24) "
-      "| only as a new comparison: a re-root is a full rebuild on the server (§56, Table 24) |")
+      "| only as a new comparison: a re-root is a full rebuild on the server (§22, Table 24) |")
 
 table(14, "Provenance of the test data")
 print("| rung | origin |")
@@ -1054,7 +1034,7 @@ for r in stats:
           f"| {a['clades']:,} | {b['clades']:,} | {a['max_depth']:,} | {b['max_depth']:,} |")
 _partial = [r for r in stats if r["shared_fraction"] < 1]
 print(f"\n*Pruned rungs share 100% of their leaves. From {_partial[0]['rung']:,} up one "
-      f"real leaf, ST 211, is in the UPGMA tree only (§2.6) and every nested copy "
+      f"real leaf, ST 211, is in the UPGMA tree only (§6.2) and every nested copy "
       f"carries it, so {_partial[-1]['shared_fraction']:.4%} is shared and "
       f"{_partial[-1]['b']['leaves'] - _partial[-1]['a']['leaves']:,} leaves are not at "
       "the top rung. PhyloDelta reconciles them away; phylo.io is handed them. Depth "
@@ -1077,14 +1057,14 @@ if nav_rows:
           "`n` is every sample of every load, pooled.*\n")
     print("**Every figure here is a frame count.** The clock stops after two nested "
           "`requestAnimationFrame` callbacks, so a sample is quantised to the display, "
-          "and a 2 ms difference in real work moves it a whole frame (§34.14). The gap "
+          "and a 2 ms difference in real work moves it a whole frame. The gap "
           "between the two tools cannot be resolved by this harness. The claim that "
           "survives is that both answer well inside the 100 ms an interaction is "
           "allowed.\n")
     print("**Which clades the jump is timed on.** Across sizes, and never one whose "
           "best corresponding node is the other tree's root: on those phylo.io's jump "
           "throws, every time, so they are counted in the last column and tried "
-          "separately rather than timed (note below, §34.24).\n")
+          "separately rather than timed (note below).\n")
     print("| leaves | phylo.io expand | phylo.io back | phylo.io jump | "
           "PhyloDelta expand | PhyloDelta back | PhyloDelta jump | "
           "phylo.io clades whose counterpart is the root: jump threw |")
@@ -1161,7 +1141,7 @@ if nav_rows:
     # What the cache actually contributed, and where the time goes instead.
     table(16, "Where a PhyloDelta navigation's time goes")
     print("*Fetch times are Resource Timing, so they are not quantised to the frame. A "
-          "jump is one request, `/slice?around=` (§40); the expand and back fetches are "
+          "jump is one request, `/slice?around=` (§11.6); the expand and back fetches are "
           "the requests inside the step.*\n")
     print("| leaves | expand total | of which fetch | back total | of which fetch | "
           "back, cache emptied | of which fetch | jump total | of which fetch |")
@@ -1190,7 +1170,7 @@ if nav_rows:
           "Tables 1–14 was measured with no caching at all, so they are a floor rather "
           "than a best case.\n")
 
-    # phylo.io's jump, where it works and where it does not (§34.24).
+    # phylo.io's jump, where it works and where it does not.
     _rows_rw = [(r["leaves"], rootward_of(r.get("phyloio", {}))) for r in nav_rows
                 if not no_comparison(r.get("phyloio", {}))]
     if _rows_rw:
@@ -1262,7 +1242,7 @@ if nav_rows:
             print(f"**How many clades that is varies from load to load.** At "
                   f"{_first['leaves']:,} leaves the loads matched {spread} clades to the "
                   f"root ({', '.join(str(c) for c in counts)}), because phylo.io's "
-                  "comparison is not deterministic (§34.4): which clades end up with the "
+                  "comparison is not deterministic: which clades end up with the "
                   "root as their best match is decided anew in each load. They are among "
                   f"the largest — the ones tried there held {min(sizes):,} to {max(sizes):,} "
                   "leaves — which is why a harness sampling the largest clades first finds "
@@ -1270,7 +1250,7 @@ if nav_rows:
         print("**Why the earlier tables said \"fails in most page loads\".** The harness "
               "took the largest clades first, and the largest clades are exactly those "
               "whose counterpart is the root. It measured the one failing case and reported "
-              "it as the tool's behaviour (DECISIONS, Corrections; §34.24).\n")
+              "it as the tool's behaviour.\n")
         if ceiling_225:
             done = ceiling_225["per_load"][0]["completed"]
             print(f"The ceiling was measured directly on {ceiling_225['label']}: at "
@@ -1286,8 +1266,7 @@ if phase_rows:
     print("*Seconds, from the worker's own per-metric timings at "
           "`PHYLODELTA_THREADS=2`. \"Shared\" is what every metric in a set pays "
           "once: parse, reconcile, correspondence, store.*\n")
-    # Every metric the widest build asked for, in the order it asked: from v0.2.0
-    # that is all five, MAST and SPR included (§52-§54).
+    # Every metric the widest build asked for, in the order it asked.
     shown = max(
         (b["metrics"] for r in phase_rows for b in r["builds"]), key=len
     )
@@ -1314,8 +1293,7 @@ if phase_rows:
             g["seconds"] for g in per.values() if isinstance(g, dict) and "seconds" in g
         )
         # The log resolves to 0.1 s, so a share computed from a sub-second build
-        # is quantisation, not a measurement: it printed "100%" at 2,500 leaves
-        # and "0%" at 1,000. Suppressed rather than shown as a number.
+        # is quantisation, not a measurement. Suppressed rather than shown as a number.
         share = f"{metric_sum / total * 100:.0f}%" if total and total >= 1.0 else "*n/a*"
         print(f"| {row['leaves']:,} | {secs(shared)} | "
               + " | ".join(one(m) for m in shown)
@@ -1337,7 +1315,7 @@ if phase_rows:
     mid_trip = (mid_per.get("triplet") or {}).get("seconds")
     mid_shared = mid_widest.get("shared_s")
     # Worked out, not written down: the claim has to follow the numbers when
-    # they are re-measured (triplet runs twice per build since §54).
+    # they are re-measured.
     mid_claim = (
         f"costs {mid_trip:.1f} s against {mid_shared:.1f} s for all the shared work, adding "
         f"{mid_trip / mid_shared * 100:.0f}% to it"
@@ -1355,10 +1333,10 @@ if phase_rows:
     spr = [(n, s) for n, s in spr if s is not None]
     if spr:
         n, s = spr[-1]
-        print(f"`spr`, by rspr's linear-time approximation (§53), stays small: {s:.1f} s at "
+        print(f"`spr`, by rspr's linear-time approximation (§9.5), stays small: {s:.1f} s at "
               f"{n:,} leaves. `mast` runs where its memory estimate fits the campaign's "
-              f"budget and is **refused** by name above it (§50), so its column stops.\n")
-    print("So §9's claim that several metrics cost little more than one is **true "
+              f"budget and is **refused** by name above it (§8.5), so its column stops.\n")
+    print("So §7.4's claim that several metrics cost little more than one is **true "
           "asymptotically and misleading in the middle** — which is where most real trees sit. "
           "The claim should be stated about the *shared* work, which is what is actually shared, "
           "rather than about metrics in general.\n")
@@ -1368,7 +1346,7 @@ if phase_rows:
           "ordering artefact rather than a cost. Per-metric timings carry no such confound.\n")
     # Compare like with like: Table 9's figure is an `rf`-only build, so set it
     # beside the `rf`-only set's shared work, and give the spread over the sets.
-    # Missing pieces are named, never filled from another set (CLAUDE.md).
+    # Missing pieces are named, never filled from another set.
     top_shared = [(b["metrics"], b["shared_s"]) for b in top["builds"]
                   if b.get("shared_s") is not None]
     top_rf = next((s for m, s in top_shared if m == ["rf"]), None)
@@ -1402,23 +1380,19 @@ if phase_rows:
             if a is None or b is None:
                 continue
             # The invariant is a FACTOR, not equality: this store reports the
-            # full symmetric difference since the rf metric's v2 and TreeDiff
-            # still halves it (§34.19). Written as the factor rather than
-            # normalised away so that build data predating v2 shows up here as
-            # a disagreement, which is what it is.
+            # full symmetric difference and TreeDiff halves it. Written as the
+            # factor so build data predating the rf metric's v2 shows up here.
             (agree if a == 2 * b else disagree).append((row["leaves"], a, b))
     # Build data written before the rf metric's v2 holds the halved value, so
-    # every row fails `rf == 2 * treediff` by being *equal* instead. That is a
-    # stale input, not a disagreement between the implementations, and printing
-    # it as a column of NOs under prose about agreement would be worse than
-    # printing nothing: it reads as a regression in the code.
+    # every row fails `rf == 2 * treediff` by being *equal* instead: a stale
+    # input, reported as such rather than as a disagreement.
     stale = bool(disagree) and not agree and all(a == b for _, a, b in disagree)
     if stale:
         table(18, "Two RF implementations against each other")
         print("> **NOT RE-MEASURED.** `metric_builds.json` was written before the "
               "`rf` metric's v2 and holds the halved value: every row has "
               "`rf == rf-treediff`, which was the v1 invariant and is no longer "
-              "the right one (§34.19). The implementations have not stopped "
+              "the right one (§9.1). The implementations have not stopped "
               "agreeing — the input predates the question. Re-run "
               "`tools/measure_metric_builds.py` against a built store and this "
               "table returns; Table 22 checks the same thing against DendroPy "
@@ -1437,7 +1411,7 @@ if phase_rows:
         print(f"\n*{len(agree)} of {len(agree) + len(disagree)} builds match `rf == 2 x "
               f"rf-treediff`.* "
               "Different algorithms over different representations by different authors — "
-              "TreeDiff is the reference implementation of the paper this project follows (§1.10) "
+              "TreeDiff is the reference implementation of the paper this project follows (§5.3) "
               f"— so agreement at {2 * max(l for l, _, _ in agree + disagree) - 1:,} nodes is a "
               "check on both, and a disagreement would have meant one of them was wrong.\n")
         print("**What this table cannot check is the scale**, which is why Table 22 exists. "
@@ -1649,7 +1623,7 @@ if vp_rows:
           "to 1,000 px gets the same 50 tips. So \"sized to the viewport\" holds "
           "with a granularity of about 350 px, and across the ordinary range of "
           "laptop windows the payload is in practice constant. The quantisation is "
-          "deliberate (a settling layout must not cost a request, §29) but it does "
+          "deliberate (a settling layout must not cost a request, §25.2) but it does "
           "mean the scaling only bites on tall displays.\n")
     print("*This also caught a sampling error worth keeping: the first run used "
           "evenly-spaced heights of 400-1,000 and reported an identical payload "
@@ -1765,7 +1739,7 @@ if reroot.get("rows"):
     print("**phylo.io** recomputes in the page: its menu's \"Reroot\", "
           "`trigger_(\"reroot\", …)`, re-roots the model and runs its similarity worker again "
           "over both trees; the clock stops when that worker finishes, as the first "
-          "comparison is timed. **PhyloDelta** builds a new comparison on the server (§56): "
+          "comparison is timed. **PhyloDelta** builds a new comparison on the server (§22): "
           "the clock covers the request, the build, the app's own polling, and opening the "
           "new comparison until both panels show a slice with its similarity values.\n")
     print("| leaves | clade re-rooted on (stored id, leaves, depth) | phylo.io | PhyloDelta | "
@@ -1793,7 +1767,7 @@ if reroot.get("rows"):
     print("\n*Above 17,645 leaves phylo.io's first comparison does not finish (Table 1), "
           "so there is nothing for it to re-root and it is not run there.*\n")
     # Each distinct way phylo.io's re-root failed, with the rungs it failed at,
-    # read from the runs (§34.24).
+    # read from the runs.
     _why: dict[str, list[int]] = {}
     for row in reroot["rows"]:
         for run in row.get("phyloio") or []:
@@ -1831,9 +1805,8 @@ if reroot.get("rows"):
 #
 # One CSV per chart, written beside the tables from the same results, so a plot
 # in the thesis is redrawn from a file the campaign produced rather than from
-# numbers copied out of this one (§34.24). Medians and quartiles are the same
+# numbers copied out of this one. Medians and quartiles are the same
 # `quartiles()` every table uses; a cell nothing was measured for is empty, not 0.
-import csv  # noqa: E402
 
 FIGURES = RESULTS / "figures"
 FIGURES.mkdir(exist_ok=True)
@@ -1923,7 +1896,7 @@ if reroot.get("rows"):
     "# Data behind the thesis charts\n\n"
     "Written by `harness/make_tables.py` from `results/*.json`, beside `TABLES.md`; never "
     "edited by hand. Every `_median`, `_q1`, `_q3` triple is the median and the inclusive "
-    "first and third quartiles of the repeated measurement (§34.24). An empty cell means "
+    "first and third quartiles of the repeated measurement. An empty cell means "
     "nothing was measured, never zero.\n\n"
     "- `time_to_interactive.csv` — Table 1. phylo.io paint and compare, PhyloDelta's load, "
     "the precompute at two threads (Table 8), and the **first opening**: precompute plus "

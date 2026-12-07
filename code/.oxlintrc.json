@@ -1,4 +1,4 @@
-// Lint for bugs, not style (DECISIONS §49): oxlint's correctness rules, plus
+// Lint for bugs, not style (DECISIONS §30.2): oxlint's correctness rules, plus
 // React's rules of hooks. Oxlint rather than ESLint because typescript-eslint
 // does not support TypeScript 7. `npm run lint` denies warnings, so anything
 // this reports fails CI and the commit hook.

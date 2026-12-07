@@ -17,9 +17,9 @@ describe("markAction", () => {
   });
 
   it("leaves a panel alone when only the other panel's slice changed", () => {
-    // The bug: a search found 1203 in both trees, the left slice came back
-    // first and started blinking, then the right one arrived — and the effect,
-    // running for both panels, re-placed the left mark and stopped its blink.
+    // A search found a name in both trees: the left slice comes back first and
+    // blinks, then the right one arrives and the effect runs for both panels.
+    // The left mark must be left alone, or its blink stops.
     expect(markAction(placed(), 15544, "slice-A")).toBe("keep");
   });
 

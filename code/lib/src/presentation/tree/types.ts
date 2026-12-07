@@ -1,5 +1,5 @@
 /**
- * Core tree data shape, shared across the whole demo.
+ * Core tree data shape, shared across the whole library.
  *
  * This matches the structure produced by parsing a Newick string (the
  * `newick` package), but is also consumable as a plain JSON object — a
@@ -55,10 +55,10 @@ export interface NewickNode {
 export type LayoutMode = "phylogram" | "cladogram";
 
 /**
- * How a phylogram turns a branch length into horizontal distance (§44).
- * "log" draws each branch as log(1 + length), so a few very long branches no
- * longer flatten everything else; positions are still the sum along the path,
- * so the topology is drawn as before. A cladogram ignores lengths either way.
+ * How a phylogram turns a branch length into horizontal distance.
+ * "log" draws each branch as log(1 + length), so a few very long branches do
+ * not flatten everything else; positions are still the sum along the path,
+ * so the topology is drawn the same. A cladogram ignores lengths either way.
  */
 export type LengthScale = "linear" | "log";
 

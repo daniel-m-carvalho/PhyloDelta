@@ -5,16 +5,15 @@ skips without it. This one does not: the fixture in `tests/fixtures/datasets`
 is 6 KB and lives in the repository, so the suite proves the pipeline works
 anywhere, including on a machine that has only ever cloned the code.
 
-The fixture deliberately reproduces the awkward shapes found in the real data,
-because those are what broke things:
+The fixture deliberately reproduces the awkward shapes found in the real data:
 
-* a tree with a **unary root** (vibrio-nj's shape, §1.4 — it crashes the
-  reference implementation)
-* **mismatched leaf sets**, one tree missing a leaf the other has (ST 211, §3.1)
-* **sequence types with no isolates**, and isolates whose ST is in no tree (§7.5)
-* **blank cells** in every isolate column (§7.5)
-* a **goeBURST file**, which the catalogue must skip (§1.8)
-* a **constant column**, which facet selection must drop (§7.4)
+* a tree with a **unary root** (vibrio-nj's shape — it crashes the reference
+  implementation)
+* **mismatched leaf sets**, one tree missing a leaf the other has (ST 211)
+* **sequence types with no isolates**, and isolates whose ST is in no tree
+* **blank cells** in every isolate column
+* a **goeBURST file**, which the catalogue must skip
+* a **constant column**, which facet selection must drop
 """
 
 from __future__ import annotations
@@ -23,6 +22,20 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from phylodelta import config
+from phylodelta.isolates.ingest import ingest_all
+from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
+from phylodelta import db
+from phylodelta.api.app import create_app
+from phylodelta.isolates import registry as isolate_registry
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry as tree_registry
+from phylodelta.metrics.plugins.rf_python.rf import compute
+from phylodelta.trees.correspondence import compute_correspondence
+from phylodelta.trees.store import read_tree
+from phylodelta.precompute.pipeline import store_is_populated
+from phylodelta.precompute import pipeline
+import shutil
 
 FIXTURES = Path(__file__).parent / "fixtures" / "datasets"
 PAIR = "mini-nj__mini-upgma"
@@ -30,8 +43,7 @@ PAIR = "mini-nj__mini-upgma"
 
 @pytest.fixture(scope="module", autouse=True)
 def mini_is_the_demo():
-    """The fixture trees are species `mini`, so that is this module's demo (§41)."""
-    from phylodelta import config
+    """The fixture trees are species `mini`, so that is this module's demo."""
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(config, "DEMO_SPECIES", ("mini",))
@@ -41,8 +53,6 @@ def mini_is_the_demo():
 @pytest.fixture(scope="module")
 def built(tmp_path_factory, mini_is_the_demo):
     """Run all three offline stages, exactly as the CLI does."""
-    from phylodelta.isolates.ingest import ingest_all
-    from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
 
     store = tmp_path_factory.mktemp("mini")
     assert ingest_trees(datasets_dir=FIXTURES, store_dir=store) == 0
@@ -53,11 +63,6 @@ def built(tmp_path_factory, mini_is_the_demo):
 
 @pytest.fixture()
 def client(built, monkeypatch):
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.isolates import registry as isolate_registry
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry as tree_registry
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", built)
@@ -95,9 +100,6 @@ def test_mismatched_leaf_sets_are_reconciled_and_reported(client):
 
 
 def test_a_tree_compared_with_itself_would_score_zero(built):
-    from phylodelta.metrics.plugins.rf_python.rf import compute
-    from phylodelta.trees.correspondence import compute_correspondence
-    from phylodelta.trees.store import read_tree
 
     arrays = read_tree(built / "trees" / "mini-upgma").to_arrays()
     correspondence = compute_correspondence(arrays, arrays, best_match=False)
@@ -181,12 +183,10 @@ def test_invalid_parameters_use_the_same_error_shape(client):
 def test_a_half_built_store_does_not_count_as_populated(tmp_path):
     """The guard the container start-up relies on.
 
-    A run interrupted between stages leaves trees without comparisons, and
-    calling that "populated" would leave the demo half-built with no sign of
-    why — the app would list trees and no pairs, which reads like a bug rather
-    than an unfinished build.
+    A run interrupted between stages leaves trees without comparisons; that is
+    not "populated", or the demo would stay half-built, listing trees and no
+    pairs.
     """
-    from phylodelta.precompute.pipeline import store_is_populated
 
     assert store_is_populated(tmp_path) is False
 
@@ -200,8 +200,6 @@ def test_a_half_built_store_does_not_count_as_populated(tmp_path):
 
 def test_build_all_if_empty_skips_a_built_store(datasets_dir, tmp_path, monkeypatch):
     """So a restart costs nothing. Seeding runs on every container start."""
-    from phylodelta import config
-    from phylodelta.precompute import pipeline
 
     monkeypatch.setattr(config, "STORE_DIR", tmp_path)
     monkeypatch.setattr(config, "DATASETS_DIR", datasets_dir)
@@ -219,15 +217,10 @@ def test_build_all_if_empty_skips_a_built_store(datasets_dir, tmp_path, monkeypa
 def test_the_sweep_leaves_uploaded_trees_alone(tmp_path):
     """Only the catalogue's trees are paired, whatever else the store holds.
 
-    The regression: a deployment rebuilt its demo comparisons after a metric
-    version change with `compute-pairs`, which then paired every tree in the
-    store — two uploads included — and put seven comparisons nobody asked for
-    on the home page.
+    Rebuilding the demo comparisons with `compute-pairs` must not pair the
+    uploads the store also holds.
     """
-    import shutil
 
-    from phylodelta import db
-    from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
 
     store = tmp_path / "store"
     assert ingest_trees(datasets_dir=FIXTURES, store_dir=store) == 0
@@ -256,7 +249,6 @@ def test_the_sweep_leaves_uploaded_trees_alone(tmp_path):
 
 def test_recomputing_a_comparison_does_not_change_who_owns_it(tmp_path):
     """The sweep's owner is for rows it creates, not for rows it touches."""
-    from phylodelta import db
 
     with db.using_store(tmp_path):
         db.create_schema()
@@ -278,10 +270,8 @@ def test_recomputing_a_comparison_does_not_change_who_owns_it(tmp_path):
 def test_a_tree_of_another_species_is_not_part_of_the_demo(tmp_path, capsys):
     """Dropped into gen_trees, it is named and left out — not loaded and paired
     with the demo trees, which across species would compare sequence-type
-    numbers that mean nothing (§41)."""
-    import shutil
+    numbers that mean nothing."""
 
-    from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
 
     datasets = tmp_path / "datasets"
     shutil.copytree(FIXTURES, datasets)

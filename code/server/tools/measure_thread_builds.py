@@ -37,8 +37,7 @@ THREADS = int(sys.argv[3])
 #: Table 8's two builds can never be read as one.
 METRICS = sys.argv[4] if len(sys.argv) > 4 else "rf"
 SUFFIX = "" if METRICS == "rf" else "_app"
-#: Builds per rung (§34.24). `build_s` is their median, so every table that
-#: read one build reads the median now; `builds_s` keeps each, for the
+#: Builds per rung. `build_s` is their median; `builds_s` keeps each, for the
 #: interquartile range. A build after the first is deleted once timed: the
 #: store would otherwise hold every rung several times over, and nothing reads
 #: those copies.
@@ -105,13 +104,9 @@ def main() -> None:
                 delete(built)
         elapsed = statistics.median(times)
 
-        # What the worker ACTUALLY used, read back from the pair it just built.
-        # Not a formality: a previous campaign recorded a run as "2 threads"
-        # that had executed with one, and nothing caught it for three days —
+        # What the worker actually used, read back from the pair it just built:
         # `PHYLODELTA_THREADS` is read by the worker, which this script neither
-        # starts nor controls, so the argument was only ever a filename.
-        # Refusing here is the difference between a parameter that describes a
-        # run and one that is checked against it.
+        # starts nor controls, so the argument alone proves nothing.
         actual = (
             verified_threads(BASE, comparison_id, THREADS) if record["status"] == "ready" else None
         )

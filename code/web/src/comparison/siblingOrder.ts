@@ -1,9 +1,8 @@
 /**
- * "Order to match the other tree" (§55.3), as two sibling orders.
+ * "Order to match the other tree", as two sibling orders.
  *
- * Phylo.io's "Equalize trees → Reorder" rotates one tree's siblings so that the
- * clades both trees share come out in the same top-to-bottom order. Here that
- * is a {@link ChildOrder} per panel, applied by the viewer, and nothing else: the
+ * Rotates the right tree's siblings so that the clades both trees share come
+ * out in the same top-to-bottom order. This is a {@link ChildOrder} per panel, applied by the viewer, and nothing else: the
  * clades, their values and their ids are untouched, so no slice is fetched and
  * the slice cache key does not change.
  *

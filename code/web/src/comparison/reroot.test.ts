@@ -8,7 +8,7 @@ const info: RerootInfo = {
   before: { rf: { rf: 0, rf_normalised: 0 } },
 };
 
-describe("a re-root in the header (§56)", () => {
+describe("a re-root in the header (§22)", () => {
   it("reads the number before from what the server kept, even with the original gone", () => {
     const before = headlineBefore(summary, undefined, info, "rf");
     expect(before?.label).toBe("RF");

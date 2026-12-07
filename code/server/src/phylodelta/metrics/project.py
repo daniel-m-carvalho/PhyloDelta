@@ -7,11 +7,10 @@ the stored trees' node ids. Values must therefore be projected back, and nodes
 with no counterpart must be marked **explicitly** rather than left at whatever
 value happened to occupy the slot.
 
-This is the failure the whole design is arranged against: dropping one leaf from
-a 17,646-leaf tree shifts every index after it, and the result is arrays that
+Dropping one leaf shifts every index after it, and the result is arrays that
 are each individually well-formed while attaching the wrong values to the wrong
-clades. Nothing throws. The permanent guard is a test asserting that every
-displayed leaf's counterpart carries the same label.
+clades. Nothing throws. The guard is a test asserting that every displayed
+leaf's counterpart carries the same label.
 
 Fill values are per-column and deliberate:
 
@@ -112,7 +111,7 @@ def project(
     A metric with no per-node columns passes through unchanged — that is a
     supported result, not an error.
 
-    A metric whose correspondence is its own (§52) returns ``corresponds``
+    A metric whose correspondence is its own returns ``corresponds``
     among its columns, and it points into the other tree exactly as the shared
     one does, so it is translated the same way. The name is reserved for such
     metrics by the manifest, so no other column is mistaken for one.

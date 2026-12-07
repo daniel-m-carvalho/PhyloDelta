@@ -1,7 +1,7 @@
 """Receiving a comparison bundle.
 
 The upload unit is a **comparison**: two trees and their typing data in one
-request (§21). What arrives is stored raw and untouched; parsing and ingestion
+request. What arrives is stored raw and untouched; parsing and ingestion
 happen later, in a job, because a 500k-node tree plus two isolate tables is
 seconds of work and a request should not hold a connection open for it.
 
@@ -39,7 +39,7 @@ from .isolates.schema import DEFAULT_KEY_COLUMN
 #: Per file. A 500k-leaf Newick is ~25 MB and an isolate table ~12 MB, so this
 #: is generous rather than tight — its job is to stop a mistake or an attack
 #: from filling the disk, not to police normal use. The limit is ours to choose
-#: because the client will not impose one (§19.6).
+#: because the client will not impose one.
 DEFAULT_MAX_FILE_BYTES = 128 * 1024 * 1024
 
 #: How much is read at a time. Large enough to be efficient, small enough that
@@ -73,7 +73,7 @@ def new_id() -> str:
     """An opaque dataset id.
 
     Not derived from the filename: two users uploading `tree.nwk` must not
-    collide, and a name is not an identity (§19.2).
+    collide, and a name is not an identity.
     """
     return uuid.uuid4().hex[:12]
 
@@ -92,7 +92,7 @@ class StoredFile:
 class Bundle:
     """An accepted upload: two trees, optional typing data, one directory.
 
-    The bundle is the unit because a comparison is (§21). Keeping the four
+    The bundle is the unit because a comparison is. Keeping the four
     files together under the comparison's own id means the job that ingests
     them needs one path and no joins, and that discarding a failed or expired
     comparison is one ``rmtree``.
@@ -109,15 +109,15 @@ class Bundle:
     #: the two match.
     left_species: str = ""
     right_species: str = ""
-    #: Per table role, the column whose values name the tree's leaves (§47).
+    #: Per table role, the column whose values name the tree's leaves.
     isolate_keys: dict[str, str] = field(default_factory=dict)
     #: One table for both trees, sent as ``left_isolates``. Explicit because
     #: "only the left tree has a table" is a different and legitimate upload.
     shared_isolates: bool = False
     #: Set when the bundle was made from stored trees rather than uploaded — a
-    #: re-root (§56): what it was made from, and per side the isolate store to
+    #: re-root: what it was made from, and per side the isolate store to
     #: copy and the join report that goes with it. The raw tables of the
-    #: original are gone (§26), so typing data travels as a store, not a table.
+    #: original are gone, so typing data travels as a store, not a table.
     derived: dict | None = None
 
 
@@ -176,7 +176,7 @@ def _looks_like_newick(path: Path) -> bool:
 def _check_table(path: Path, original_name: str, role: str, key: str) -> Path:
     """Read the header, refuse it by name, and name the file for what it is.
 
-    The whole of the key check happens here, at the door (§47): the header is
+    The whole of the key check happens here, at the door: the header is
     a line, and a key missing from it is an answer available now. Found in the
     worker it would be a comparison that ran for minutes before saying so.
     Returns the path with ``.csv`` or ``.tsv``, so the bundle on disk says
@@ -226,13 +226,13 @@ def accept(
     all is legitimate.
 
     ``isolate_keys`` maps a table role to its key column; a table sent without
-    one is keyed by ``ST``, which is what the API meant before the key could be
-    chosen. ``shared_isolates`` says the left table is both trees'.
+    one is keyed by ``ST``. ``shared_isolates`` says the left table is both
+    trees'.
 
     ``linked`` fills a tree role from a tree already stored, as
     ``(original_name, store directory)``: its files are hard-linked into the
     bundle, a few links whatever the tree's size, and the link keeps them even
-    if the stored tree is deleted before the job runs. A re-root (§56) sends
+    if the stored tree is deleted before the job runs. A re-root sends
     its trees this way.
 
     Whole or not at all: any refusal removes everything already written, so a

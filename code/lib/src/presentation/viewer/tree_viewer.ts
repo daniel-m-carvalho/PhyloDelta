@@ -19,8 +19,8 @@ const LABEL_GAP = 3;
  * Extra clearance for a collapsed clade's label.
  *
  * A wedge is a DOM overlay, not a Sigma marker, so the node's `size` says
- * nothing about how much room the triangle takes. Without this the label was
- * drawn under it and lost its last character — "598 leave".
+ * nothing about how much room the triangle takes; without this the label is
+ * drawn under it.
  *
  * Matches {@link CladeShapeOptions.length}'s default. The two are not wired
  * together because the label is drawn by the renderer and the wedge by an
@@ -36,13 +36,12 @@ const COLLAPSED_LABEL_GAP = 17;
  *
  * **Side.** Sigma always writes to the right of the node. That is correct for
  * the left-hand panel of a comparison, whose tree grows leftward so the label
- * sits outside it — and wrong for a mirrored panel, where it put every label
+ * sits outside it, and wrong for a mirrored panel, where the label would land
  * inside the tree, over the branches.
  *
  * **Clearance.** A collapsed clade is drawn as a wedge by an *operator*, as a
  * DOM overlay, so the node's `size` says nothing about how much room the
- * triangle takes. Both panels drew the label under it and lost the leading
- * characters: a clade of 13,349 read "3,349 leaves".
+ * triangle takes; the label needs {@link COLLAPSED_LABEL_GAP} to clear it.
  */
 function labelDrawer(reflect: boolean) {
   return function drawNodeLabel(
@@ -179,7 +178,7 @@ export interface TreeViewerOptions {
    * which is what a phylogram claims.
    */
   clampBranches?: boolean;
-  /** Phylogram only: draw lengths linearly or as log(1 + length) (§44). Default "linear". */
+  /** Phylogram only: draw lengths linearly or as log(1 + length). Default "linear". */
   lengthScale?: LengthScale;
   maxNodes?: number; // default 200
   hideInternalNodes?: boolean; // default true
@@ -191,7 +190,7 @@ export interface TreeViewerOptions {
    * largest node in each. That suits a force-directed graph, whose nodes are
    * spread over two dimensions. A dendrogram is the opposite: every tip is
    * pinned to one x, so the whole column of them falls inside a single column
-   * of cells — at the 100px default a 550px-tall panel showed *one* label for
+   * of cells — at the 100px default a 550px-tall panel shows *one* label for
    * fifty tips.
    *
    * Defaults leave Sigma's own behaviour untouched; a dendrogram consumer
@@ -359,9 +358,8 @@ export class TreeViewer {
    * Sigma throws from `resize()` when the container has no width, and a
    * refresh resizes. That is exactly the state during teardown: operators
    * detach and ask for one last refresh *after* the container has been taken
-   * out of the document, so the throw escaped a React effect cleanup and took
-   * the whole tree down — the app went blank instead of returning to the
-   * chooser.
+   * out of the document, and a throw there would escape a React effect cleanup
+   * and take the whole app down.
    *
    * Keyed on being detached rather than on measuring zero. A detached
    * container is unambiguously not worth drawing into, whereas a zero
@@ -415,7 +413,7 @@ export class TreeViewer {
     return this.layoutMode;
   }
 
-  /** Draw a phylogram's branch lengths linearly or on a log scale (§44). */
+  /** Draw a phylogram's branch lengths linearly or on a log scale. */
   setLengthScale(scale: LengthScale): void {
     if (scale === this.lengthScale) return;
     this.lengthScale = scale;
@@ -729,11 +727,7 @@ export class TreeViewer {
      * `pxPerFramed` is read from the *current* viewport, so every container
      * resize recomputes this and applies it again — and each application lands
      * on a slightly different sub-pixel position. On a container that keeps
-     * resizing, the camera drifts: measured from a screen recording as ~1,400
-     * to 3,000 pixels changing across the whole tree roughly once a second,
-     * with no whole-pixel translation and the differences accumulating. Both
-     * panels at once, and only with the bars enabled — which is the only time
-     * `rightReservePx` is non-zero and this path runs at all.
+     * resizing, the camera would drift, the differences accumulating.
      *
      * The threshold is expressed in screen pixels rather than camera units
      * because that is what is perceptible, and because camera units mean

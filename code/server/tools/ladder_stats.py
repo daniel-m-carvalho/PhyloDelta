@@ -1,8 +1,6 @@
 """What the ladder actually contains, read from the Newick files.
 
-Three different figures for the trees' depth stood in three documents (443, 79
-to 191, 79 to 474), all hand-written. This measures them once, for every rung,
-and `make_tables.py` prints what it finds.
+Measures them once, for every rung, and `make_tables.py` prints what it finds.
 
 Deliberately reads the **text**, not the parser: the ladder is input to the
 benchmark, so a check on it must not go through the code being measured.

@@ -55,9 +55,7 @@ export function App() {
 
   /*
    * The View menu reads and writes the URL directly rather than keeping its
-   * own copy. Two sources of truth for the same switch is how they came to
-   * disagree: the menu remembered the choice, the URL did not, and a refresh
-   * restored the navigation with the presentation reset under it.
+   * own copy, so a refresh restores the presentation with the navigation.
    */
   const options = view.options;
   const setOptions = useCallback(
@@ -71,13 +69,13 @@ export function App() {
     [setView, view],
   );
   const [chosen, setChosen] = useState<PairSummary | null>(null);
-  // Undefined while it is being fetched, null when there is none (§57).
+  // Undefined while it is being fetched, null when there is none.
   const [summary, setSummary] = useState<ComparisonSummary | null | undefined>(null);
-  /** The open comparison's /status: its isolate joins (§47) and its re-root relations (§56). */
+  /** The open comparison's /status: its isolate joins and its re-root relations. */
   const [chosenStatus, setChosenStatus] = useState<ComparisonStatus | null>(null);
   const isolateJoins = chosenStatus?.isolates;
   /**
-   * A re-root being built (§56). Held here, not in the view: the user stays on
+   * A re-root being built. Held here, not in the view: the user stays on
    * the original and keeps using it, and the build outlives anything they open
    * meanwhile.
    */
@@ -99,7 +97,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   /**
    * What the server can compute, and so how each metric's comparison can be
-   * coloured and numbered (§52). Undefined until asked; a failure leaves it so,
+   * coloured and numbered. Undefined until asked; a failure leaves it so,
    * and every comparison is then offered the shared divergence gradient.
    */
   const [metrics, setMetrics] = useState<MetricSummary[] | undefined>(undefined);
@@ -127,7 +125,7 @@ export function App() {
     async (pair: PairSummary) => {
       setRemoveBusy(true);
       try {
-        // This metric's comparison only: the pair's others stay (§52).
+        // This metric's comparison only: the pair's others stay.
         await api.removeComparison(pair.id, pair.metric || undefined);
         // Leave the comparison if it is the one being looked at; its slices
         // would 404 from the next navigation onwards.
@@ -147,10 +145,8 @@ export function App() {
     [chosen, refresh, setView],
   );
 
-  // Restore from the URL once the listing arrives. A refresh on a comparison
-  // must come back to that comparison, not to the chooser: getting back to a
-  // view of two large trees is not free, and a URL that does not name what it
-  // shows cannot be shared.
+  // Restore from the URL once the listing arrives, so a refresh on a
+  // comparison comes back to that comparison, not to the chooser.
   useEffect(() => {
     if (!view.comparison) return;
     if (chosen && isEntry(chosen, view.comparison, options.metric)) return;
@@ -170,7 +166,7 @@ export function App() {
       .catch(() => setSummary(null));
   }, [chosen]);
 
-  // /status says how each uploaded isolate table met its tree (§47). Asked on
+  // /status says how each uploaded isolate table met its tree. Asked on
   // every opening: an upload switches straight to the comparison, and this is
   // where a table joined on the wrong column can say so.
   useEffect(() => {
@@ -188,7 +184,7 @@ export function App() {
     };
   }, [chosen]);
 
-  // One comparison, one metric (§52): its number in the header, and only the
+  // One comparison, one metric: its number in the header, and only the
   // colourings it declares in the menu.
   const metric = chosen ? viewMetric(chosen) : null;
   const manifest = metric ? metrics?.find((m) => m.name === metric) : undefined;
@@ -197,7 +193,7 @@ export function App() {
   const shown = shownPresentation(options.colour, offered);
   const before = headlineBefore(summary ?? null, manifest, chosenStatus?.reroot, metric);
 
-  // --- re-rooting (§56) -------------------------------------------------------
+  // --- re-rooting -------------------------------------------------------------
   // Refs, because a build takes minutes and must act on what the user is
   // looking at when it ends, not on what they were looking at when it began.
   const chosenRef = useRef<string | null>(null);
@@ -295,7 +291,7 @@ export function App() {
     : undefined;
 
   // An old link to a comparison its owner replaced by re-rooting answers 410
-  // with where it went (§56): said, with a link, rather than an empty page.
+  // with where it went: said, with a link, rather than an empty page.
   useEffect(() => {
     setMovedTo(null);
     if (!view.comparison || !datasets) return;
@@ -333,7 +329,7 @@ export function App() {
             ) : null}
             {top.of !== undefined ? <em> of {top.of.toLocaleString()}</em> : null}
             {before ? (
-              <em className="headline-before" title="The same metric for the comparison this one re-roots (§56)">
+              <em className="headline-before" title="The same metric for the comparison this one re-roots (§22)">
                 {" "}
                 (before re-rooting: {before.value.toLocaleString()}
                 {before.to !== undefined ? ` to ${before.to.toLocaleString()}` : ""})
@@ -394,12 +390,11 @@ export function App() {
         ) : me ? (
           <span className="chip">{me.display_name || me.owner_id}</span>
         ) : null}
-        {/* Paused with the view while a re-root builds (§57); leaving stays possible. */}
+        {/* Paused with the view while a re-root builds; leaving stays possible. */}
         <span style={{ display: "contents" }} inert={building}>
         {chosen ? (
           /*
-           * One menu rather than a checkbox each. Three switches across a
-           * header is a row of unlabelled state; a menu names what it holds
+           * One menu rather than a checkbox each: a menu names what it holds
            * and leaves room for the next one.
            */
           <CheckboxMenu
@@ -407,7 +402,7 @@ export function App() {
             align="right"
             items={[
               // What colours the trees: only what this comparison's metric
-              // offers (§52), one at a time, each with its own legend — so a
+              // offers, one at a time, each with its own legend — so a
               // radio group rather than switches.
               ...offered.map((option, index) => ({
                 key: `colour-by:${option.name}`,
@@ -481,7 +476,7 @@ export function App() {
                     },
                   ]
                 : []),
-              // Which clades the budget opens (§6.1, §55.1): a request to the
+              // Which clades the budget opens: a request to the
               // server, so switching fetches new slices.
               {
                 key: "order:size",
@@ -498,7 +493,7 @@ export function App() {
                 note: "Detail goes where the two trees disagree most",
                 group: "order",
               },
-              // How a wedge's height reads (§55.2). Drawing only.
+              // How a wedge's height reads. Drawing only.
               {
                 key: "wedges:proportional",
                 label: "Proportional",
@@ -592,7 +587,7 @@ export function App() {
           title={`Remove ${pairName(removing, datasets)} (${metricTitle(viewMetric(removing), metrics)})?`}
           detail={
             // Said as it will happen: a pair listed under other metrics keeps
-            // its trees, and only this metric's comparison goes (§52).
+            // its trees, and only this metric's comparison goes.
             pairs.filter((pair) => pair.id === removing.id).length > 1
               ? "This deletes this metric's comparison. The same trees compared by " +
                 "another metric are kept. It cannot be undone."
@@ -641,7 +636,7 @@ export function App() {
               </button>
             </p>
           ) : null}
-          {/* A table that matched no leaf was not used (§47). Said above the
+          {/* A table that matched no leaf was not used. Said above the
               trees, not only in a menu: otherwise its side simply has no bars,
               which looks like a tree without isolate data, not a mistake. */}
           {unusedTables(isolateJoins).map((line) => (
@@ -709,8 +704,8 @@ export function App() {
                     {/*
                       The remove control is a SIBLING of the row, not inside
                       it: a button within a button is invalid markup, and the
-                      browser's own repair of it puts the destructive action
-                      where a click meant to open the comparison can land.
+                      browser's repair of it can put the destructive action
+                      where a click meant to open the comparison lands.
                     */}
                     <button
                       type="button"
@@ -728,7 +723,7 @@ export function App() {
                       }}
                     >
                       <span className="pair-name">{pairName(pair, datasets)}</span>
-                      {/* One comparison, one metric (§52): which one, named here. */}
+                      {/* One comparison, one metric: which one, named here. */}
                       <span className="pair-metric">{metricTitle(viewMetric(pair), metrics)}</span>
                       <span className={`pair-status ${pair.status}`}>
                         {pair.status === "pending" || pair.status === "running" ? (
@@ -799,16 +794,13 @@ export function App() {
  * Which isolate store holds each side's typing data.
  *
  * A tree's store is keyed by its species for catalogue data and by its dataset
- * id for an upload (§24.5), so the answer comes from the listing rather than
- * being assembled here. Null where a tree has none, which is the common case
- * before anyone uploads a table.
+ * id for an upload, so the answer comes from the listing rather than being
+ * assembled here. Null where a tree has none.
  *
  * The species is tried only for a catalogue tree, which is the one with a
- * method: the catalogue reads it from the filename and an upload has none
- * (§24.6). An uploaded tree's table is stored under its own id, so falling
- * back to its *declared* species joined an upload declared "vibrio" to the
- * demo vibrio table — data nobody uploaded with it, drawn as though they had
- * (§47).
+ * method (an upload has none). An uploaded tree's table is stored under its
+ * own id; falling back to its *declared* species would join it to a catalogue
+ * table nobody uploaded with it.
  */
 function isolateSetsFor(
   pair: PairSummary,

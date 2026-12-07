@@ -59,10 +59,10 @@ describe("metrics", () => {
 });
 
 describe("prepareTree — origin back-reference", () => {
-  // Regression guard: pruning CLONES the tree, so a displayed node is never
-  // identity-equal to its source. Operators (collapse, clade shapes, navigator)
-  // map back via `origin`. When this was missing, collapse silently never
-  // worked — the toggle looked up a clone in a WeakMap keyed on originals.
+  // Pruning CLONES the tree, so a displayed node is never identity-equal to
+  // its source. Operators (collapse, clade shapes, navigator) map back via
+  // `origin`; without it, collapse would look up a clone in a WeakMap keyed
+  // on originals and silently never work.
   it("stamps origin on a leaf pointing at the source node", () => {
     const tree = sampleTree();
     const prepared = prepareTree(tree, never, 100, orderByName)!;
@@ -113,10 +113,8 @@ describe("prepareTree — origin back-reference", () => {
   });
 
   it("carries metadata onto the cloned display node", () => {
-    // Regression: the clone copied name/length/category but dropped `metadata`,
-    // so every *rendered* leaf arrived with none and the viewer's metadata
-    // filter (README §8.2) matched nothing — the feature was inert on a real
-    // tree while unit tests calling passesFilter on un-pruned nodes passed.
+    // Every *rendered* leaf is a clone; without `metadata` on it the viewer's
+    // metadata filter would match nothing on a real tree.
     const tree: NewickNode = {
       name: "root",
       branchset: [
@@ -265,7 +263,7 @@ describe("a server-summarised subtree", () => {
   });
 
   it("still lets the predicate collapse an ordinary clade", () => {
-    // The pre-existing path must be unaffected.
+    // The predicate path must be unaffected.
     const tree: NewickNode = {
       name: "root",
       branchset: [{ name: "A" }, { name: "inner", branchset: [{ name: "B" }, { name: "C" }] }],

@@ -1,4 +1,4 @@
-"""Re-rooting a comparison's tree: a new comparison, built as an upload is (§56).
+"""Re-rooting a comparison's tree: a new comparison, built as an upload is.
 
 Every metric here is rooted — RF counts clades, triplet, MAST and SPR all read
 the root — so a tree re-rooted is a different tree, and its comparison has to
@@ -8,7 +8,7 @@ into exactly what an upload would have been had the user sent that tree:
 * the request only checks — owner, state, side, and the node against the
   stored parent column (``normalise.check_reroot``) — and hard-links both
   stored trees into a bundle (``uploads.accept(linked=…)``). Nothing in it
-  grows with the tree (§23.1), and the links keep the trees even if the
+  grows with the tree, and the links keep the trees even if the
   original is deleted before the job runs;
 * the worker re-roots one tree (``normalise.reroot``) and writes both through
   ``ingest_tree_arrays`` — the same canonical checks as an upload, without a
@@ -17,7 +17,7 @@ into exactly what an upload would have been had the user sent that tree:
   with the original. Then the same ``compute_pair`` as any upload, with the
   original's metrics;
 * typing data cannot be re-joined — the original's raw tables were discarded
-  when it was built (§26) — so the bundle names each side's isolate **store**
+  when it was built — so the bundle names each side's isolate **store**
   to copy instead. A store is keyed by the leaf label (the ST), never by a
   node id, and a re-root changes no label, so the copy is exact.
 
@@ -52,7 +52,7 @@ class RerootNotPossible(ValueError):
 def _isolate_store(tree_id: str, meta) -> str | None:
     """Which isolate store a tree's typing data is in, or None.
 
-    An upload's is under its own tree id (§24.5). A catalogue tree's — the
+    An upload's is under its own tree id. A catalogue tree's — the
     demo's vibrio pair — is under its species, shared by every catalogue tree
     of that species, and the app finds it there only for a tree with a method
     (`isolateSetsFor`). The re-rooted tree is an upload, so either is copied to
@@ -103,7 +103,7 @@ def request(
 
     ids = {"left": record.left_id, "right": record.right_id}
     # Answered from three reads of the stored parent column and one label:
-    # nothing here grows with the tree (§23.1). The re-root is the worker's.
+    # nothing here grows with the tree. The re-root is the worker's.
     reader = tree_registry.get_tree(ids[side])
     check_reroot(reader.parent, node)
     label = reader.label(node)
@@ -227,7 +227,7 @@ def settle_original(comparison_id: str) -> str | None:
         if removed is None:
             # Already gone: the user deleted it, or another replace did. That
             # deletion was not this re-root's, so its old links keep the 404
-            # every ordinary deletion gives (§22) rather than a "moved".
+            # every ordinary deletion gives rather than a "moved".
             return f"{old} was already gone"
         db.record_rerooted_away(record.owner_id, old, comparison_id)
         return f"replaced {old}"

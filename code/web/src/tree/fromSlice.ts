@@ -2,15 +2,12 @@
  * A server slice, as the viewer wants it.
  *
  * The API speaks parallel arrays in pre-order; `phylo-tree-viewer` speaks
- * `NewickNode`. This is the seam, and it carries the one thing the rest of the
- * app depends on: a way back from a node the user clicked to the **stored id**
- * the server knows it by. Without that, a right-click could not ask the server
- * to expand what was clicked.
+ * `NewickNode`. This is the seam, and it carries a way back from a node the
+ * user clicked to the **stored id** the server knows it by.
  *
- * A truncated tip becomes `collapsed: true`, which is what the library's clade
- * shaping draws as a wedge. That is the whole mechanism by which a 500k-leaf
- * tree arrives as a few hundred nodes: what is not expanded is a wedge that
- * says how many leaves it stands for, and expanding it is another request.
+ * A truncated tip becomes `collapsed: true`, which the library's clade shaping
+ * draws as a wedge: what is not expanded is a wedge that says how many leaves
+ * it stands for, and expanding it is another request.
  */
 
 import type { NewickNode } from "phylo-tree-viewer";
@@ -40,24 +37,12 @@ export interface SliceTree {
 }
 
 /**
- * A node the viewer can draw, plus the maps that let a click reach the server.
- *
- * Throws on a malformed slice rather than rendering a partial tree: a parent
- * index pointing outside the arrays means the response and this code disagree
- * about the contract, and drawing half a tree would hide that.
- */
-/**
  * Labels that carry no identity.
  *
- * `"_"` is not a backend invention — it is what the source Newick writes for
- * an unnamed internal node, and in the vibrio tree 97 of 119 sliced nodes
- * carry it. It is blanked rather than kept, because the layout draws a node's
- * name as its label: left alone, every internal node on screen was captioned
- * `_`, and an earlier attempt to make them unique captioned them `node-10251`,
- * which is worse — a made-up identifier presented as if it meant something.
- *
- * Identity does not travel in the name. It travels in `metadata.storedId`,
- * which is the only thing that survives the library's own key generation.
+ * `"_"` is what the source Newick writes for an unnamed internal node. It is
+ * blanked, because the layout draws a node's name as its label. Identity does
+ * not travel in the name but in `metadata.storedId`, the only thing that
+ * survives the library's own key generation.
  */
 const UNLABELLED = new Set(["", "_"]);
 
@@ -65,11 +50,9 @@ export interface SliceTreeOptions {
   /**
    * Print each collapsed clade's leaf count beside it.
    *
-   * Off by default. A wedge has no identifier of its own — it is a group of
-   * sequence types, not one — so its count is the only thing there is to say
-   * about it, and saying it for all of them at once is a lot: this slice has
-   * 31 clades hiding 13,349 down to 2. Whether that is worth the clutter is
-   * the reader's call, so it is a switch rather than a threshold guessed here.
+   * Off by default. A wedge's count is the only thing there is to say about
+   * it, but saying it for all of them at once is a lot of clutter, so it is a
+   * switch rather than a threshold guessed here.
    */
   labelClades?: boolean;
 }
@@ -89,6 +72,13 @@ function nameFor(
   return "";
 }
 
+/**
+ * A node the viewer can draw, plus the maps that let a click reach the server.
+ *
+ * Throws on a malformed slice rather than rendering a partial tree: a parent
+ * index pointing outside the arrays means the response and this code disagree
+ * about the contract.
+ */
 export function treeFromSlice(
   slice: TreeSlice,
   options: SliceTreeOptions = {},
@@ -98,7 +88,7 @@ export function treeFromSlice(
   // similarity is read off at its own position — no join, and no lookup that
   // could reach the other tree.
   const similarity = slice.comparison?.similarity;
-  // The metric's own per-node columns — MAST's moved-leaf counts, say (§46) —
+  // The metric's own per-node columns — MAST's moved-leaf counts, say —
   // whichever metric the slice was asked under. Null where a node is outside
   // the compared pair.
   const columns = Object.entries(slice.comparison?.columns ?? {});
@@ -129,17 +119,14 @@ export function treeFromSlice(
          * How much this clade agrees with the other tree, carried on the node
          * itself.
          *
-         * Not looked up by id later. A stored id is a **pre-order index within
-         * one tree**, so the two trees' ids collide — id 1 exists in both, and
-         * in the vibrio pair it scores 1.0 on one side and 0.487 on the other.
-         * A provider that resolved a node by id alone could hand a panel the
-         * other tree's value, painting a clade that is identical in both as
-         * diverged.
+         * Not looked up by id later: a stored id is a **pre-order index within
+         * one tree**, so the two trees' ids collide, and a lookup by id alone
+         * could hand a panel the other tree's value.
          */
         similarity: similarity?.[k] ?? null,
         // Absent column and absent value both read as null: "not measured",
         // never 0, which would claim nothing moved. Prefixed, so a metric's
-        // column cannot overwrite a field above (§52): `column:moved`.
+        // column cannot overwrite a field above: `column:moved`.
         ...Object.fromEntries(columns.map(([name, values]) => [`column:${name}`, values[k] ?? null])),
         // The label exactly as sent, for the menu title.
         label: label[k],

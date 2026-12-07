@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 /**
- * What waits looks like it is waiting (§57): a panel's first slice, the leaf
+ * What waits looks like it is waiting: a panel's first slice, the leaf
  * counts, the typing legend, and the veil over the view while a re-root builds.
  */
 
 import { act, createRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TypingLegend } from "../typing/TypingLegend";
+import { BlockedOverlay, Panel, Side } from "./ComparisonView";
+import type { SideState } from "./useSide";
 
 // The view module imports sigma, which needs WebGL classes jsdom lacks; nothing here draws.
 vi.hoisted(() => {
@@ -14,10 +17,6 @@ vi.hoisted(() => {
   g.WebGL2RenderingContext ??= class {};
   g.WebGLRenderingContext ??= class {};
 });
-
-import { TypingLegend } from "../typing/TypingLegend";
-import { BlockedOverlay, Panel, Side } from "./ComparisonView";
-import type { SideState } from "./useSide";
 
 afterEach(() => {
   document.body.innerHTML = "";

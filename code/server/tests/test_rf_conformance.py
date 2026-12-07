@@ -6,19 +6,11 @@ representation — so agreement is evidence that neither is wrong in a way the
 other shares.
 
 **The two report different quantities and must not be compared for equality.**
-Since v2 this backend reports the full symmetric difference and TreeDiff still
-halves it (§34.19), so the invariant checked here is `ours == 2 * theirs`. It is
-written as a factor rather than folded into a helper so that the conversion is
-visible at every assertion: the whole value of this file is that the two sides
-were derived independently, and a silent doubling inside `both()` would hide
-exactly the mistake it exists to catch.
-
-That matters more here than it usually would. Of the five RF implementations
-examined for this project, **three return wrong answers on real input**, all of
-them silently: `rf_day` scores a tree against itself as 11,831 (§2.5),
-`phylodiff` shares one iterator across its outer loop, and TreeDiff's own
-weighted variant accumulates in float32 and reports -28.49 where the answer is
-zero (§2.3). A confident number is not evidence of a correct one.
+This backend reports the full symmetric difference and TreeDiff halves it, so
+the invariant checked here is `ours == 2 * theirs`. It is written as a factor
+rather than folded into a helper so that the conversion is visible at every
+assertion: a silent doubling inside `both()` would hide exactly the mistake
+this file exists to catch.
 """
 
 from __future__ import annotations
@@ -32,6 +24,7 @@ from phylodelta.trees.correspondence import compute_correspondence
 from phylodelta.trees.materialise import MaterialisedPair
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.trees.store import read_tree
 
 METRIC = "rf-treediff"
 
@@ -80,23 +73,20 @@ def test_the_two_implementations_agree(tmp_path, left_text, right_text):
 
 
 def test_they_agree_on_the_real_pair(real_store, tmp_path):
-    """The gate that has stood since milestone 2, now checked from both sides."""
-    from phylodelta.trees.store import read_tree
+    """The real pair's RF, checked from both sides."""
 
     left, right, _ = reconcile(
         read_tree(real_store / "trees" / "vibrio-nj").to_arrays(),
         read_tree(real_store / "trees" / "vibrio-upgma").to_arrays(),
     )
     ours, theirs = both(tmp_path, left, right)
-    # 13,650 is the symmetric difference; 6,825 is TreeDiff's halved report and
-    # the gate this project has carried since milestone 2 (§2.6).
+    # 13,650 is the symmetric difference; 6,825 is TreeDiff's halved report.
     assert ours == 13650
     assert theirs == 6825
 
 
 def test_a_tree_against_itself_is_zero_both_ways(real_store, tmp_path):
-    """The control that exposed two defects in other implementations."""
-    from phylodelta.trees.store import read_tree
+    """A tree against itself scores zero."""
 
     arrays = read_tree(real_store / "trees" / "vibrio-nj").to_arrays()
     ours, theirs = both(tmp_path, arrays, arrays)

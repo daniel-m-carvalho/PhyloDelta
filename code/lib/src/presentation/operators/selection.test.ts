@@ -84,7 +84,7 @@ describe("SelectionOperator", () => {
 
   it("toggles drag-select mode", () => {
     const sel = new SelectionOperator();
-    expect(sel.isDragSelectEnabled()).toBe(false); // default per README §9.3
+    expect(sel.isDragSelectEnabled()).toBe(false); // default
 
     sel.setDragSelectEnabled(true);
     expect(sel.isDragSelectEnabled()).toBe(true);

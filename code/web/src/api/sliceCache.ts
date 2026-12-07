@@ -1,15 +1,9 @@
 /**
- * Holding slices the user has already seen.
+ * Holding slices the user has already seen, so returning to a view (Back, for
+ * one) does not go to the network.
  *
- * The library ships a generic two-tier LRU (`CacheManager`) and it was exported
- * but never wired to anything — every navigation, including pressing Back onto
- * a view that had just been on screen, went to the network. That is ~2.9 ms and
- * ~6 KB, so it was never slow; but it is the one operation where a tool holding
- * the whole tree in memory has a real advantage, and conceding it for nothing
- * was a gap rather than a decision.
- *
- * This module is the domain half of the seam the library deliberately leaves
- * open: it knows what a slice request *is* (so it can key one), what a slice
+ * The library ships a generic two-tier LRU (`CacheManager`); this module is the
+ * domain half: it knows what a slice request *is* (so it can key one), what a slice
  * *costs* (so it can be bounded in bytes), and which slices are on screen (so
  * those are the ones protected from eviction). The cache itself knows none of
  * that.
@@ -26,16 +20,10 @@ import type { TreeSlice } from "./types";
 /**
  * Total bytes of slices held, across both panels.
  *
- * Chosen against the two numbers that matter, not picked for roundness. A
- * slice measures 5.4–6.9 KB at every tree size — that is the whole mechanism,
- * a payload sized to the viewport rather than to the tree — so this holds
- * roughly 300 of them. A navigation session visits tens, so the bound is not
- * the thing a user meets; it is the thing that guarantees the claim.
- *
- * And it must stay **independent of tree size**, which is the claim itself:
- * the frontend sits at 3.6 MB flat from 1,000 to 564,640 leaves, so a cache
- * that grew with the tree would give back exactly what the design bought. 2 MiB
- * is a constant, and a deliberately small one against the heap it is added to.
+ * A slice is 5–7 KB at every tree size, so this holds roughly 300, against
+ * the tens a session visits. It must stay **independent of tree size**: the
+ * frontend's memory is flat in the number of leaves, and a cache that grew
+ * with the tree would undo that.
  */
 export const SLICE_CACHE_BYTES = 2 * 1024 * 1024; // 2 MiB, not 2 MB
 
@@ -47,9 +35,9 @@ export interface SliceKeyParts {
   compare?: string;
   metric: string;
   keep?: number;
-  /** Which correspondence the values come from; "shared" when absent (§52). */
+  /** Which correspondence the values come from; "shared" when absent. */
   correspondence?: "shared" | "metric";
-  /** Where the server spent the budget; "size" when absent (§6.1, §55.1). */
+  /** Where the server spent the budget; "size" when absent. */
   order?: "size" | "difference";
 }
 
@@ -104,10 +92,8 @@ export function estimateSliceBytes(slice: TreeSlice): number {
   let bytes = n * (8 * 4 + 4);
   for (const text of label) bytes += 24 + text.length * 2;
 
-  // Every array the comparison carries, not a list of the ones known here: the
-  // list missed `id` and RF's `exact` — 16 bytes a node, ~10% of a slice,
-  // counted in the unsafe direction — because it was written before they were
-  // sent. A field the server adds later is charged without anyone remembering.
+  // Every array the comparison carries, not a fixed list of known fields, so a
+  // field the server adds later is charged too.
   const comparison = slice.comparison;
   if (comparison) {
     for (const value of Object.values(comparison)) {
@@ -158,12 +144,9 @@ export class SliceCache {
   /**
    * Store a response.
    *
-   * A slice larger than the whole budget is simply not cached. The library
-   * throws `RangeError` rather than evicting everything for one entry, which
-   * is the right call — but "expand all" on a 5,000-leaf tree can legitimately
-   * produce such a slice, and refusing to *display* it because it will not fit
-   * in a cache would be absurd. The view is unaffected; only the next visit
-   * pays for it again.
+   * A slice larger than the whole budget (the library throws `RangeError`)
+   * is simply not cached: "expand all" on a large tree can produce one, and
+   * it must still be displayed. Only the next visit pays for it again.
    */
   put(parts: SliceKeyParts, slice: TreeSlice): void {
     try {
@@ -196,11 +179,9 @@ export class SliceCache {
   /**
    * Forget everything held for one tree.
    *
-   * What the reload button means: not "re-render", but "what I have may be
-   * wrong". A rebuilt store keeps the tree id and changes the bytes behind it,
-   * so a cache that survived reload would serve the stale answer indefinitely
-   * — the reload would visibly do nothing, which is the worst available
-   * outcome.
+   * What the reload button means: "what I have may be wrong". A rebuilt store
+   * keeps the tree id and changes the bytes behind it, so a cache that
+   * survived reload would keep serving the stale answer.
    */
   invalidateTree(treeId: string): void {
     const prefix = `${encodeURIComponent(treeId)}|`;
@@ -232,22 +213,16 @@ export class SliceCache {
 /**
  * One cache for the application, shared by both panels.
  *
- * Deliberately not one per panel. The budget is a statement about the
- * browser's memory, and two independent budgets would be two statements — a
- * panel showing collapsed views would hold its unused allowance while the
- * other evicted slices it was about to want back. One pool lets whichever
- * panel is being navigated use it.
+ * Not one per panel: the budget is about the browser's memory, and one pool
+ * lets whichever panel is being navigated use it.
  */
 export const sliceCache = new SliceCache();
 
 /**
  * Reachable from the page, for the benchmark harness.
  *
- * `bench/harness` drives the real application through Chrome and has to
- * distinguish a served navigation from a fetched one. Reading the counters is
- * the only honest way: timing alone cannot tell a cache hit from a fast
- * server. Read-only from the harness's point of view, apart from `clear()`,
- * which is how a run starts from cold.
+ * `bench/harness` reads the counters to tell a cache hit from a fetch, which
+ * timing alone cannot; it calls `clear()` to start a run from cold.
  */
 declare global {
   interface Window {

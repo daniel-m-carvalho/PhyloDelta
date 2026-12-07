@@ -1,4 +1,4 @@
-"""SPR distance and its agreement forest, by rspr (§53).
+"""SPR distance and its agreement forest, by rspr.
 
 What is promised, and tested here:
 
@@ -35,6 +35,9 @@ from phylodelta.metrics.runners import is_available
 from phylodelta.trees.correspondence import compute_correspondence
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.precompute import pipeline
+from phylodelta.trees import registry as tree_registry
+from phylodelta.precompute.jobs import process_next
 
 ALICE = {AUTH_HEADER: "alice"}
 
@@ -78,7 +81,7 @@ def _clusters(arrays, within: frozenset[str]) -> set[frozenset[str]]:
     [
         ("((((A,B),C),D),E);", "((((A,B),C),D),E);", 0),
         ("((((A,B),C),D),E);", "((((A,B),D),C),E);", 1),
-        # Checked by breadth-first search over every SPR move (DECISIONS §53).
+        # Checked by breadth-first search over every SPR move.
         ("((((A,B),C),(D,E)),F);", "((((A,F),E),(D,C)),B);", 3),
     ],
 )
@@ -189,7 +192,6 @@ def test_the_shipped_manifest_declares_its_range_and_its_two_colourings():
 
 
 def test_the_demo_is_one_comparison_per_metric(monkeypatch):
-    from phylodelta.precompute import pipeline
 
     assert pipeline.DEMO_METRICS == ["rf", "mast", "spr", "triplet"]
     asked = {}
@@ -215,7 +217,6 @@ def client(tmp_path, monkeypatch):
     ):
         monkeypatch.setattr(config, name, tmp_path / sub if sub else tmp_path)
     monkeypatch.setenv("PHYLODELTA_AUTH", "header")
-    from phylodelta.trees import registry as tree_registry
 
     db.reset()
     with db.using_store(tmp_path):
@@ -228,7 +229,6 @@ def client(tmp_path, monkeypatch):
 
 @built
 def test_an_upload_by_spr_is_its_own_comparison_coloured_by_its_forest(client):
-    from phylodelta.precompute.jobs import process_next
 
     response = client.post(
         "/api/v1/comparisons",

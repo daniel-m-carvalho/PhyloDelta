@@ -1,6 +1,5 @@
 /**
  * Is a found leaf's mark always on the right node, however the user navigates?
- * (§37.10)
  *
  *   node harness/check_marks.mjs [steps] [seed] [comparison id] [web url]
  *
@@ -9,10 +8,7 @@
  *
  * **Why it exists.** The library holds a highlight by *graph id*, and every
  * redraw hands graph ids out again. A mark not re-placed after a redraw stays
- * on whatever node now has its old id: expanding the marked wedge lit an
- * unrelated clade while the chip still said "Found inside", and every step
- * after that pointed somewhere wrong. Reading the code did not find it; this
- * walk does, within the first thirty steps on the code before the fix.
+ * on whatever node now has its old id, lighting an unrelated clade.
  *
  * **What it does.** A seeded random walk over both panels — jump to a leaf,
  * search for one, go back, reset, expand a wedge (the marked one half the
@@ -66,7 +62,7 @@ const settle = async () => {
 };
 
 // Leaves to jump to, per panel, straight from each tree's search.
-// The pair may carry view options for the URL, e.g. `a__b?m=mast` (§52);
+// The pair may carry view options for the URL, e.g. `a__b?m=mast`;
 // the tree ids are the part before them.
 const [leftTree, rightTree] = PAIR.split("?")[0].split("__");
 const targets = await page.evaluate(
@@ -151,8 +147,7 @@ for (let step = 0; step < STEPS; step++) {
   if (target !== null) {
     // The jump must *take*: the panel ends up holding that leaf, or says why
     // it could not. "Nothing marked anywhere" is consistent, so the checks
-    // below cannot see a jump that silently did nothing — which is what a
-    // jump into one panel did while the other held a mark (§40).
+    // below cannot see a jump that silently did nothing.
     let took = false;
     for (let attempt = 0; attempt < 10 && !took; attempt++) {
       took = await page.evaluate(

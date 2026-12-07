@@ -48,14 +48,14 @@
 - **Table 21** — The other half of "sized to the viewport". Every other table shows the payload ignoring the tree; only this one shows it following the window, which is what earns the word *sized*.
 - **Table 22** — Correctness again, but against implementations that share nothing with this one. Table 18's agreement is with the same paper's own code; this is the check an examiner will ask for.
 - **Table 23** — Paint and compare measured apart, five loads a rung, where phylo.io paints but its comparison does not finish in 600 s: a second harness checking Table 1's rows there.
-- **Table 24** — The one interaction where both tools must redo the expensive half: a re-root. phylo.io recomputes in the page; PhyloDelta rebuilds on the server (§56). The cost of the design, measured at the moment it is paid again.
+- **Table 24** — The one interaction where both tools must redo the expensive half: a re-root. phylo.io recomputes in the page; PhyloDelta rebuilds on the server (§22). The cost of the design, measured at the moment it is paid again.
 
 **Appendix, or one sentence citing the number** — Defends a choice or a stated limit of a PRESENT table.
 
 - **Table 4** — The detail behind Table 1's limits: which are budgets and which are failures, given 30 minutes.
 - **Table 9** — Justifies the 2-thread setting every build figure uses. One sentence plus the table in an appendix.
 - **Table 11** — The deployability argument: server memory is linear, not quadratic. A sentence with the marginal figure.
-- **Table 17** — Why the metric choice is not free, and where §9's claim holds. Relevant only if the thesis discusses metric plugins.
+- **Table 17** — Why the metric choice is not free, and where §7.4's claim holds. Relevant only if the thesis discusses metric plugins.
 - **Table 18** — Validation: two independent RF implementations in a fixed ratio at every rung. A sentence, with the table in an appendix. Table 22 is the one that pins the scale.
 - **Table 20** — Table 19 under compression, which is what a real deployment serves. Answers the first objection anyone will raise to 19, and answers it the other way from the expected one.
 
@@ -197,7 +197,7 @@ Phylo.io finds each clade's best corresponding node by maximising Jaccard over *
 <!-- tier: WORKING -->
 > **WORKING** — Diagnostic. Phase-splitting another tool's time compares phase names that do not mean the same thing; Table 1's paint/compare split is the part that survives.
 
-Its own phase split. Parsing and drawing are cheap and near-linear; **the comparison is what scales badly** — which is the same finding as this project's own correspondence search being the quadratic step (DECISIONS §17), reached independently by both implementations.
+Its own phase split. Parsing and drawing are cheap and near-linear; **the comparison is what scales badly** — which is the same finding as this project's own correspondence search being the quadratic step (DECISIONS §7.3), reached independently by both implementations.
 
 | leaves | parse | layout | paint | compare | compare as % of total |
 |---:|---:|---:|---:|---:|---:|
@@ -237,7 +237,7 @@ Its own phase split. Parsing and drawing are cheap and near-linear; **the compar
 <!-- tier: PRESENT -->
 > **PRESENT** — What the design costs. Presenting Table 1 without this is claiming the precompute is free.
 
-Measured through the real upload path: POST the bundle, a worker claims it, poll until ready. Includes ingest, reconciliation, the correspondence search and the metrics asked for. **Twice**, because the two answers differ: (a) `rf` alone, which is what `DEFAULT_UPLOAD_METRICS` builds and the upload form's default; (b) `rf,mast`, one upload computed by two metrics, which the app lists as two comparisons (§52), with MAST run where its memory estimate fits the budget and declined where it does not. Each build's metrics are read back from the pair.
+Measured through the real upload path: POST the bundle, a worker claims it, poll until ready. Includes ingest, reconciliation, the correspondence search and the metrics asked for. **Twice**, because the two answers differ: (a) `rf` alone, which is what `DEFAULT_UPLOAD_METRICS` builds and the upload form's default; (b) `rf,mast`, one upload computed by two metrics, which the app lists as two comparisons (§8.7), with MAST run where its memory estimate fits the budget and declined where it does not. Each build's metrics are read back from the pair.
 
 *The two-thread columns are the median [Q1–Q3] of 5 builds a rung for (a) and 5 for (b), each a fresh upload of the same pair; ten threads is one build, for comparison only.*
 
@@ -338,7 +338,7 @@ Both thread settings are shown, compared on **absolute peak RSS**, the figure ne
 
 The **cause**, where every other table shows the consequence. The same GET the frontend issues, at every tree size, read-only. Latency and payload are set by the viewport budget, so neither tracks the tree: **565x more leaves, the same few milliseconds and the same few kilobytes.**
 
-Measured twice, each with `correspondence=metric` as the app asks: on the `rf` store, and with `metric=mast` on the store built with `rf,mast` — the slice of a MAST comparison, coloured by MAST's own correspondence (§52). Where MAST was declined the pair has no such metric and the server says so by name.
+Measured twice, each with `correspondence=metric` as the app asks: on the `rf` store, and with `metric=mast` on the store built with `rf,mast` — the slice of a MAST comparison, coloured by MAST's own correspondence (§8.6). Where MAST was declined the pair has no such metric and the server says so by name.
 
 | leaves | median | min | max | response | gzip | leaves drawn | `metric=mast` median | response | gzip |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -366,7 +366,7 @@ Measured twice, each with `correspondence=metric` as the app asks: on the `rf` s
 | Precompute before first view | none | up to 245 s at 2 threads, `rf` alone; 245 s as the app uploads it |
 | Whole tree ever visible | yes, in memory | **no, never transferred** |
 | Works offline from a file | yes | no |
-| Comparison recomputed on demand | in the page, but a re-root of a compared tree throws before recomputing it (Table 24) | only as a new comparison: a re-root is a full rebuild on the server (§56, Table 24) |
+| Comparison recomputed on demand | in the page, but a re-root of a compared tree throws before recomputing it (Table 24) | only as a new comparison: a re-root is a full rebuild on the server (§22, Table 24) |
 
 ## Table 14 — Provenance of the test data
 
@@ -394,7 +394,7 @@ Measured twice, each with `correspondence=metric` as the app asks: on the `rf` s
 | 282,320 | 282,320 | 282,336 | 99.9943% | 282,335 | 282,335 | 191 | 458 |
 | 564,640 | 564,640 | 564,672 | 99.9943% | 564,671 | 564,671 | 207 | 474 |
 
-*Pruned rungs share 100% of their leaves. From 17,645 up one real leaf, ST 211, is in the UPGMA tree only (§2.6) and every nested copy carries it, so 99.9943% is shared and 32 leaves are not at the top rung. PhyloDelta reconciles them away; phylo.io is handed them. Depth runs 79 to 207 on the NJ side and 68 to 474 on the UPGMA side. Real MLST data stops at 27,962 leaves (clostridium), so rungs above 17,645 are synthetic and are used only for performance claims.*
+*Pruned rungs share 100% of their leaves. From 17,645 up one real leaf, ST 211, is in the UPGMA tree only (§6.2) and every nested copy carries it, so 99.9943% is shared and 32 leaves are not at the top rung. PhyloDelta reconciles them away; phylo.io is handed them. Depth runs 79 to 207 on the NJ side and 68 to 474 on the UPGMA side. Real MLST data stops at 27,962 leaves (clostridium), so rungs above 17,645 are synthetic and are used only for performance claims.*
 
 ## Table 15 — Navigation responsiveness, once the comparison is open
 
@@ -403,9 +403,9 @@ Measured twice, each with `correspondence=metric` as the app asks: on the `rf` s
 
 *Milliseconds from the action to a painted result: the median, the interquartile range in brackets, and the frame count of the median at 16.67 ms. 5 page loads per tool per rung, up to 8 operations a load after up to 3 discarded warm-ups; `n` is every sample of every load, pooled.*
 
-**Every figure here is a frame count.** The clock stops after two nested `requestAnimationFrame` callbacks, so a sample is quantised to the display, and a 2 ms difference in real work moves it a whole frame (§34.14). The gap between the two tools cannot be resolved by this harness. The claim that survives is that both answer well inside the 100 ms an interaction is allowed.
+**Every figure here is a frame count.** The clock stops after two nested `requestAnimationFrame` callbacks, so a sample is quantised to the display, and a 2 ms difference in real work moves it a whole frame. The gap between the two tools cannot be resolved by this harness. The claim that survives is that both answer well inside the 100 ms an interaction is allowed.
 
-**Which clades the jump is timed on.** Across sizes, and never one whose best corresponding node is the other tree's root: on those phylo.io's jump throws, every time, so they are counted in the last column and tried separately rather than timed (note below, §34.24).
+**Which clades the jump is timed on.** Across sizes, and never one whose best corresponding node is the other tree's root: on those phylo.io's jump throws, every time, so they are counted in the last column and tried separately rather than timed (note below).
 
 | leaves | phylo.io expand | phylo.io back | phylo.io jump | PhyloDelta expand | PhyloDelta back | PhyloDelta jump | phylo.io clades whose counterpart is the root: jump threw |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -427,7 +427,7 @@ Measured twice, each with `correspondence=metric` as the app asks: on the `rf` s
 <!-- tier: WORKING -->
 > **WORKING** — The attribution behind Table 15: the round trip is a few milliseconds of a three-frame navigation. One sentence, not a table.
 
-*Fetch times are Resource Timing, so they are not quantised to the frame. A jump is one request, `/slice?around=` (§40); the expand and back fetches are the requests inside the step.*
+*Fetch times are Resource Timing, so they are not quantised to the frame. A jump is one request, `/slice?around=` (§11.6); the expand and back fetches are the requests inside the step.*
 
 | leaves | expand total | of which fetch | back total | of which fetch | back, cache emptied | of which fetch | jump total | of which fetch |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -461,9 +461,9 @@ Measured twice, each with `correspondence=metric` as the app asks: on the `rf` s
 
 **The mechanism.** It is reached only from the context-menu item of that name (`viewer.js` line 1175 is the sole caller). For a clade whose best corresponding node is the other tree's **root**, `elementBCN` points at a detached copy of that root — the root object the BCN worker's reply carries, not the one the panel's model was rebuilt with — so `getHierarchyNodeFromModelNode` returns null, and `expandToRoot` hands that null to `apply_collapse_from_data_to_d3`, which reads `_children` on it. Any other counterpart is found, and the jump works.
 
-**How many clades that is varies from load to load.** At 1,000 leaves the loads matched 1 to 22 clades to the root (22, 22, 1, 22, 22), because phylo.io's comparison is not deterministic (§34.4): which clades end up with the root as their best match is decided anew in each load. They are among the largest — the ones tried there held 866 to 996 leaves — which is why a harness sampling the largest clades first finds almost nothing else.
+**How many clades that is varies from load to load.** At 1,000 leaves the loads matched 1 to 22 clades to the root (22, 22, 1, 22, 22), because phylo.io's comparison is not deterministic: which clades end up with the root as their best match is decided anew in each load. They are among the largest — the ones tried there held 866 to 996 leaves — which is why a harness sampling the largest clades first finds almost nothing else.
 
-**Why the earlier tables said "fails in most page loads".** The harness took the largest clades first, and the largest clades are exactly those whose counterpart is the root. It measured the one failing case and reported it as the tool's behaviour (DECISIONS, Corrections; §34.24).
+**Why the earlier tables said "fails in most page loads".** The harness took the largest clades first, and the largest clades are exactly those whose counterpart is the root. It measured the one failing case and reported it as the tool's behaviour.
 
 The ceiling was measured directly on 2.2.5: at **17,645 leaves** a further load's comparison **did not complete** inside a 600 s budget. That is the one claim the whole of Table 1 rests on.
 
@@ -472,7 +472,7 @@ The ceiling was measured directly on 2.2.5: at **17,645 leaves** a further load'
 ## Table 17 — Does the chosen metric change what a build costs?
 
 <!-- tier: SUPPORT -->
-> **SUPPORT** — Why the metric choice is not free, and where §9's claim holds. Relevant only if the thesis discusses metric plugins.
+> **SUPPORT** — Why the metric choice is not free, and where §7.4's claim holds. Relevant only if the thesis discusses metric plugins.
 
 *Seconds, from the worker's own per-metric timings at `PHYLODELTA_THREADS=2`. "Shared" is what every metric in a set pays once: parse, reconcile, correspondence, store.*
 
@@ -491,9 +491,9 @@ The ceiling was measured directly on 2.2.5: at **17,645 leaves** a further load'
 
 **The answer reverses with size, so "does the metric matter" has no single answer.** `rf` and `rf-treediff` are free at every scale — together 3.0 s of a 359 s build at 564,640 leaves. `triplet` is not: at 141,160 it costs 23.9 s against 14.7 s for all the shared work, adding 163% to it. By 564,640 `triplet` alone is 29% of the build (the table's last column counts every metric together), because the shared work is O(n^2) and the metric is near-linear, so correspondence overtakes it.
 
-`spr`, by rspr's linear-time approximation (§53), stays small: 7.6 s at 564,640 leaves. `mast` runs where its memory estimate fits the campaign's budget and is **refused** by name above it (§50), so its column stops.
+`spr`, by rspr's linear-time approximation (§9.5), stays small: 7.6 s at 564,640 leaves. `mast` runs where its memory estimate fits the campaign's budget and is **refused** by name above it (§8.5), so its column stops.
 
-So §9's claim that several metrics cost little more than one is **true asymptotically and misleading in the middle** — which is where most real trees sit. The claim should be stated about the *shared* work, which is what is actually shared, rather than about metrics in general.
+So §7.4's claim that several metrics cost little more than one is **true asymptotically and misleading in the middle** — which is where most real trees sit. The claim should be stated about the *shared* work, which is what is actually shared, rather than about metrics in general.
 
 **Measured from the worker's log, not from wall-clock differences.** The metric sets are uploaded in a fixed order, so the "+triplet" build is always last, and the first pass showed it at a suspiciously uniform 1.7-2x the others — the shape of an ordering artefact rather than a cost. Per-metric timings carry no such confound.
 
@@ -518,7 +518,7 @@ So §9's claim that several metrics cost little more than one is **true asymptot
 | 282,320 | 218,400 | 109,200 | 218,400 | yes |
 | 564,640 | 436,800 | 218,400 | 436,800 | yes |
 
-*30 of 30 builds match `rf == 2 x rf-treediff`.* Different algorithms over different representations by different authors — TreeDiff is the reference implementation of the paper this project follows (§1.10) — so agreement at 1,129,279 nodes is a check on both, and a disagreement would have meant one of them was wrong.
+*30 of 30 builds match `rf == 2 x rf-treediff`.* Different algorithms over different representations by different authors — TreeDiff is the reference implementation of the paper this project follows (§5.3) — so agreement at 1,129,279 nodes is a check on both, and a disagreement would have meant one of them was wrong.
 
 **What this table cannot check is the scale**, which is why Table 22 exists. TreeDiff reports half the symmetric difference and this store used to do the same; the two agreed at every rung while both differed from the published definition by a factor of two, and nothing here could have revealed it. Agreement between two implementations of one paper is evidence that the code is faithful, not that the quantity is the one the field means.
 
@@ -615,7 +615,7 @@ Every other table here shows the payload ignoring the **tree**. That is necessar
 
 **Down the columns it ignores the tree:** at the same window, 17,645 leaves and 564,640 leaves — 32x more — cost 59.1 KiB and 57.7 KiB. The larger tree is marginally *cheaper*, which is label lengths, not structure.
 
-**The honest qualification: the steps are coarse.** `readableBudget` rounds to 25 leaves at 14 px each, so the payload only changes every ~350 px of panel — and with the 40-leaf floor, every window from 400 to 1,000 px gets the same 50 tips. So "sized to the viewport" holds with a granularity of about 350 px, and across the ordinary range of laptop windows the payload is in practice constant. The quantisation is deliberate (a settling layout must not cost a request, §29) but it does mean the scaling only bites on tall displays.
+**The honest qualification: the steps are coarse.** `readableBudget` rounds to 25 leaves at 14 px each, so the payload only changes every ~350 px of panel — and with the 40-leaf floor, every window from 400 to 1,000 px gets the same 50 tips. So "sized to the viewport" holds with a granularity of about 350 px, and across the ordinary range of laptop windows the payload is in practice constant. The quantisation is deliberate (a settling layout must not cost a request, §25.2) but it does mean the scaling only bites on tall displays.
 
 *This also caught a sampling error worth keeping: the first run used evenly-spaced heights of 400-1,000 and reported an identical payload four times, which reads as the payload ignoring the viewport when it was the sample sitting inside one quantisation bucket.*
 
@@ -668,11 +668,11 @@ A second runner over the sizes where phylo.io paints but its comparison does not
 ## Table 24 — Re-rooting: from the action to the re-rooted comparison on screen
 
 <!-- tier: PRESENT -->
-> **PRESENT** — The one interaction where both tools must redo the expensive half: a re-root. phylo.io recomputes in the page; PhyloDelta rebuilds on the server (§56). The cost of the design, measured at the moment it is paid again.
+> **PRESENT** — The one interaction where both tools must redo the expensive half: a re-root. phylo.io recomputes in the page; PhyloDelta rebuilds on the server (§22). The cost of the design, measured at the moment it is paid again.
 
 *Seconds, the median and the interquartile range of 5 runs per rung per tool, each in a fresh browser, re-rooting the same clade in both tools and every run: never the root or a child of the root, chosen once by `tools/reroot_targets.py` (the left tree's clade nearest a tenth of its leaves) and matched by its leaf set.*
 
-**phylo.io** recomputes in the page: its menu's "Reroot", `trigger_("reroot", …)`, re-roots the model and runs its similarity worker again over both trees; the clock stops when that worker finishes, as the first comparison is timed. **PhyloDelta** builds a new comparison on the server (§56): the clock covers the request, the build, the app's own polling, and opening the new comparison until both panels show a slice with its similarity values.
+**phylo.io** recomputes in the page: its menu's "Reroot", `trigger_("reroot", …)`, re-roots the model and runs its similarity worker again over both trees; the clock stops when that worker finishes, as the first comparison is timed. **PhyloDelta** builds a new comparison on the server (§22): the clock covers the request, the build, the app's own polling, and opening the new comparison until both panels show a slice with its similarity values.
 
 | leaves | clade re-rooted on (stored id, leaves, depth) | phylo.io | PhyloDelta | PhyloDelta build alone (Table 8) |
 |---:|---|---:|---:|---:|

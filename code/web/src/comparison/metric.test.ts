@@ -15,7 +15,7 @@ import {
 
 describe("viewMetric", () => {
   it("reads a comparison under the metric it was computed with", () => {
-    // The case that used to open to a 404: asking for rf regardless.
+    // Not rf regardless, which would be a 404.
     expect(viewMetric({ metrics: ["triplet"] })).toBe("triplet");
     expect(viewMetric({ metrics: ["rf-treediff"] })).toBe("rf-treediff");
   });
@@ -48,7 +48,7 @@ describe("headline", () => {
   });
 });
 
-describe("one comparison, one metric (§52)", () => {
+describe("one comparison, one metric (§8.7)", () => {
   // Built as the server describes a metric. The names are invented on purpose:
   // what is offered must come from the declaration, not from a list here.
   const gradient = { name: "branches", label: "Share kept", kind: "gradient" as const, description: "", column: "", categories: [] };
@@ -71,7 +71,7 @@ describe("one comparison, one metric (§52)", () => {
 
   it("names the metric each listing entry is by", () => {
     expect(viewMetric({ metrics: ["rf", "quillwort"], metric: "quillwort" })).toBe("quillwort");
-    // A server from before §52 sends no `metric`: RF where computed, as before.
+    // An older server sends no `metric`: RF where computed.
     expect(viewMetric({ metrics: ["quillwort", "rf"] })).toBe("rf");
   });
 

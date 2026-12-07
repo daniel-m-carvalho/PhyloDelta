@@ -1,6 +1,6 @@
 """The queue, and the worker that drains it.
 
-Uploads write a `pending` row (§23); these cover the other half. The parts
+Uploads write a `pending` row; these cover the other half. The parts
 worth testing are not "does it compute" — the pipeline is covered elsewhere and
 the worker calls exactly that code — but the states around it: two workers must
 not take the same job, a dead worker's job must come back, and a job that
@@ -20,6 +20,12 @@ from phylodelta.api.app import create_app
 from phylodelta.api.identity import AUTH_HEADER
 from phylodelta.db import jobs as queue
 from phylodelta.db.models import Comparison, ComparisonStatus
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from phylodelta.precompute.jobs import process_next
+from phylodelta.trees.store import read_tree
+from phylodelta.metrics.runners import MetricFailed
+from phylodelta.precompute import jobs as runner
 
 # Two small trees that disagree, over the same four leaves.
 LEFT = b"(((A:0.1,B:0.1):0.1,C:0.2):0.1,D:0.3);"
@@ -46,8 +52,6 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(store):
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     registry.reset_cache()
     registry_pairs.reset_cache()
@@ -212,7 +216,6 @@ def test_queue_depth_counts_each_status(store):
 
 def test_an_upload_becomes_a_computed_comparison(client, store):
     """The other half of the 202: upload, worker, readable result."""
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client, left_isolates=("meta.tsv", io.BytesIO(TABLE)))
     headers = {AUTH_HEADER: "alice"}
@@ -238,7 +241,6 @@ def test_an_upload_becomes_a_computed_comparison(client, store):
 
 
 def test_the_trees_are_only_servable_once_the_job_has_run(client, store):
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client)
     left_id = comparison_id.split("__")[0]
@@ -250,7 +252,6 @@ def test_the_trees_are_only_servable_once_the_job_has_run(client, store):
 
 def test_trees_with_no_shared_labels_fail_with_the_reason(client, store):
     """A definite answer, not a fault: retrying cannot help, so it fails."""
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client, left=b"((A,B),C);", right=b"((X,Y),Z);")
     assert process_next("w1") is True
@@ -261,9 +262,8 @@ def test_trees_with_no_shared_labels_fail_with_the_reason(client, store):
 
 
 def test_an_unparseable_tree_fails_the_job_rather_than_the_worker(client, store):
-    """The door check is deliberately cheap (§23.3), so a file that looks like
+    """The upload's check is deliberately cheap, so a file that looks like
     Newick and is not gets here. It must become a recorded status."""
-    from phylodelta.precompute.jobs import process_next
 
     # Passes the structural check -- starts '(', ends ';' -- but is not a
     # rooted binary tree. Four at the root: three would be resolved (NJ's
@@ -274,7 +274,7 @@ def test_an_unparseable_tree_fails_the_job_rather_than_the_worker(client, store)
     record = db.comparison_for("alice", comparison_id)
     assert record.status is ComparisonStatus.FAILED
     # Named the way the user knows it: which side, and no exception class or
-    # pre-order index. It used to read "ValueError: ... pre-order index 0".
+    # pre-order index.
     assert record.error.startswith("The left tree (")
     assert "root has 4 children" in record.error
     assert "pre-order" not in record.error and "ValueError" not in record.error
@@ -283,9 +283,7 @@ def test_an_unparseable_tree_fails_the_job_rather_than_the_worker(client, store)
 
 
 def test_an_unrooted_nj_tree_is_resolved_rather_than_refused(client, store):
-    """The shape aureus-rapidnj-tree.nwk arrived in: three children at the root."""
-    from phylodelta.precompute.jobs import process_next
-    from phylodelta.trees.store import read_tree
+    """The unrooted form NJ tools write: three children at the root."""
 
     comparison_id = upload(
         client, left=b"((A:1,B:1):5,C:1,D:2);", right=b"(((A,B),C),D);"
@@ -300,9 +298,8 @@ def test_an_unrooted_nj_tree_is_resolved_rather_than_refused(client, store):
 
 
 def test_the_listing_carries_the_names_not_just_the_ids(client, store):
-    """The list and the panels showed `0603c72037c7 vs 1531dacf584f`: the name
-    typed at upload and the file names were stored and never sent."""
-    from phylodelta.precompute.jobs import process_next
+    """The name typed at upload and the file names are sent, not only the
+    opaque ids."""
 
     response = client.post(
         "/api/v1/comparisons",
@@ -326,7 +323,6 @@ def test_the_listing_carries_the_names_not_just_the_ids(client, store):
 
 
 def test_a_failed_job_does_not_leave_a_readable_comparison(client, store):
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client, left=b"((A,B),C);", right=b"((X,Y),Z);")
     process_next("w1")
@@ -341,7 +337,6 @@ def test_a_failed_job_does_not_leave_a_readable_comparison(client, store):
 def test_the_worker_computes_for_the_uploader_not_itself(client, store):
     """The worker is not a requester: what it builds belongs to whoever
     uploaded it, and must not become visible to anyone else."""
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client, owner="alice")
     process_next("w1")
@@ -359,7 +354,6 @@ def test_the_worker_computes_for_the_uploader_not_itself(client, store):
 
 
 def test_declared_species_reaches_the_result(client, store):
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(
         client,
@@ -376,7 +370,6 @@ def test_declared_species_reaches_the_result(client, store):
 
 def test_undeclared_species_is_reported_as_unknown_not_as_matching(client, store):
     """`None`, never `True`. "We did not check" must not read as "we checked"."""
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client)
     process_next("w1")
@@ -407,12 +400,8 @@ def _break_triplet(monkeypatch, reason: str) -> None:
     """Make `triplet` refuse, leaving `rf` alone.
 
     Patched on `jobs`, not on `pipeline`: `jobs` does `from .pipeline import
-    load_metrics`, so the name it calls is its own. Patching the pipeline's
-    attribute would have left the worker calling the real one and the test
-    passing for the wrong reason.
+    load_metrics`, so the name it calls is its own.
     """
-    from phylodelta.metrics.runners import MetricFailed
-    from phylodelta.precompute import jobs as runner
 
     real = runner.load_metrics
 
@@ -430,11 +419,10 @@ def _break_triplet(monkeypatch, reason: str) -> None:
 def test_a_failing_metric_leaves_the_comparison_ready(client, store, monkeypatch):
     """One metric of two failing must not throw away the other, or the pair.
 
-    Correspondence is minutes on a large pair and is shared by every metric
-    (§9), so refusing the whole upload because one metric could not run would
+    Correspondence is minutes on a large pair and is shared by every metric,
+    so refusing the whole upload because one metric could not run would
     discard work that is perfectly good.
     """
-    from phylodelta.precompute.jobs import process_next
 
     _break_triplet(monkeypatch, "metric 'triplet' produced no match for 'triplet'")
     comparison_id = _upload_asking_for(client, "rf,triplet")
@@ -454,14 +442,11 @@ def test_a_failing_metric_leaves_the_comparison_ready(client, store, monkeypatch
 
 
 def test_a_failing_metric_is_named_with_its_reason(client, store, monkeypatch):
-    """The gap this closes.
+    """A metric that refused is reported with its reason.
 
-    Before, the pipeline logged the refusal to stderr and carried on: the row
-    went `ready`, `error` was null, and the metric was simply absent. Asking for
-    `triplet` and getting a comparison without it was indistinguishable, from
-    the API, from never having asked for it.
+    Otherwise asking for `triplet` and getting a comparison without it would be
+    indistinguishable, from the API, from never having asked for it.
     """
-    from phylodelta.precompute.jobs import process_next
 
     _break_triplet(monkeypatch, "metric 'triplet' needs trip_sht, which is not built")
     comparison_id = _upload_asking_for(client, "rf,triplet")
@@ -486,7 +471,6 @@ def test_metrics_ready_reflects_the_store_not_the_request(client, store):
     routes answer from, so a client cannot be told a metric is ready here and
     refused it there.
     """
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = _upload_asking_for(client, "rf")
     assert process_next("w1") is True
@@ -512,17 +496,14 @@ def test_a_retry_that_succeeds_clears_an_earlier_metric_failure(store):
 def test_a_built_comparison_records_the_thread_count_that_built_it(client, store):
     """Provenance on the artefact, not in the intent of whoever launched it.
 
-    A benchmark recorded a run as "2 threads" that had executed with one, and
-    nothing caught it for three days. `PHYLODELTA_THREADS` is read by the
-    *worker*, which the measuring tool neither starts nor interrogates, so the
-    thread count was only ever a filename. Writing the resolved count into the
-    pair and serving it is what lets a measurement be checked against what
-    actually happened rather than against what was meant.
+    `PHYLODELTA_THREADS` is read by the *worker*, which a measuring tool
+    neither starts nor interrogates. Writing the resolved count into the pair
+    and serving it lets a measurement be checked against what actually happened
+    rather than against what was meant.
 
     The **resolved** count, not the setting: 0 means "one per hardware thread",
     and a reader of the stored pair cannot expand that after the fact.
     """
-    from phylodelta.precompute.jobs import process_next
 
     comparison_id = upload(client)
     assert process_next("w1") is True
@@ -541,7 +522,6 @@ def test_a_built_comparison_records_the_thread_count_that_built_it(client, store
 
 def test_the_recorded_thread_count_follows_the_setting(client, store, monkeypatch):
     """Pin it to a value and the artefact must say that value."""
-    from phylodelta.precompute.jobs import process_next
 
     monkeypatch.setenv("PHYLODELTA_THREADS", "3")
     comparison_id = upload(client)

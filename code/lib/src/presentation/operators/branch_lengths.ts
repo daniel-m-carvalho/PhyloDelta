@@ -3,7 +3,7 @@ import type { TreeViewer } from "../viewer/tree_viewer";
 import type { TreeOperator } from "./operator";
 
 /**
- * A branch length as it is written beside the branch (§44): up to three
+ * A branch length as it is written beside the branch: up to three
  * decimals, trailing zeros dropped — 0.5, 1.235, 12. A length that would
  * round to zero is written as "<0.001" rather than "0", which would claim the
  * branch has no length when it only has very little; an NJ tree's small
@@ -32,7 +32,7 @@ const PAD = 3;
 const LINE = 12;
 
 /**
- * Writes each branch's length beside it (§44), in either layout.
+ * Writes each branch's length beside it, in either layout.
  *
  * **Only where it fits.** A slice can hold 600 tips, and a label on every
  * branch is a smear of overlapping numbers. A label is drawn only when its

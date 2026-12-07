@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Can someone outside this repository build an app on the published package?
- * (DECISIONS §48.)
  *
  * The workspace cannot answer that: the web app reads the library's source
  * through the `source` condition, so it would pass with `dist/` missing or
@@ -33,6 +32,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "vite";
 
 const lib = dirname(dirname(fileURLToPath(import.meta.url)));
 const workspace = dirname(lib);
@@ -130,7 +130,6 @@ try {
   }
 
   // --- 3. a bundler builds it ------------------------------------------------
-  const { build } = await import("vite");
   try {
     await build({
       root: app,

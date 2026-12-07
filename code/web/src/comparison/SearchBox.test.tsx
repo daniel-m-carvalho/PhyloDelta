@@ -3,9 +3,8 @@
  * The search box asks both trees once per query, and says where a name is
  * before it is picked.
  *
- * The request count is asserted because this codebase has had three effects
- * that re-fired on every render (CLAUDE.md, open threads); a search box that
- * did it would hammer two endpoints per keystroke and show nothing wrong.
+ * The request count is asserted because an effect that re-fired on every
+ * render would hammer two endpoints per keystroke and show nothing wrong.
  */
 
 import { act } from "react";

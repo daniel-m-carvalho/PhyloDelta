@@ -123,8 +123,7 @@ describe("right-clicking a node", () => {
 
   it("points at the leaf's exact counterpart, not at a clade guess", () => {
     // Leaves correspond by label, so this is the same sequence type on both
-    // sides. Asking from the parent instead would substitute a best-overlap
-    // guess for an exact answer, and still land on a tip.
+    // sides, not a best-overlap guess.
     const left = sideOf();
     const leaf = [...left.tree!.leaves].find(
       (id) => jumpTargetFor(left, id) !== undefined,
@@ -157,8 +156,7 @@ describe("right-clicking a node", () => {
 
   it("answers when a leaf has no counterpart, rather than greying out", () => {
     // "Not in the other tree" is the result of asking, not a reason the
-    // question cannot be put — and a greyed-out item leaves the reader to work
-    // out which of the two it is. Across species this is most of a panel.
+    // question cannot be put. Across species this is most of a panel.
     const base = sideOf();
     const left: SideState = {
       ...base,
@@ -178,7 +176,7 @@ describe("right-clicking a node", () => {
 
     jump.onSelect!();
     // The same sentence the search uses for a name in one tree only, and one
-    // that fades rather than waiting to be dismissed (§37.8).
+    // that fades rather than waiting to be dismissed.
     const label = base.tree!.byStoredId.get(leaf)!.name;
     expect(rightAct.reportJumpFailure).toHaveBeenCalledWith(
       `${label} is not in vibrio-upgma. This panel has not moved.`,
@@ -191,8 +189,7 @@ describe("right-clicking a node", () => {
   it("refuses to locate a clade, because that match is only an approximation", () => {
     // A clade is matched by best leaf overlap, so the "corresponding" clade may
     // share most of its leaves or almost none. Offering the jump would present
-    // a guess as a location — and it is worst exactly where the trees disagree,
-    // which is the reason to be looking.
+    // a guess as a location.
     const left = sideOf();
     const items = buildMenu(
       { side: 0, at, storedId: aWedge(left) },
@@ -205,9 +202,9 @@ describe("right-clicking a node", () => {
   });
 
   it("offers only actions on that clade", () => {
-    // "Expand all" under a clade invited reading it as "expand all of this
-    // clade" — which is what the first item already does, and does correctly
-    // for that clade alone. Navigation went with it: the view menu owns it.
+    // View actions ("Expand all", navigation) belong to the view menu: under a
+    // clade, "Expand all" would read as "expand this clade", which the first
+    // item already does.
     const left = sideOf();
     const labels = buildMenu(
       { side: 0, at, storedId: aWedge(left) },
@@ -240,8 +237,8 @@ describe("right-clicking empty canvas", () => {
   });
 
   it("refuses to expand a tree large enough to hurt the browser", () => {
-    // Not a server limit — it answers fine. This is the failure the whole
-    // project exists to avoid, so the UI must not offer to reproduce it.
+    // A browser limit, not a server one: every leaf of a huge tree is what the
+    // slice design exists to avoid.
     expect(slice.total_leaves).toBeGreaterThan(EXPAND_ALL_LIMIT);
     const expand = by(items(), "Expand all");
     expect(expand.disabledBecause).toMatch(/overwhelm the browser/);
@@ -288,7 +285,7 @@ describe("going back", () => {
   });
 });
 
-describe("re-rooting from the menu (§56)", () => {
+describe("re-rooting from the menu (§22)", () => {
   const reroot = () => {
     const calls: string[] = [];
     return {

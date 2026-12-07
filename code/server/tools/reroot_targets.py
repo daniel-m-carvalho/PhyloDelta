@@ -1,14 +1,14 @@
-"""The clade each rung's re-root benchmark roots above, one per rung (§34.24).
+"""The clade each rung's re-root benchmark roots above, one per rung.
 
 Both tools must re-root the **same clade**, and the same one in every run, so it
 is chosen once here and written down: the left tree's internal node whose clade
 is closest to a tenth of the tree's leaves, never the root or a child of the
-root (both of which a re-root refuses, §56), ties to the smaller stored id.
+root (both of which a re-root refuses), ties to the smaller stored id.
 
 PhyloDelta is told the clade's stored id. phylo.io holds its own copy of the
 same Newick file, with its own node objects, so it is told the clade's leaves
 and finds the node with exactly that leaf set. The store's canonical form
-removes only unary nodes (§1.4), which change no clade, so the leaf set names
+removes only unary nodes, which change no clade, so the leaf set names
 the same clade in both.
 
     PHYLODELTA_STORE=<store> uv run python tools/reroot_targets.py <results-dir>

@@ -46,65 +46,45 @@ import { absentFrom, type SearchResult, type SearchRow } from "./search";
 import { DEFAULT_LEGEND, gradientLegend, unmeasuredBy, unmeasuredLabel } from "./metric";
 
 /**
- * Panels are identical except for their label: the same budget, the same
- * gradient, the same shaping. Anything asymmetric would make the two sides
- * incomparable by eye, which is the entire task.
- */
-/**
- * `maxNodes` is raised deliberately.
+ * Panels are identical except for their label, so the two sides stay
+ * comparable by eye.
  *
- * The viewer carries its own budget (default 200) and prunes with
- * `prepareTree`. Here the **server** already budgeted, and it did so with
- * information the client does not have — which clades diverge — so a second,
- * blinder pruning on top would throw most of that away. The server's slice is
- * shown as it arrived.
- *
- * `expandCollapse` is off for the same reason: collapsing is the server's job
- * in this app, and a client-side operator with its own collapse state would be
- * a second opinion about what is collapsed.
+ * `maxNodes` is raised so the viewer does not prune again: the **server**
+ * already budgeted, using information the client does not have (which clades
+ * diverge), and the slice is shown as it arrived. `expandCollapse` is off for
+ * the same reason: collapsing is the server's job in this app.
  */
 const VIEWER = {
   layoutMode: "cladogram",
   hideInternalNodes: true,
   maxNodes: 100_000,
   /**
-   * Sigma thins labels by keeping the largest node per grid cell, which suits
-   * a graph spread over two dimensions. A dendrogram pins every tip to one x,
-   * so the whole column falls inside one column of cells: at the 100px default
-   * a 550px panel drew a single label for fifty tips.
-   *
-   * A cell close to the row spacing gives roughly one label per row, which is
-   * as many as can be read at this size anyway.
+   * Sigma thins labels by keeping the largest node per grid cell. A dendrogram
+   * pins every tip to one x, so with large cells a whole column of tips gets
+   * one label; a cell close to the row spacing gives roughly one per row.
    */
   labelDensity: 2,
   labelGridCellSize: PIXELS_PER_LEAF,
 } as const;
 
 /**
- * Wedge size, tied to the row spacing rather than left at the library default.
- *
- * The default tops out at a half-height of 13 — a 26px triangle. The budget
- * puts a tip every `PIXELS_PER_LEAF` pixels, so at that size neighbouring
- * clades overlapped by more than double and the column of them read as one
- * black bar. Deriving the two from each other keeps them in step if either is
- * retuned.
+ * Wedge size, tied to the row spacing rather than left at the library default
+ * (which is taller than a row, so neighbouring wedges would overlap). Deriving
+ * the two from each other keeps them in step if either is retuned.
  */
 const CLADE_SHAPE = {
   enabled: true,
-  // Black, as in the library's own demo: the wedge is structure, and colouring
-  // it competes with the divergence gradient, which is the thing on screen
-  // that actually carries a value.
+  // Black: the wedge is structure, and colouring it would compete with the
+  // divergence gradient, which carries the value.
   color: "#000000",
   minHalfHeight: Math.max(1, PIXELS_PER_LEAF * 0.12),
-  // Half a row (§55.2): two full wedges side by side just fill their two rows.
-  // `fitRows` is what makes that safe — wherever the rows on screen are closer
-  // than 14px (expand all, or zoomed out) every wedge shrinks by one factor —
-  // so the top no longer has to be held below half a row to stay clear of the
-  // neighbours, and the extra height goes to telling sizes apart.
+  // Half a row: two full wedges side by side just fill their two rows.
+  // `fitRows` keeps that safe — wherever the rows on screen are closer than
+  // 14px (expand all, or zoomed out) every wedge shrinks by one factor.
   maxHalfHeight: PIXELS_PER_LEAF * 0.5,
   fitRows: true,
   hoverCount: true,
-  // "Proportional", the app's default; the View menu switches it (§55.2).
+  // "Proportional", the app's default; the View menu switches it.
   scale: "linear",
   reference: "largest-drawn",
 } as const;
@@ -137,7 +117,7 @@ function wedgeColorFrom(
 }
 
 /**
- * A `categories` presentation as colours (§46, §52): what each leaf is, and how
+ * A `categories` presentation as colours: what each leaf is, and how
  * a wedge says it holds one. Which column and what its 0 and 1 mean come from
  * the metric's manifest — MAST's moved leaves are one such presentation, and
  * nothing here knows that.
@@ -151,7 +131,7 @@ function wedgeColorFrom(
  * agree about a leaf one of them does not contain.
  */
 function categoriesFrom(scale: SequentialColorScale, shown: Presentation) {
-  // One disjoint count column per category after the first (§52): MAST has
+  // One disjoint count column per category after the first: MAST has
   // one (moved), SPR two (moved with others, moved alone). Older servers send
   // only `column`.
   const columns = shown.columns?.length ? shown.columns : [shown.column];
@@ -222,13 +202,8 @@ function categoriesReportKey(scale: SequentialColorScale | undefined, shown: Pre
  *
  * Five flashes to catch the eye — the change is what draws it, so the node
  * going dark between flashes is half of the signal — and then the leaf stays
- * marked until the user clears it or jumps again (§33).
- *
- * It used to be five flashes and then nothing, on the argument that a lasting
- * mark would go on claiming the node is special. In use the leaf was lost the
- * moment the flashing stopped, while the eye was still going between panels.
- * A mark the user asked for, named in the panel header with a way to remove
- * it, is theirs rather than a claim the view makes.
+ * marked until the user clears it or jumps again, so it is not lost while the
+ * eye goes between panels.
  */
 const ARRIVAL_FLASHES = 5;
 
@@ -236,14 +211,14 @@ const ARRIVAL_FLASHES = 5;
  * What the header says about a mark.
  *
  * `exact` false means the mark sits on a **wedge standing in** for the leaf,
- * because the slice could not draw it (§33). The chip has to say so: a magenta
+ * because the slice could not draw it. The chip has to say so: a magenta
  * triangle read as the leaf itself would be a worse answer than none, since the
  * wedge holds thousands of other tips too.
  */
 interface FoundChip {
   label: string;
   exact: boolean;
-  /** Still marked, but the view on screen does not contain it (§37.10). */
+  /** Still marked, but the view on screen does not contain it. */
   offView?: boolean;
 }
 
@@ -267,11 +242,9 @@ function graphIdOf(viewer: { getNodeMap(): Map<string, { source: NewickNode }> }
  * What a branch with no value at all is called, and the colour it is drawn in.
  *
  * A leaf reconciliation dropped has no counterpart and therefore no
- * similarity, so its branch keeps the tree's own black rather than a colour
- * from the ramp. Right — inventing a mid-scale value would be a lie — but it
- * puts a third colour on screen, and both the legend and the export have to
- * name it. Across species it is most of a panel: clostridium-upgma against
- * vibrio-nj shares 17,489 of 27,962 leaves, so 10,473 are drawn this way.
+ * similarity, so its branch is drawn apart from the ramp rather than with an
+ * invented mid-scale value; the legend and the export both name it. Across
+ * species it can be most of a panel.
  */
 const ABSENT_LABEL = "Not in the other tree";
 /*
@@ -284,7 +257,7 @@ const ABSENT_COLOR = "#e03131";
 /**
  * A branch whose value says nothing — a single leaf always matches itself, a
  * clade of two holds no triple — drawn apart from the ramp, where it would
- * read as agreement nobody measured (§52, `min_leaves`). Grey, because it is
+ * read as agreement nobody measured (`min_leaves`). Grey, because it is
  * neither a value nor a missing counterpart, and quieter than both.
  */
 const UNMEASURED_COLOR = "#adb5bd";
@@ -293,7 +266,7 @@ const UNMEASURED_COLOR = "#adb5bd";
  * The colour a jump's target blinks in.
  *
  * Magenta because every other hue in this view is spoken for: the divergence
- * ramp runs blue → cyan → green → yellow, and red now means "not in the other
+ * ramp runs blue → cyan → green → yellow, and red means "not in the other
  * tree". A flash says *look here* for three seconds; sharing a hue with a
  * permanent statement about a branch would make it read as one.
  */
@@ -337,26 +310,15 @@ const CONFIG: Config = {
     mode: "gradient",
     keyBy: "name",
     colorEdges: true,
-    // Never the node markers. The clade presenter already hides a collapsed
-    // node's circular marker so the wedge stands alone, and colouring markers
-    // puts the ball straight back — every clade showed a coloured dot beside
-    // its triangle. The "clades" colour target paints the *wedge* instead
-    // (`setColor` on the presenter), which is the marker as far as the eye is
-    // concerned; `colorEdges` is what the switch moves.
+    // Never the node markers: colouring them would put a dot back beside
+    // every wedge. The "clades" colour target paints the *wedge* instead
+    // (`setColor` on the presenter); `colorEdges` is what the switch moves.
     colorNodes: false,
     flashes: ARRIVAL_FLASHES,
     persistHighlight: true,
     legend: true,
     legendLabels: DEFAULT_LEGEND,
-    /*
-     * The third thing on screen. A leaf reconciliation dropped has no
-     * counterpart and therefore no similarity, so its branch keeps the tree's
-     * own black rather than a colour from the ramp — right, because inventing
-     * a mid-scale value would be a lie, but it leaves a colour the legend does
-     * not explain. Across species that is most of a panel: clostridium-upgma
-     * against vibrio-nj shares 17,489 of 27,962 leaves, so 10,473 are drawn
-     * this way.
-     */
+    // A leaf with no counterpart: see ABSENT_LABEL.
     absentLabel: ABSENT_LABEL,
     absentColor: ABSENT_COLOR,
     highlightColor: ARRIVAL_COLOR,
@@ -364,19 +326,13 @@ const CONFIG: Config = {
   /**
    * Panels are NOT linked.
    *
-   * Linking makes a click highlight the "corresponding" node in the other
-   * panel, keyed by `keyOf`. With `keyBy: "name"` an unnamed internal node
-   * keys to the empty string — and every clade in a slice is unnamed, because
-   * the source Newick labels them `_` and we blank it. So `highlightByKey("")`
-   * matched the first empty-named node on the other side, which is its root:
-   * clicking any clade tracked to the other tree's root, every time.
-   *
-   * Supplying a correspondence map would fix the aim, but not the idea. A
-   * clade's counterpart is a best-overlap match, and following it on every
-   * click moves the view the user is comparing against, using an
-   * approximation they did not ask for. Locating something in the other tree
-   * is a deliberate act, so it lives in the menu — and only for leaves, where
-   * the match is exact (§ the menu's "Find this leaf in the other tree").
+   * Linking highlights the node with the same `keyOf` in the other panel; with
+   * `keyBy: "name"` every unnamed clade would key to "" and match the other
+   * tree's root. More fundamentally, a clade's counterpart is a best-overlap
+   * approximation, and following it on every click would move the view the
+   * user is comparing against. Locating something in the other tree is a
+   * deliberate act, so it lives in the menu ("Find this leaf in the other
+   * tree"), and only for leaves, where the match is exact.
    */
   link: false,
 };
@@ -386,9 +342,7 @@ const CONFIG: Config = {
  *
  * The viewer reports a right-click in coordinates relative to **its own
  * container**, and the menu is positioned `fixed`, which is relative to the
- * viewport. Used directly, a click at x=120 in the right-hand panel opened the
- * menu at x=120 on the page — over in the left panel. The two panels made it
- * obvious; with one it would have looked like a small offset.
+ * viewport, so the container's offset must be added.
  */
 function toViewport(container: HTMLElement, x: number, y: number) {
   const box = container.getBoundingClientRect();
@@ -396,11 +350,8 @@ function toViewport(container: HTMLElement, x: number, y: number) {
 }
 
 /**
- * The benchmark harness's handle on a live comparison (see the effect below).
- *
- * Declared here rather than in a .d.ts so it sits beside the only code that
- * writes it: a global whose declaration is somewhere else is a global nobody
- * knows the owner of.
+ * The benchmark harness's handle on a live comparison (see the effect below),
+ * declared beside the only code that writes it.
  */
 /** A node as drawn: what it is, and where it is in the page, in CSS pixels. */
 interface DrawnProbe {
@@ -412,9 +363,9 @@ interface DrawnProbe {
   y: number;
   /** The colour the node's marker is drawn in, after every operator. */
   color: string | null;
-  /** The slice's `moved` value for it (§46), null where there is none. */
+  /** The slice's `moved` value for it, null where there is none. */
   moved: number | null;
-  /** Every metric column the slice carried for it, by name (§52). */
+  /** Every metric column the slice carried for it, by name. */
   columns: Record<string, number | null>;
 }
 
@@ -465,26 +416,25 @@ export function ComparisonView({
   onOptions: (change: Partial<ViewOptions>) => void;
   /** The computed scalars, for the report. */
   summary?: ComparisonSummary | null;
-  /** The metric this comparison is by: its slices are asked under it (§52). */
+  /** The metric this comparison is by: its slices are asked under it. */
   metric: string;
   /** What colours the trees, one of the metric's presentations; null for none. */
   shown: Presentation | null;
   /** Opened from the header; the panel lives here because the viewers do. */
   exporting?: boolean;
   onExportClose?: () => void;
-  /** Re-rooting from the menu (§56); absent, it is not offered. */
+  /** Re-rooting from the menu; absent, it is not offered. */
   reroot?: RerootMenu;
-  /** Set while a re-root builds: said over the panels, and nothing here can be used (§57). */
+  /** Set while a re-root builds: said over the panels, and nothing here can be used. */
   blocked?: string;
 }) {
   // Both panels are the same height, so one measurement serves both — and
-  // both must ask for the same detail or the two sides stop being comparable
-  // by eye, which is the entire task.
+  // both must ask for the same detail to stay comparable by eye.
   const [panelHeight, setPanelHeight] = useState(0);
   const autoBudget = readableBudget(panelHeight);
 
   // One presentation at a time, chosen in App's menu from what this metric
-  // offers (§52). The slices always carry the metric's own correspondence — for
+  // offers. The slices always carry the metric's own correspondence — for
   // most metrics the shared one — so the colours and the jump both follow it.
   const gradientOn = shown?.kind === "gradient";
   const movedOn = shown?.kind === "categories";
@@ -528,7 +478,7 @@ export function ComparisonView({
    * The leaf a jump found, per panel, while it is marked — what the header
    * chip names. One at a time across both panels: a new jump moves the mark
    * rather than adding one, so marks never pile up. The one exception is a
-   * search that found the name in both trees, which marks it in both (§37).
+   * search that found the name in both trees, which marks it in both.
    */
   const [found, setFound] = useState<[FoundChip | null, FoundChip | null]>([null, null]);
   /**
@@ -540,7 +490,7 @@ export function ComparisonView({
   /**
    * Bumped by every search pick, so the mark effect runs even when a panel's
    * view does not change — searching again for a name already marked must
-   * still flash it (§37.9).
+   * still flash it.
    */
   const [searchPicks, setSearchPicks] = useState(0);
   /**
@@ -558,11 +508,9 @@ export function ComparisonView({
    * that opening a menu causes.
    *
    * Right-clicking empty canvas makes the selection operator drop the
-   * selection, and it does so before the menu is built. Reading the live
-   * selection therefore always found nothing, and "select a clade, then
-   * right-click to act on it" — the whole interaction — silently degraded to
-   * the view menu. This holds the choice until the user makes another one or
-   * explicitly clears it with a left click on empty canvas.
+   * selection before the menu is built, so the live selection would always be
+   * empty. This holds the choice until the user makes another one or clears it
+   * with a left click on empty canvas.
    */
   const lastSelected = useRef<[number | null, number | null]>([null, null]);
   /**
@@ -570,10 +518,7 @@ export function ComparisonView({
    *
    * Built from the library's own node map, because the key is the library's to
    * choose: it prefixes names (`named_10049`) and generates `n47` for anything
-   * unnamed. Reconstructing that format here would be a guess that silently
-   * stops matching the day it changes; the node map is the library telling us
-   * directly, and `source.metadata` carries the id through `prepareTree`'s
-   * cloning.
+   * unnamed. `source.metadata` carries the id through `prepareTree`'s cloning.
    */
   const keyToStoredId = useRef<[Map<string, number>, Map<string, number>]>([
     new Map(),
@@ -584,10 +529,8 @@ export function ComparisonView({
    * Re-read a panel's key mapping.
    *
    * Pulled from `getNodeMap()` rather than taken from the `render` event
-   * payload alone, because `createComparison` renders during construction —
-   * before there is anything to subscribe with. Listening only for the event
-   * left the map empty until the next re-render, so on first load selecting a
-   * clade resolved to nothing and the menu fell back to the view.
+   * payload alone, because `createComparison` renders during construction,
+   * before there is anything to subscribe with.
    */
   const refreshKeys = useCallback((side: 0 | 1, viewer: { getNodeMap: () => Map<string, { source: { metadata?: Record<string, unknown> } }> }) => {
     const resolved = new Map<string, number>();
@@ -604,28 +547,18 @@ export function ComparisonView({
   sides.current = [left, right];
 
   /*
-   * A seam for the benchmark harness, and only for it.
+   * A seam for the benchmark harness and scripts.
    *
-   * The navigation comparison has to drive both tools at the **same layer** or
-   * it measures different things and says it measured one. phylo.io's context
-   * menu item does `container.trigger_("collapse", …)`, so the harness calls
-   * `trigger_` directly; the fair counterpart here is the action the menu item
-   * calls — `focus`, `back`, `focusWithContext` — not a synthetic click on a
-   * WebGL canvas, which would add hit-testing to one side of the comparison
-   * and not the other.
+   * The harness drives the same actions the menu items call — `focus`, `back`,
+   * `focusWithContext` — rather than synthetic clicks on a WebGL canvas, so
+   * hit-testing is not added to one side of the tool comparison. Not behind a
+   * dev-only flag, because the benchmark measures the shipping build. It reads
+   * and moves the view, which is all the UI can already do.
    *
-   * Exposed rather than hidden behind a dev-only flag because the benchmark
-   * measures the **shipping build** (`web/dist`, served by `bench/serve.mjs`);
-   * a hook compiled out of that build could not be used to measure it. It
-   * reads and moves the view, which is all the UI can already do.
+   * **Installed once, on mount**, reading the live actions through a ref: the
+   * actions are rebuilt every render, and re-installing the seam each time
+   * would leave a gap a polling runner can fall into.
    */
-  //
-  // **Installed once, on mount** (§40). It used to be deleted and re-created
-  // whenever the actions changed — every render, since they are rebuilt each
-  // time — and React 19 can run that cleanup and the next setup in separate
-  // tasks during a heavy render. A runner polling every 20 ms then found the
-  // seam missing mid-walk, at the same step every time, and died. Reading the
-  // live actions through a ref gives the same answers with no gap.
   const actionsNow = useRef<[SideActions, SideActions]>([leftActions, rightActions]);
   actionsNow.current = [leftActions, rightActions];
   useEffect(() => {
@@ -634,7 +567,7 @@ export function ComparisonView({
       actions: () => actionsNow.current,
       // Which stored node each panel's highlight is on right now, resolved
       // through the drawing it is in — what check_marks.mjs asserts against
-      // the slice's own answer (§37.10).
+      // the slice's own answer.
       marks: () =>
         ([0, 1] as const).map((side) => {
           const panel = handle.current?.panels[side];
@@ -735,10 +668,7 @@ export function ComparisonView({
        *
        * The backend reports `similarity`: the overlap with the best matching
        * clade in the other tree, where 1.0 means identical. The scale runs
-       * blue to yellow and is labelled "identical" to "diverged", so feeding
-       * it similarity drew every shared clade at the diverged end — a leaf
-       * present in both trees scores 1.0 and came out the colour reserved for
-       * "no counterpart at all".
+       * from "identical" to "diverged", so it takes the complement.
        *
        * The node carries its own value rather than being looked up by id: an
        * id is a pre-order index *within one tree*, and the two trees' ranges
@@ -759,9 +689,6 @@ export function ComparisonView({
       // mint new keys.
       refreshKeys(side, panel.viewer);
 
-      // Mark the leaf this panel was sent to. The library centres and blinks
-      // it on arrival, which draws the eye once; this is what is still there
-      // when the user looks back, and it lasts until they navigate away.
       const off = [
         panel.viewer.events.on("render", () => refreshKeys(side, panel.viewer)),
         panel.viewer.events.on("rightClickNode", ({ node, x, y, original }) => {
@@ -782,9 +709,9 @@ export function ComparisonView({
             storedId: lastSelected.current[side] ?? undefined,
           });
         }),
-        // A left click on empty canvas is the deliberate "never mind".
-        // Measured: Sigma emits `clickStage` only when no node was hit, so
-        // this does not fire on the click that made a selection.
+        // A left click on empty canvas is the deliberate "never mind". Sigma
+        // emits `clickStage` only when no node was hit, so this does not fire
+        // on the click that made a selection.
         panel.viewer.events.on("clickStage", () => {
           lastSelected.current[side] = null;
           setSelected((current) => {
@@ -817,18 +744,14 @@ export function ComparisonView({
    * Mark the leaf a jump was aimed at, and keep marking it as the view moves.
    *
    * **Flashed once, on arrival.** `arrivedAt` persists, because the slice
-   * needs it as `keep`; the *signal* must not. Flashing whenever it happened
-   * to be set lit both panels after a second jump the other way, and every
-   * window resize replayed it. So each arrival flashes exactly once.
+   * needs it as `keep`; the *signal* must not, or a resize or a jump the other
+   * way would replay it.
    *
-   * **Then followed, quietly** (§37.7). Going back widens the view, and the
-   * leaf may now be drawn as part of a wedge; the slice says which (`markAt`,
-   * `exact: false`). This effect used to stop at "already flashed", so after
-   * back the mark stayed on a graph id from the previous drawing and the chip
-   * still said "Found" for a leaf that had gone behind a wedge — after a menu
-   * jump and after a search alike. Now every new slice re-places the mark on
-   * whatever stands for the leaf, steadily lit (`flash: false`), and the chip
-   * switches to "Found inside … (in this clade)" and back as the view moves.
+   * **Then followed, quietly.** Going back widens the view, and the leaf may
+   * now be drawn as part of a wedge; the slice says which (`markAt`,
+   * `exact: false`). Every new slice re-places the mark on whatever stands for
+   * the leaf, steadily lit (`flash: false`), and the chip switches to "Found
+   * inside … (in this clade)" and back as the view moves.
    *
    * After the slice, not with it: the keys the highlight matches on are minted
    * by the library during layout, so nothing can be pointed at until the new
@@ -841,9 +764,7 @@ export function ComparisonView({
     // A panel whose mark this pass has just taken is not looked at again in
     // the same pass: its state here is from *before* the take, so it would
     // read as a fresh arrival, take the mark straight back, and clear the
-    // jump that took it. That is what happened — a jump into one panel while
-    // the other held a mark moved the view and lost the mark, both panels'
-    // (§40, found by measure_requests.mjs waiting for a jump that never took).
+    // jump that took it.
     const takenThisPass = new Set<0 | 1>();
     built.panels.forEach((panel, index) => {
       const side = index as 0 | 1;
@@ -853,12 +774,10 @@ export function ComparisonView({
       const wanted = state.arrivedAt;
       const comparison = panel.operators.comparison;
       const prior = placed.current[side];
-      // **The one rule** (§37.10): the library holds a highlight by graph id,
-      // and every redraw hands graph ids out again. So after a redraw a mark is
-      // either re-placed by stored id or removed — never left where it was,
-      // because "where it was" is now some other node. Left there, expanding
-      // the marked wedge lit an unrelated clade while the chip went on saying
-      // "Found inside".
+      // **The one rule**: the library holds a highlight by graph id, and every
+      // redraw hands graph ids out again. So after a redraw a mark is either
+      // re-placed by stored id or removed — never left where it was, because
+      // "where it was" is now some other node.
       const setChip = (chip: FoundChip | null) =>
         setFound((current) => (side === 0 ? [chip, current[1]] : [current[0], chip]));
 
@@ -939,10 +858,8 @@ export function ComparisonView({
         return;
       }
       // The other panel's mark goes whole — highlight, chip *and* pin, as its
-      // × would (§37.10). Taking only the highlight and chip left it pinning a
-      // leaf nothing on screen mentioned: its view went on reshaping itself
-      // around that leaf, and once it moved, reported "outside this view" for
-      // a mark the user could no longer see or clear.
+      // × would — so it does not go on pinning a leaf nothing on screen
+      // mentions.
       built.panels[other]?.operators.comparison?.clearHighlight();
       placed.current[other] = null;
       takenThisPass.add(other);
@@ -956,9 +873,7 @@ export function ComparisonView({
    *
    * Three things carry the mark and all three have to go together: the
    * library's highlight, the chip in the header, and the slice's `keep`, which
-   * is what forces the node to stay drawn. Leaving `keep` behind meant the
-   * view went on holding a leaf out of a wedge for a mark that was no longer
-   * on screen or in the header — a pin nothing explained.
+   * is what forces the node to stay drawn.
    */
   const clearFound = useCallback(
     (side: 0 | 1) => {
@@ -997,20 +912,19 @@ export function ComparisonView({
       panel.operators.comparison?.setEnabled(gradientOn || movedOn);
     });
     // `bothLoaded`: the panels are built only once both trees arrive, so a
-    // link with the gradient off (`g=0`) was applied to no panel and opened
-    // coloured. Same for the colour target below and the layout above.
+    // setting from the URL must be applied again then. Same for the colour
+    // target below and the layout above.
   }, [gradientOn, movedOn, bothLoaded]);
 
   // Cladogram or phylogram. The viewer re-lays itself out from the tree it
   // already holds, so switching costs a render and no request. `bothLoaded`
-  // too, because the panels are built only once both trees arrive: a URL
-  // asking for a phylogram was otherwise applied to no viewer and lost.
+  // too, because the panels are built only once both trees arrive.
   useEffect(() => {
     handle.current?.panels.forEach((panel) => panel.viewer.setLayoutMode(options.layout));
   }, [options.layout, bothLoaded]);
 
-  // Branch lengths beside the branches, and how a phylogram scales them
-  // (§44). `bothLoaded` for the same reason as the layout above: the panels
+  // Branch lengths beside the branches, and how a phylogram scales them.
+  // `bothLoaded` for the same reason as the layout above: the panels
   // exist only once both trees have arrived.
   useEffect(() => {
     handle.current?.panels.forEach((panel) => panel.operators.branchLengths?.setEnabled(options.lengths));
@@ -1020,14 +934,14 @@ export function ComparisonView({
     handle.current?.panels.forEach((panel) => panel.viewer.setLengthScale(options.lengthScale));
   }, [options.lengthScale, bothLoaded]);
 
-  // Wedge size (§55.2). Drawing only: the presenter rebuilds its wedges and no
+  // Wedge size. Drawing only: the presenter rebuilds its wedges and no
   // slice is asked for.
   useEffect(() => {
     const { scale, reference } = WEDGE_SCALES[options.wedges ?? "proportional"];
     handle.current?.panels.forEach((panel) => panel.operators.cladeShape?.setScale(scale, reference));
   }, [options.wedges, bothLoaded]);
 
-  // Siblings in the other tree's order (§55.3): the right panel follows the
+  // Siblings in the other tree's order: the right panel follows the
   // left's counterparts. Drawing only — no request, no change to any value —
   // so it re-applies whenever a slice brings new counterparts.
   //
@@ -1054,7 +968,7 @@ export function ComparisonView({
     const built = handle.current;
     if (!built) return;
     if (movedOn && shown) {
-      // Leaves painted by category instead of the gradient (§46): wedges by
+      // Leaves painted by category instead of the gradient: wedges by
       // whether they hold a 1, branches left black. One legend at a time.
       const moved = categoriesFrom(built.diffScale, shown);
       built.panels.forEach((panel) => {
@@ -1093,7 +1007,7 @@ export function ComparisonView({
     const built = handle.current;
     if (!built) return;
     const categories = [...new Set([...leftTyping.categories, ...rightTyping.categories])];
-    // The user's colours first (§43), so the bars and the legend below are
+    // The user's colours first, so the bars and the legend below are
     // both drawn with them. Replaced wholesale, so a cleared choice goes.
     built.colorScale.clearColors();
     for (const [category, color] of Object.entries(options.colors)) {
@@ -1116,9 +1030,8 @@ export function ComparisonView({
       bars.setEnabled(options.typing);
     });
     // Built from the categories **currently** shown, not from every assignment
-    // the scale has ever made. The scale accumulates across segment keys and
-    // is never reset, so reading it wholesale left the legend listing "Human"
-    // and "Food" after switching to Continent.
+    // the scale has ever made: the scale accumulates across segment keys and
+    // is never reset.
     //
     // Only set when it actually changed: this is a fresh Map each time, so
     // assigning it unconditionally is a state change on every render.
@@ -1135,8 +1048,7 @@ export function ComparisonView({
     // depending on it would redraw every bar on every step.
   }, [options.typing, leftTyping, rightTyping, barScale, colorsKey]);
 
-  // Re-measure on resize, so the detail tracks the window rather than a
-  // constant chosen for whatever window it was written on.
+  // Re-measure on resize, so the detail tracks the window.
   useEffect(() => {
     const host = leftHost.current;
     if (!host || typeof ResizeObserver === "undefined") return;
@@ -1189,9 +1101,8 @@ export function ComparisonView({
               diverged: DIFF_PALETTE[DIFF_PALETTE.length - 1],
             },
             gradientLabels: shown?.legend?.length === 2 ? gradientLegend(shown) : undefined,
-            // Unconditional, as on screen: a colour key that lists only what
-            // this particular view happened to contain cannot be learnt, and
-            // the reader of a report cannot navigate to find out.
+            // Unconditional, as on screen: a report's reader cannot navigate
+            // to find out what a colour key left out.
             absent: gradientOn
               ? { label: ABSENT_LABEL, color: ABSENT_COLOR }
               : undefined,
@@ -1238,7 +1149,7 @@ export function ComparisonView({
   /**
    * A row picked from the search: each panel that has the name goes to it,
    * through the same jump the menu uses; a panel that does not stays exactly
-   * where it is and says so in itself (§37).
+   * where it is and says so in itself.
    *
    * A side whose search *failed* is not reported as absent: "not in this
    * tree" is a claim about the data, and a failed request supports no claim.
@@ -1257,7 +1168,7 @@ export function ComparisonView({
       setSearchPicks((n) => n + 1);
       const treeNames = [leftName, rightName];
       // Through the panel's own "why I did not move", the same one the menu's
-      // jump uses, so the two say the same thing in the same place (§37.8).
+      // jump uses, so the two say the same thing in the same place.
       targets.forEach((target, side) => {
         const act = side === 0 ? leftActions : rightActions;
         if (target !== null) {
@@ -1276,8 +1187,7 @@ export function ComparisonView({
   );
 
   // A menu opened on empty canvas still acts on the selected node, if there is
-  // one — selecting and then right-clicking is the flow the menus were asked
-  // for, and it is also the only way to reach a node too small to hit.
+  // one — it is also the only way to reach a node too small to hit.
   const resolved: PendingMenu | null = menu
     ? {
         ...menu,
@@ -1359,7 +1269,7 @@ export function ComparisonView({
   );
 }
 
-/** Over both panels while a re-root builds (§57); nothing without a message. */
+/** Over both panels while a re-root builds; nothing without a message. */
 export function BlockedOverlay({ message }: { message?: string }) {
   if (message === undefined) return null;
   return (

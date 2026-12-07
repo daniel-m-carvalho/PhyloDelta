@@ -1,9 +1,7 @@
 """What a panel actually asks for, and what comes back, at every tree size.
 
-The direct evidence for the central mechanism. The browser measurements show
-PhyloDelta flat at ~0.5 s from 1,000 to 564,640 leaves, but that is the
-*consequence*; this is the cause — the response is sized by the viewport, not
-by the data, so neither its latency nor its size tracks the tree.
+The response is sized by the viewport, not by the data, so neither its latency
+nor its size should track the tree; this measures both.
 
 Read-only: it issues the same GET the frontend issues and records how long it
 took and how many bytes came back. Nothing is built or rebuilt.
@@ -62,7 +60,7 @@ def main() -> None:
         url = (
             f"{BASE}/trees/{left}/slice?budget={BUDGET}"
             f"&compare={record['id']}&metric={METRIC}"
-            # What the app asks since §52: the metric's own correspondence where it
+            # What the app asks: the metric's own correspondence where it
             # has one (MAST), the shared one otherwise (RF), so the same request.
             "&correspondence=metric"
         )

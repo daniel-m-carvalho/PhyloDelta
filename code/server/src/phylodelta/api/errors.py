@@ -26,6 +26,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from ..metrics.store import MetricVersionMismatch
+from ..metrics.registry_pairs import CorrespondenceNotStored
 
 
 class ErrorResponse(BaseModel):
@@ -43,7 +45,7 @@ class ErrorResponse(BaseModel):
         None,
         description=(
             "Only with 410 `comparison_rerooted`: the comparison that replaced "
-            "this one when it was re-rooted (§56). Shown only to its owner."
+            "this one when it was re-rooted (§22). Shown only to its owner."
         ),
     )
 
@@ -72,7 +74,7 @@ def bad_request(code: str, detail: str, hint: str | None = None) -> ApiError:
 
 
 def rerooted_away(comparison_id: str, moved_to: str) -> ApiError:
-    """410: this owner replaced ``comparison_id`` by re-rooting it, and here is where it went (§56)."""
+    """410: this owner replaced ``comparison_id`` by re-rooting it, and here is where it went."""
     return ApiError(
         410,
         "comparison_rerooted",
@@ -114,7 +116,6 @@ def install(app: FastAPI) -> None:
             body["moved_to"] = exc.moved_to
         return JSONResponse(status_code=exc.status, content=body)
 
-    from ..metrics.store import MetricVersionMismatch
 
     @app.exception_handler(MetricVersionMismatch)
     async def _stale_result(_: Request, exc: MetricVersionMismatch) -> JSONResponse:
@@ -133,12 +134,11 @@ def install(app: FastAPI) -> None:
             ),
         )
 
-    from ..metrics.registry_pairs import CorrespondenceNotStored
 
     @app.exception_handler(CorrespondenceNotStored)
     async def _no_own_correspondence(_: Request, exc: CorrespondenceNotStored) -> JSONResponse:
         # The same kind of conflict as a version mismatch: the request is fine,
-        # the stored result predates what the metric now declares (§52).
+        # the stored result predates what the metric now declares.
         return JSONResponse(
             status_code=409,
             content=_body(

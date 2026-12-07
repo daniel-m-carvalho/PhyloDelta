@@ -25,6 +25,7 @@ from phylodelta.metrics.store import (
 from phylodelta.trees.correspondence import NO_CORRESPONDENCE, compute_correspondence
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.trees.store import read_tree
 
 
 def prepared(a, b):
@@ -127,9 +128,7 @@ def test_a_pair_from_an_older_metric_version_is_refused(tmp_path):
 
     `format_version` cannot catch this: rf v1 and v2 write byte-identical files
     and differ only in what the scalar means. A reader that trusted the layout
-    would hand a halved distance to a caller expecting the symmetric difference
-    (\u00a734.19) \u2014 and for as long as the convention was undocumented, nothing
-    anywhere would have noticed.
+    would hand a halved distance to a caller expecting the symmetric difference.
     """
     a = parse_newick("(((A,B),C),(D,E));")
     b = parse_newick("((D,E),(B,(A,C)));")
@@ -276,7 +275,6 @@ def test_unknown_column_names_what_is_there(tmp_path):
 
 def test_real_pair_end_to_end(real_store, tmp_path):
     """The full pipeline on real data, with the alignment assertion that matters."""
-    from phylodelta.trees.store import read_tree
 
     left = read_tree(real_store / "trees" / "vibrio-nj").to_arrays()
     right = read_tree(real_store / "trees" / "vibrio-upgma").to_arrays()

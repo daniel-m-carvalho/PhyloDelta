@@ -1,10 +1,8 @@
 /**
  * How much detail to ask for.
  *
- * The budget is a property of the viewport, not a constant: asking the server
- * for more than the client can draw is this project's central failure in
- * miniature — the request succeeds, the bytes arrive, and the picture is
- * worse.
+ * The budget is a property of the viewport, not a constant: more detail than
+ * the client can draw makes the picture worse.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,12 +12,6 @@ import { sliceCache } from "../api/sliceCache";
 import { actAsync, renderHook } from "../test_support/renderHook";
 import { DEFAULT_BUDGET, readableBudget, useSide } from "./useSide";
 
-/**
- * Answer `slice({ around })` the way the server does (§40): ask the test's own
- * `ancestor` mock where to root, then its own `slice` mock for that root with
- * the node kept. A jump is one request now, and every test below goes on
- * saying what it said about where a jump lands and what it keeps.
- */
 /** The smallest drawable slice, for tests where the slice is not what is under test. */
 function bare(root = 0): TreeSlice {
   return {
@@ -29,6 +21,11 @@ function bare(root = 0): TreeSlice {
   } as unknown as TreeSlice;
 }
 
+/**
+ * Mount a panel whose `slice({ around })` answers the way the server does: ask
+ * the test's own `ancestor` mock where to root, then its own `slice` mock for
+ * that root with the node kept.
+ */
 function mountPanel() {
   const slice = vi.mocked(api.slice);
   const answer = slice.getMockImplementation();
@@ -56,16 +53,15 @@ describe("readableBudget", () => {
   });
 
   it("leaves enough pixels per leaf for the structure to be visible", () => {
-    // The bug this replaced: a fixed 400 in a 577px panel is 1.4px a leaf, and
-    // the terminals — which a cladogram pins to one column — fused into a
-    // solid bar with a block of colour beside it.
+    // Too few pixels a leaf and the terminals, which a cladogram pins to one
+    // column, fuse into a solid bar.
     for (const height of [400, 577, 800, 1200]) {
       expect(height / readableBudget(height)).toBeGreaterThanOrEqual(5);
     }
   });
 
   it("is quantised, so settling layout does not cost a request", () => {
-    // Measured on load: the panel reported 600px, then 577px. Both should ask
+    // A panel can report 600px, then 577px, while settling. Both should ask
     // for the same slice.
     expect(readableBudget(600)).toBe(readableBudget(577));
   });
@@ -136,10 +132,8 @@ describe("arriving from the other panel", () => {
   });
 
   it("does not move the view when the widening fails", async () => {
-    // What shipped: the failure silently fell back to focusing the bare node,
-    // so when the running server predated /ancestor every jump 404'd and
-    // rooted the panel at a single leaf — the exact symptom the endpoint was
-    // added to remove, with nothing on screen to say a call had failed.
+    // No silent fall back to the bare node: that would root the panel at a
+    // single leaf with nothing on screen to say a call had failed.
     const { result } = runJump(async () => {
       throw new ApiError(404, { code: "not_found", detail: "No such route" });
     });
@@ -176,10 +170,9 @@ describe("the mark a jump leaves", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("survives going back, so the leaf stays drawn as the view widens", async () => {
-    // Reported from use: the found leaf re-collapsed behind a wedge the moment
-    // the view widened, so "where is this leaf in the whole tree" was the one
-    // question the mark could not answer (§33). Going back is safe to carry it
-    // through — the new root is an ancestor, so the node is still inside.
+    // "Where is this leaf in the whole tree" is the question the mark answers.
+    // Going back is safe to carry it through — the new root is an ancestor, so
+    // the node is still inside.
     const { result } = mounted();
     await actAsync(() => result.current[1].focusWithContext(leaf));
     expect(result.current[0].arrivedAt).toBe(leaf);
@@ -213,9 +206,8 @@ describe("the mark a jump leaves", () => {
   });
 
   it("survives focusing a clade, so expanding the wedge that holds it keeps it", async () => {
-    // Reported from use: expanding the marked wedge dropped the pin, and the
-    // highlight it left behind landed on an unrelated node (§37.10). Whether
-    // the clade contains the leaf is the server's to say, not the client's.
+    // Whether the clade contains the leaf is the server's to say, not the
+    // client's.
     const { result } = mounted();
     await actAsync(() => result.current[1].focusWithContext(leaf));
 
@@ -273,8 +265,7 @@ describe("navigating back to a view already seen", () => {
     // The half the client cannot compute: a wedge's subtree is not in the
     // slice, so there is nothing here to test containment against. `keep` is
     // best-effort — widen far enough and the marked leaf goes behind a wedge —
-    // and without this the header named a leaf with nothing on screen to point
-    // at (§33).
+    // and the header must still have something on screen to point at.
     vi.spyOn(api, "ancestor").mockImplementation(async () => ({
       node: 2,
       leaves: 20,
@@ -296,11 +287,9 @@ describe("navigating back to a view already seen", () => {
   });
 
   it("changes the mark only when the slice that answers it arrives", async () => {
-    // §37.4: a second jump into a marked panel once set the new target at
-    // once while the old slice was still on screen, and for a render the old
-    // slice's mark answered the new question. A jump is one request now
-    // (§40), so the target and its slice arrive together — this holds the
-    // second jump's answer back and checks nothing moves before it lands.
+    // A second jump into a marked panel must not pair its new target with the
+    // old slice's mark. This holds the second jump's answer back and checks
+    // nothing moves before it lands.
     vi.spyOn(api, "ancestor").mockImplementation(async (_tree, node) => ({
       node: node + 1000,
       leaves: 20,
@@ -328,7 +317,7 @@ describe("navigating back to a view already seen", () => {
   });
 
   it("says when the marked leaf is outside the view rather than marking anything", async () => {
-    // Focusing a clade elsewhere keeps the pin (§37.10); the server answers a
+    // Focusing a clade elsewhere keeps the pin; the server answers a
     // `keep` outside the root with `kept: null`, and that must read as "not
     // in this view", not as "nothing is marked".
     vi.spyOn(api, "ancestor").mockImplementation(async () => ({
@@ -357,7 +346,7 @@ describe("navigating back to a view already seen", () => {
     expect(result.current[0].markAt).toEqual({ node: 3296, exact: true, label: "1203" });
   });
 
-  describe("removing the pin keeps the picture (§40)", () => {
+  describe("removing the pin keeps the picture (§26.6)", () => {
     function pinned() {
       vi.spyOn(api, "ancestor").mockImplementation(async () => ({
         node: 2, leaves: 20, climbed: 3, reached_root: false,
@@ -370,8 +359,8 @@ describe("navigating back to a view already seen", () => {
     }
 
     it("asks for nothing when the pinned view is the one on screen", async () => {
-      // Measured: 37 of 213 slice requests in a navigation walk only replaced
-      // a pinned picture with a near-identical unpinned one.
+      // Refetching unpinned would replace a pinned picture with a
+      // near-identical one.
       const { slice, result } = pinned();
       await actAsync(() => result.current[1].focusWithContext(3296));
       const shown = result.current[0].slice;
@@ -413,7 +402,6 @@ describe("navigating back to a view already seen", () => {
     });
 
     it("lands a jump in one request: the panel finds the answer in the cache", async () => {
-      // §40: `/ancestor` then the slice was two round trips per jump.
       const { slice, result } = pinned();
       await actAsync(async () => {});
       const before = slice.mock.calls.length;
@@ -453,11 +441,8 @@ describe("navigating back to a view already seen", () => {
   });
 
   it("serves a slice it already holds instead of asking again", async () => {
-    // The gap this closes: pressing Back onto a view that had just been on
-    // screen went to the network for bytes the browser already had. It was
-    // never slow — ~2.9 ms — but it is the one operation where holding the
-    // whole tree in memory is a genuine advantage, and conceding it bought
-    // nothing.
+    // Pressing Back onto a view that was just on screen must not go to the
+    // network for bytes the browser already has.
     const { slice, result } = runPanel();
     await actAsync(() => {});
     const afterFirst = slice.mock.calls.length;
@@ -498,7 +483,7 @@ describe("navigating back to a view already seen", () => {
 
   it("reload asks the server again rather than re-serving what it holds", async () => {
     // A tree id outlives the bytes behind it, so a cache that survived reload
-    // would make the button visibly do nothing — worse than not having one.
+    // would make the button do nothing.
     const { slice, result } = runPanel();
     await actAsync(() => {});
     // Go away and come back, so the root view is definitely held and served

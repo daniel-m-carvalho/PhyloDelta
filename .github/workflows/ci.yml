@@ -9,14 +9,14 @@
 #   frontend    oxlint over the library, the web app and the bench; typecheck
 #               and tests for the library and the web app (the bench has
 #               neither); and the library packed and used from an app outside
-#               the workspace, as it would be once published (§48)
+#               the workspace, as it would be once published (§24.5)
 #   repository  the repository-wide hooks of .pre-commit-config.yaml: one
-#               release version (§48) and that script's tests, this workflow
+#               release version (§30.1) and that script's tests, this workflow
 #               (actionlint, zizmor), shell scripts (shellcheck), merge
 #               markers, malformed YAML/TOML/JSON, keys, stray large files,
 #               whitespace
 #   docker      builds the deployment images, starts them, and uploads a
-#               comparison through the web container's proxy (§49)
+#               comparison through the web container's proxy (§30.3)
 #
 # Every action is pinned to a commit, not a tag, which its owner can move;
 # Dependabot proposes updates weekly (.github/dependabot.yml). Each checkout
@@ -83,7 +83,7 @@ jobs:
         continue-on-error: true
         run: ./native/build_treediff.sh
 
-      # The same for rspr, which the spr metric runs (§53): without it the SPR
+      # The same for rspr, which the spr metric runs (§9.5): without it the SPR
       # tests skip rather than fail.
       - name: Build rspr (SPR)
         continue-on-error: true

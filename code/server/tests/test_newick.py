@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from phylodelta.trees.newick import NO_PARENT, parse_newick
+from phylodelta.trees import native, newick
 
 
 def test_single_leaf():
@@ -100,9 +101,7 @@ def test_malformed_input_raises(bad):
 def test_doubled_quote_inside_a_quoted_label():
     """Newick escapes a quote inside a quoted label by doubling it.
 
-    Found by the writer: it emitted the correct escape and the parser could not
-    read it back. The datasets here are integer sequence types and never
-    exercise this, which is luck rather than a guarantee.
+    The datasets here are integer sequence types and never exercise this.
     """
     t = parse_newick("('O''Brien':1,'say ''hi''')r;")
     assert t.labels == ["r", "O'Brien", "say 'hi'"]
@@ -118,7 +117,6 @@ def test_parse_newick_fast_falls_back_when_the_extension_is_absent(monkeypatch):
     This is the configuration a machine with no compiler runs, so it is tested
     whether or not the extension happens to be built here.
     """
-    from phylodelta.trees import native, newick
 
     monkeypatch.setattr(native, "extension", lambda: None)
     got = newick.parse_newick_fast("((A,B),(C,D));")
@@ -127,7 +125,6 @@ def test_parse_newick_fast_falls_back_when_the_extension_is_absent(monkeypatch):
 
 
 def test_describe_reports_which_parser_is_in_use(monkeypatch):
-    from phylodelta.trees import native
 
     monkeypatch.setattr(native, "extension", lambda: None)
     assert native.describe() == "python"

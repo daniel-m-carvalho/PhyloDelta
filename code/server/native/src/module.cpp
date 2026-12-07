@@ -15,8 +15,7 @@ using namespace phylodelta;
 namespace {
 
 // Copy a vector into a numpy array. The copy is deliberate: the vector dies
-// with the ParsedTree, and handing Python a view into freed memory is the kind
-// of bug that survives every test and crashes in production.
+// with the ParsedTree, so a view would point into freed memory.
 template <typename T>
 py::array_t<T> to_array(const std::vector<T>& values) {
     py::array_t<T> out(static_cast<py::ssize_t>(values.size()));

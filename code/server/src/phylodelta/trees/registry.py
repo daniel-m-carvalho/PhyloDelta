@@ -52,7 +52,7 @@ _label_indexes: dict[str, LabelIndex] = {}
 
 
 def label_index(tree_id: str) -> LabelIndex:
-    """The tree's named nodes, sorted for search (§37), built once per process.
+    """The tree's named nodes, sorted for search, built once per process.
 
     Unlike everything else here this is heap, not a memory map: bisection needs
     the labels decoded and in order, and the store keeps them in pre-order. It

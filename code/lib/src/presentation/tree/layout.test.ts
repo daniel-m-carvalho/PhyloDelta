@@ -251,7 +251,7 @@ describe("buildGraph — budget and ordering", () => {
   });
 });
 
-describe("branch lengths (§44)", () => {
+describe("branch lengths (§27.5)", () => {
   /** root(short:1, long:100): one branch a hundred times the other. */
   const lopsided = (): NewickNode => ({
     name: "root",
@@ -324,10 +324,9 @@ describe("buildGraph's cost grows with the tree, not with its depth", () => {
   it("reads each node a fixed number of times, however deep the tree", () => {
     // The promise behind the timing test in layout.bench.test.ts, without the
     // clock: a CI runner's load can make a timing ratio say anything. Sort keys
-    // that re-walked subtrees inside comparators made a build O(n·depth); with
-    // them folded bottom-up and memoised, each node is read a constant number
-    // of times. Measured with the memo switched off, reads per node grew with
-    // depth: 600 at 200 deep, 4,800 at 1,600 deep. With it, 6 at every depth.
+    // that re-walked subtrees inside comparators would make a build O(n·depth);
+    // folded bottom-up and memoised, each node is read a constant number of
+    // times whatever the depth.
     const perNode = [200, 1600].map((depth) => {
       const counter = { reads: 0 };
       buildGraph(caterpillar(depth, counter), () => false, 100_000, "cladogram");

@@ -6,10 +6,9 @@
 # follows. It is used as the conformance oracle for our own implementation, and
 # is the intended basis for the succinct-representation store.
 #
-# Neither project builds unmodified on macOS 27 / arm64 with CMake 4.x and
+# Neither project builds unmodified on macOS / arm64 with CMake 4.x and
 # Apple clang 21. Four fixes are needed, each documented at its site below
 # (a fifth, the double-precision build, is a correction rather than a build fix).
-# None is optional and none is discoverable from the projects' own READMEs.
 #
 # It also runs in the Docker builder (Debian, g++), which is how the triplet and
 # rf-treediff metrics reach the deployment: without it they are registered and
@@ -26,14 +25,11 @@ if [ -d "$DEST" ]; then
   exit 0
 fi
 
-# **Pinned to one commit**, as native/build.sh pins sdsl-lite. This cloned
-# whatever was newest, so a change upstream could break the build or change
-# what the programs compute with nothing changed here — and rf-treediff is the
-# oracle our own RF is checked against, so its output must not move under it.
-# This is the newest commit, the one every measurement in this project was made
-# with. TreeDiff's own sdsl-lite is a submodule, so this pins that too. To move
-# it, change the hash, delete native/TreeDiff, rebuild and re-run the suite.
-TREEDIFF_COMMIT=1fa132a440655446f7288a2ebc9a022543f96ed7  # 2024-01-14
+# Pinned to one commit: rf-treediff is the oracle our own RF is checked
+# against, so its output must not move under it. TreeDiff's own sdsl-lite is a
+# submodule, so this pins that too. To move it, change the hash, delete
+# native/TreeDiff, rebuild and re-run the suite.
+TREEDIFF_COMMIT=1fa132a440655446f7288a2ebc9a022543f96ed7
 
 # A shallow clone cannot check out a named commit, so fetch exactly that one.
 git init -q "$DEST"
@@ -73,10 +69,8 @@ fi
 
 # --- Fix 3: an upstream typo in louds_tree.hpp ------------------------------
 # louds_tree::swap references tree.m_select1 / tree.m_select0, which do not
-# exist; the members are m_bv_select1 / m_bv_select0. It survived since 2015
-# because swap is a template member that was never instantiated, and because
-# older compilers deferred the lookup. Clang 21 diagnoses it at definition
-# time. louds_tree is not used by TreeDiff at all, but it is compiled into
+# exist; the members are m_bv_select1 / m_bv_select0. Clang 21 diagnoses it at
+# definition time. louds_tree is not used by TreeDiff, but it is compiled into
 # libsdsl, so the build fails without this.
 sed -i.bak \
   -e 's/tree\.m_select1/tree.m_bv_select1/' \
@@ -101,10 +95,9 @@ sed -i.bak \
 # compute wRF by summing every weight in both trees and then correcting
 # downward per shared cluster (paper S3.4). On the vibrio UPGMA tree the total
 # is 4.78e6 while individual corrections are ~1e0, so the cancellation falls
-# below float32 resolution: comparing the tree with ITSELF yields -28.4947
-# instead of 0. Rebuilding the same source with double gives 1.95e-08.
+# below float32 resolution: comparing the tree with itself does not give 0.
 # The double build is produced alongside the original, not instead of it, so
-# the discrepancy stays reproducible as evidence.
+# the discrepancy stays reproducible.
 sed 's/float/double/g; s/stof/stod/g' rf_postorder.cpp > rf_postorder_double.cpp
 sed 's/float/double/g; s/stof/stod/g' rf_nextsibling.cpp > rf_nextsibling_double.cpp
 
@@ -112,7 +105,7 @@ make
 "$CXX" -O3 -Wall -std=c++11 -I./sdsl/include/ rf_postorder_double.cpp   sdsl/lib/libsdsl.a -o rf_postorder_double
 "$CXX" -O3 -Wall -std=c++11 -I./sdsl/include/ rf_nextsibling_double.cpp sdsl/lib/libsdsl.a -o rf_nextsibling_double
 
-# --- trip_sht_nodes: the triplet metric's per-node counts (§54) -------------
+# --- trip_sht_nodes: the triplet metric's per-node counts ------------------
 # trip_sht counts, at every node, the triples decided there that both trees
 # resolve alike, and prints only their sum. This copy also writes each node's
 # count to a file. A script, not a diff: the source has CRLF line endings, and

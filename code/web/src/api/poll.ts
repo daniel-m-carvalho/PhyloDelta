@@ -1,8 +1,6 @@
 /**
- * Waiting for a comparison to be built: an upload, or a re-root (§56).
- *
- * One loop for both, moved out of the upload panel when the re-root needed
- * the same thing — two copies of a backoff are two places for it to drift.
+ * Waiting for a comparison to be built: an upload, or a re-root. One loop for
+ * both, so the backoff cannot drift between them.
  */
 
 import { api, ApiError } from "./client";

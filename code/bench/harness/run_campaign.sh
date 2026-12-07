@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# The whole evaluation, from a fresh clone of the release tag (§34.20).
+# The whole evaluation, from a fresh clone of the release tag.
 #
 #   PHYLOIO_HOME=<phyloio-2.2.5> code/bench/harness/run_campaign.sh <root> [step ...]
 #
@@ -17,8 +17,7 @@
 set -euo pipefail
 
 if [ -z "${CAMPAIGN_CAFFEINATED:-}" ]; then
-  # The laptop suspends after a minute on battery, and a `sleep 1200` in a chained
-  # run once took 58 minutes (§34.11b).
+  # The laptop suspends after a minute on battery, which would stretch every timing.
   CAMPAIGN_CAFFEINATED=1 exec caffeinate -dimsu "$0" "$@"
 fi
 
@@ -34,7 +33,7 @@ CAMPAIGN_ROOT="$(cd "${1:?usage: run_campaign.sh <root> [step ...]}" && pwd)"
 export CAMPAIGN_ROOT
 shift
 export PHYLODELTA_THREADS=2
-#: Explicit, recorded, and the campaign's own: the code has no default (§50). On
+#: Explicit, recorded, and the campaign's own: the code has no default. On
 #: this 24 GiB machine MAST runs to 35,290 leaves and is declined above.
 export PHYLODELTA_METRIC_MEMORY="${PHYLODELTA_METRIC_MEMORY:-16G}"
 
@@ -104,8 +103,8 @@ step_setup() {
 
 step_env() {
   # Inputs that remain from an earlier campaign must not be able to fill a table
-  # that this run failed to produce. 2.1.1's probe stays: it is the one figure
-  # that is about another release and cannot be re-measured against this one.
+  # that this run failed to produce. 2.1.1's probe stays: it is about another
+  # release and cannot be re-measured against this one.
   find "$RESULTS" -type f \( -name '*.json' -o -name '*.jsonl' \) \
     ! -name 'phyloio_bcn_2.1.1.json' -delete
   (cd "$BENCH" && "$PY" harness/campaign_env.py start)
@@ -121,7 +120,7 @@ step_ladder() {
     "$CODE/../datasets/gen_trees/vibrio-upgma-tree.nwk" "$BENCH/trees/vibrio")
 }
 
-# Thread builds first, from an idle machine, one store each (§34.8).
+# Thread builds first, from an idle machine, one store each, so nothing else competes.
 thread_build() {  # threads [metrics] [builds]
   local threads="$1" metrics="${2:-}" builds="${3:-1}"
   backend_up "$CAMPAIGN_ROOT/stores/thr$threads${metrics:+-app}" "$threads" \
@@ -131,7 +130,7 @@ thread_build() {  # threads [metrics] [builds]
   backend_down
 }
 step_threads_1() { thread_build 1; }
-#: Table 8 is the deployment setting: five builds a rung, median and IQR (§34.24).
+#: Table 8 is the deployment setting: five builds a rung, median and IQR.
 step_threads_2() { thread_build 2 "" 5; }
 step_threads_10() { thread_build 10; }
 #: Table 8(b): what UploadPanel sends by default, the distance and "also moved".
@@ -185,10 +184,10 @@ step_latency() { with_bench bash -c "cd '$SERVER' && '$PY' tools/measure_slice_l
 step_repeats() { with_bench bash -c "cd '$BENCH' && node harness/repeat_phylodelta.mjs"; }
 step_ceiling() { with_bench bash -c "cd '$BENCH' && node harness/ceiling.mjs"; }
 step_paint() { (cd "$BENCH" && node harness/phyloio_paint.mjs); }
-#: With the API: PhyloDelta's renderer is measured beside phylo.io's (§34.24).
+#: With the API: PhyloDelta's renderer is measured beside phylo.io's.
 step_endurance() { with_bench bash -c "cd '$BENCH' && node harness/endurance.mjs"; }
 step_navigation() { with_bench bash -c "cd '$BENCH' && node harness/navigation.mjs"; }
-#: Re-rooting, both tools, the same clade (§34.24, §56): chosen from the bench
+#: Re-rooting, both tools, the same clade: chosen from the bench
 #: store, then timed through the API and the app.
 step_reroot() {
   with_bench bash -c "cd '$SERVER' && PHYLODELTA_STORE='$CAMPAIGN_ROOT/stores/bench' \
@@ -211,8 +210,8 @@ print(*[r["leaves"] for r in rows if (r["phyloio"].get("phases") or {}).get("com
 }
 
 step_clade_repeats() {
-  # Is the clades-compared figure stable? 2,493 and 2,498 stood for one rung in
-  # two campaigns on byte-identical trees, so the same pair is extracted again.
+  # Is the clades-compared figure stable on identical trees? The same pair is
+  # extracted again.
   for _ in 1 2 3; do
     (cd "$BENCH" && node harness/accuracy.mjs 2500)
   done | tee "$CAMPAIGN_ROOT/logs/clades-2500.txt"
@@ -259,16 +258,15 @@ step_rf_external() {
   (cd "$BENCH" && "$venv/bin/python" harness/rf_external.py >"$RESULTS/rf_external.json")
 }
 
-# --- checks v0.1.0 ran by hand after the campaign, now steps of it (§34.22) ---
+# --- longer checks -----------------------------------------------------------
 #
 # A rehearsal (CAMPAIGN_DRY_RUN=1) runs each on its largest rung with a short
 # budget, so the chain is exercised without its two hours.
 
 step_endurance_extra() {
   # The comparison given its 30 minutes at the sizes `endurance` leaves out:
-  # where phylo.io paints (17,645 to 70,580) and the largest. Since #24 the
-  # runner passes its budget to load(), so this is also v0.1.0's separate
-  # "long compare" check, which is not repeated.
+  # where phylo.io paints (17,645 to 70,580) and the largest. The runner passes
+  # its budget to load(), so this is also the long-compare check.
   local rungs="17645 35290 70580 564640" budget=1800
   if [ "${CAMPAIGN_DRY_RUN:-}" = 1 ]; then rungs="${RUNGS##* }"; budget=60; fi
   with_bench bash -c "cd '$BENCH' && BENCH_RUNGS='$rungs' BENCH_BUDGET_S='$budget' \

@@ -1,4 +1,4 @@
-"""Make `trip_sht_nodes` from TreeDiff's `trip_sht.cpp` (§54).
+"""Make `trip_sht_nodes` from TreeDiff's `trip_sht.cpp`.
 
 `trip_sht` counts, at every node of the first tree, the triples decided there
 that both trees resolve alike (`values2[0]` in `triplets_coloring`), and prints

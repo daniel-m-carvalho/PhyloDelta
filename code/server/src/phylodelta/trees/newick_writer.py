@@ -7,8 +7,8 @@ are the *reconciled* ones, which exist only in memory: reconciliation restricts
 both trees to their shared leaves and re-canonicalises, and the result is never
 stored (``trees.reconcile``). So a pair has to be materialised per comparison.
 
-Iterative, for the same reason ``summarise`` is: the real trees are 604 levels
-deep, and a recursive writer would follow every level.
+Iterative, for the same reason ``summarise`` is: the real trees are hundreds of
+levels deep, and a recursive writer would follow every level.
 
 Two details that are not decoration
 -----------------------------------

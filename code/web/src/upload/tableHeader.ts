@@ -1,10 +1,9 @@
 /**
- * The column names of an isolate table, read in the browser (§47).
+ * The column names of an isolate table, read in the browser.
  *
  * Only the header line is read: it is what the key-column `<select>` needs,
- * and the table itself is joined on the server — a 12 MB file read in full to
- * fill one dropdown would be the browser doing the work the design keeps off
- * it. Lives in the web app, not the library: the library never sees a table,
+ * and the table itself is joined on the server, so a 12 MB file is not read in
+ * full to fill one dropdown. Lives in the web app, not the library: the library never sees a table,
  * only data already keyed by leaf.
  *
  * The rules are the server's (`isolates/table.py`), so a header accepted here

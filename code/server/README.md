@@ -114,7 +114,7 @@ class PhylovizInterceptor:
 
 and select it in `select()` with a new `PHYLODELTA_AUTH` value (`if chosen == "phyloviz": ...`). Its
 settings come from the environment; read them there, and add them to `docker-compose.yml` as
-`${…}` placeholders and to `.env.example`, as the JWT ones are (DECISIONS §51). The rules the
+`${…}` placeholders and to `.env.example`, as the JWT ones are (DECISIONS §29.2). The rules the
 existing interceptors follow:
 
 * **Return a principal or raise; never `None`, never a default user.** Raise `errors.ApiError(401,
@@ -261,7 +261,7 @@ like is entirely yours.
 
 **`exact` saturates and should not drive a colour scale.** 98.3% of clades above 1,000 leaves come
 back "different", because one misplaced leaf invalidates every ancestor. Use `similarity` for the
-gradient and `exact` as an overlay or filter. §2.7 of DECISIONS.md has the measurements.
+gradient and `exact` as an overlay or filter. §7.1 of DECISIONS.md has the measurements.
 
 ### 5. Navigating toward the differences
 
@@ -386,9 +386,9 @@ anywhere.
 |---|---|---|
 | `rf` | python | Robinson-Foulds distance, plus a per-clade `exact` column |
 | `rf-treediff` | subprocess | The same distance from TreeDiff, as an independent check |
-| `triplet` | python, runs TreeDiff | Triplet distance — a finer-grained signal that does not saturate on large clades — with each clade coloured by the share of its own triples grouped alike (§54). Needs `./native/build_treediff.sh` |
-| `spr` | python, runs rspr | Rooted SPR distance as a range (exact when small enough to search), with its agreement forest as the view. Needs `./native/build_rspr.sh` (§53) |
-| `mast` | python (+ native) | Moved leaves: the maximum agreement subtree, with a per-clade `moved` count. Declines a pair whose table would exceed `PHYLODELTA_METRIC_MEMORY`, naming both numbers; no default, so unset it runs on any pair (§46, §50) |
+| `triplet` | python, runs TreeDiff | Triplet distance — a finer-grained signal that does not saturate on large clades — with each clade coloured by the share of its own triples grouped alike (§9.3). Needs `./native/build_treediff.sh` |
+| `spr` | python, runs rspr | Rooted SPR distance as a range (exact when small enough to search), with its agreement forest as the view. Needs `./native/build_rspr.sh` (§9.5) |
+| `mast` | python (+ native) | Moved leaves: the maximum agreement subtree, with a per-clade `moved` count. Declines a pair whose table would exceed `PHYLODELTA_METRIC_MEMORY`, naming both numbers; no default, so unset it runs on any pair (§9.4, §8.5) |
 
 `rf` and `rf-treediff` should always agree; a disagreement means one of them is wrong. The
 subprocess metrics need `./native/build_treediff.sh`; `/api/v1/metrics` reports `available: false`
@@ -416,4 +416,4 @@ A metric also says what colours its view and links the two panels: `"corresponde
 (the default, the shared best-matching-clade search) or `"self"`, when its own computation pairs
 the trees — it then returns two more columns, `similarity` and `corresponds`. MAST does. A slice
 asks for it with `correspondence=metric`. The whole checklist for a new metric is in
-[DECISIONS §52.1](../../docs/DECISIONS.md).
+[DECISIONS §10](../../docs/DECISIONS.md).

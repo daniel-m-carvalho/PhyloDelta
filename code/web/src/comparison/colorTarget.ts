@@ -3,8 +3,7 @@
  *
  * Two readings of the same number, not two numbers. A per-clade metric is
  * defined on the clade; the branch leading into it is where the disagreement
- * shows as a *path*, which is how phylo.io draws it and how it reads when much
- * of the tree is expanded. On a heavily summarised view, though, most of what
+ * shows as a *path*, which reads best when much of the tree is expanded. On a heavily summarised view, though, most of what
  * is on screen is wedges, and a colour on the wedge puts the value on the thing
  * it describes.
  *

@@ -1,4 +1,4 @@
-// Maximum agreement subtree of two rooted binary trees (DECISIONS §46).
+// Maximum agreement subtree of two rooted binary trees.
 //
 // The recurrence of Steel & Warnow (1993), over internal x internal clades:
 //
@@ -6,9 +6,8 @@
 //                M[u,v1], M[u,v2], M[u1,v], M[u2,v])
 //
 // A pair involving a leaf is answered from leaf-order intervals, so the table
-// holds internal clades only. One integer per cell — not a list of labels, as
-// phangorn keeps — is what takes the demo pair from a crash at 8 GB to a few
-// hundred MB.
+// holds internal clades only, and one integer per cell rather than a list of
+// labels (as phangorn keeps), which is what keeps memory to a few hundred MB.
 //
 // Mirrors agreement_python in metrics/plugins/mast/mast.py term for term,
 // including which term wins a tie, and is checked against it for equality.

@@ -182,11 +182,10 @@ def test_an_unimplemented_input_format_is_refused(tmp_path):
 # --- the shipped subprocess metrics -------------------------------------------
 
 def test_a_metric_can_be_configuration_only():
-    """The claim, asserted: adding rf-treediff added no code, only a manifest (§11).
+    """The claim, asserted: adding rf-treediff added no code, only a manifest.
 
-    Triplet was the example until it brought its own correspondence (§54),
-    which needs per-node counts a scalar pattern cannot parse; it is tested in
-    test_metric_triplet.py.
+    Triplet has its own correspondence, which needs per-node counts a scalar
+    pattern cannot parse; it is tested in test_metric_triplet.py.
     """
     directory = PLUGINS / "rf_treediff"
     assert directory.is_dir()
@@ -214,7 +213,7 @@ def test_triplet_runs_on_a_small_pair(tmp_path):
 
 
 def test_a_program_metric_returns_numbers_only():
-    """Per-clade columns from a subprocess metric are refused when the manifest is read (§52.1)."""
+    """Per-clade columns from a subprocess metric are refused when the manifest is read."""
     raw = {
         "name": "x", "title": "X", "kind": "subprocess", "command": ["/bin/true"],
         "outputs": {"columns": [{"name": "score", "dtype": "float32", "semantics": "ratio"}]},

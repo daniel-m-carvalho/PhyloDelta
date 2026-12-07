@@ -1,9 +1,9 @@
-"""Moved leaves: the maximum agreement subtree (§46).
+"""Moved leaves: the maximum agreement subtree.
 
 What is promised, and tested here:
 
 * the MAST is the largest set of leaves both trees arrange identically — its
-  size matches phangorn, the tool the supervisor's script uses;
+  size matches phangorn's;
 * the native and Python implementations keep exactly the same leaves, ties
   included;
 * each node carries how many of its leaves moved, and a node outside the
@@ -37,6 +37,9 @@ from phylodelta.trees import native
 from phylodelta.trees.correspondence import compute_correspondence
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry as tree_registry
+from phylodelta.precompute.jobs import process_next
 
 SERVER = Path(__file__).resolve().parents[1]
 ORACLE = SERVER / "tools" / "mast_phangorn.R"
@@ -165,7 +168,7 @@ def test_native_keeps_exactly_the_leaves_python_keeps():
         assert np.array_equal(actual, expected), (left_text, right_text)
 
 
-# --- against phangorn, the supervisor's tool ----------------------------------
+# --- against phangorn ---------------------------------------------------------
 
 
 def _phangorn_available() -> bool:
@@ -202,7 +205,7 @@ def test_the_agreement_is_as_large_as_phangorns(tmp_path):
 
 @needs_phangorn
 def test_phangorns_default_reports_every_leaf_as_moved(tmp_path):
-    """The bug in the supervisor's script, kept as evidence (§46).
+    """Why tools/mast_phangorn.R passes `tree = FALSE`.
 
     `mast()` returns a tree unless told `tree = FALSE`, and `setdiff` of the
     leaf labels against a tree object leaves every label.
@@ -248,7 +251,7 @@ def test_limits_are_parsed():
     "raw, says",
     [
         ({"memroy": "a:b"}, "unknown limit"),
-        # Removed in favour of `memory` (§50): a manifest still declaring it is
+        # Replaced by `memory`: a manifest still declaring it is
         # told so, rather than having its limit silently ignored.
         ({"max_leaves": 10}, "unknown limit"),
         ([10], "must be an object"),
@@ -265,14 +268,14 @@ def test_a_malformed_limit_is_refused_by_name(raw, says):
 def test_the_shipped_manifest_has_a_limit_and_says_where_it_comes_from():
     manifest = registry.discover()["mast"]
     # A memory estimate checked against the deployment's budget, not a fixed
-    # leaf count that knows nothing of the machine (§50).
+    # leaf count that knows nothing of the machine.
     assert manifest.limits.memory == "phylodelta.metrics.plugins.mast.mast:table_bytes"
     assert "PhyloDelta's own implementation" in manifest.reference.citation
     assert "Steel" in manifest.reference.citation
     assert manifest.reference.doi == "10.1016/0020-0190(93)90181-8"
 
 
-# --- the memory budget (§50) ------------------------------------------------------
+# --- the memory budget ------------------------------------------------------------
 
 
 def test_the_estimate_is_the_native_table():
@@ -307,7 +310,7 @@ def test_a_pair_over_the_memory_budget_is_declined_with_both_numbers(monkeypatch
 
 @pytest.mark.parametrize("unset", [None, "", "  "])
 def test_there_is_no_default_budget_and_unset_runs_every_pair(monkeypatch, unset):
-    # The budget is the deployer's to set (§50); a number here would be right
+    # The budget is the deployer's to set; a number here would be right
     # for one machine and wrong for the rest. Unset, nothing is declined.
     if unset is None:
         monkeypatch.delenv("PHYLODELTA_METRIC_MEMORY", raising=False)
@@ -360,8 +363,6 @@ def client(tmp_path, monkeypatch):
     ):
         monkeypatch.setattr(config, name, tmp_path / sub if sub else tmp_path)
     monkeypatch.setenv("PHYLODELTA_AUTH", "header")
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry as tree_registry
 
     db.reset()
     with db.using_store(tmp_path):
@@ -383,7 +384,6 @@ def _upload(client, left: bytes, right: bytes, metrics: str) -> str:
 
 
 def test_an_upload_gets_moved_leaves_and_a_leaf_only_one_tree_has_is_not_measured(client):
-    from phylodelta.precompute.jobs import process_next
 
     # E is only on the left: left out of the comparison, so not "kept" and not "moved".
     pair = _upload(
@@ -410,8 +410,7 @@ def test_an_upload_gets_moved_leaves_and_a_leaf_only_one_tree_has_is_not_measure
 
 
 def test_a_mast_over_the_memory_budget_is_named_after_upload(client, monkeypatch):
-    # What the uploader reads in /status, and the upload panel shows (§36).
-    from phylodelta.precompute.jobs import process_next
+    # What the uploader reads in /status, and the upload panel shows.
 
     monkeypatch.setenv("PHYLODELTA_METRIC_MEMORY", "10")
     pair = _upload(client, b"((A,B),(C,D));", b"((A,C),(B,D));", "rf,mast")

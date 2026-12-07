@@ -6,13 +6,12 @@ this file is what gets handed to whoever writes the frontend.
 Two conventions run through all of it:
 
 * **Node identity is the pre-order index**, an integer, never a clade-derived
-  key. Measured: the vibrio root's clade key is a 93 KB string, and a key
-  derived from clade membership does not even match on a pruned tree, which is
-  what the client always displays. Integers are O(1), stable, and small.
+  key: a root's clade key can be tens of KB, and a key derived from clade
+  membership does not match on a pruned tree, which is what the client always
+  displays.
 * **Payloads are positional.** Parallel arrays in one agreed order, never
-  ``{key: value}`` objects. Measured with gzip on 17,645 values: 41 KB
-  positional against 236 KB keyed, 5.7x, because alignment removes the key and
-  float runs compress far better than high-entropy hashes.
+  ``{key: value}`` objects: alignment removes the keys and compresses far
+  better.
 """
 
 from __future__ import annotations
@@ -77,7 +76,7 @@ class PairSummary(BaseModel):
 
     id: str = Field(examples=["vibrio-upgma__vibrio-nj"])
     #: The name the uploader gave the comparison, or "<left> vs <right>" by
-    #: default. It was stored and never sent, so the list showed ids.
+    #: default.
     display_name: str = ""
     left: str
     right: str
@@ -85,9 +84,8 @@ class PairSummary(BaseModel):
     #: Empty when neither tree declared one.
     species: str
     #: Null when either tree did not declare a species. Not `true`: "we did not
-    #: check" must not read as "we checked and they match", because the whole
-    #: point of the caution below is that identical labels across species are a
-    #: coincidence.
+    #: check" must not read as "we checked and they match", since identical
+    #: labels across species are a coincidence.
     same_species: bool | None = True
     #: pending | running | ready | failed. A pair appears here as soon as it is
     #: uploaded, so a client can show it before it has been computed; only a
@@ -109,7 +107,7 @@ class PairSummary(BaseModel):
     metric: str = Field(
         "",
         description=(
-            "The metric this entry is the comparison by (§52). A pair computed "
+            "The metric this entry is the comparison by (§8.7). A pair computed "
             "with several metrics is listed once for each: one comparison is one "
             "metric, read and coloured as that metric declares."
         ),
@@ -122,10 +120,10 @@ class PairSummary(BaseModel):
         ),
     )
     rerooted_from: str | None = Field(
-        None, description="The comparison this one re-roots, when a re-root made it (§56)."
+        None, description="The comparison this one re-roots, when a re-root made it (§22)."
     )
     superseded_by: str | None = Field(
-        None, description="The re-rooted comparison made from this one, once ready (§56)."
+        None, description="The re-rooted comparison made from this one, once ready (§22)."
     )
 
 
@@ -148,7 +146,7 @@ class DatasetsResponse(BaseModel):
 class ColumnDescription(BaseModel):
     """A per-node column a metric produces, described well enough to render.
 
-    The server states no colours (§9.2); `semantics` says what the values *are*
+    The server states no colours; `semantics` says what the values *are*
     and `render` is a hint about what a client might reasonably do with them.
     """
 
@@ -191,7 +189,7 @@ class MetricOutputsDescription(BaseModel):
 
 
 class PresentationDescription(BaseModel):
-    """One way a metric's result colours the trees (§52)."""
+    """One way a metric's result colours the trees."""
 
     name: str
     label: str
@@ -262,7 +260,7 @@ class MetricSummary(BaseModel):
     version: str = "1"
     capabilities: dict[str, bool] = Field(default_factory=dict)
     reference: MetricReference | None = Field(
-        None, description="Where its implementation comes from (§42); null when none is given."
+        None, description="Where its implementation comes from (§8.9); null when none is given."
     )
     outputs: MetricOutputsDescription = Field(
         default_factory=MetricOutputsDescription,
@@ -272,7 +270,7 @@ class MetricSummary(BaseModel):
         default_factory=list,
         description=(
             "The ways this metric's result can colour the trees, in the order to "
-            "offer them; never empty (§52). A client offers these and no others "
+            "offer them; never empty (§8.7). A client offers these and no others "
             "for a comparison computed with it."
         ),
     )
@@ -283,7 +281,7 @@ class MetricSummary(BaseModel):
     correspondence: str = Field(
         "jaccard",
         description=(
-            "What colours this metric's view and links its two panels (§52). "
+            "What colours this metric's view and links its two panels (§8.6). "
             "`jaccard`: the pair's shared correspondence. `self`: the metric's own, "
             "served with `correspondence=metric`; its `similarity` column in "
             "`outputs` says what the score means, for a legend."
@@ -350,7 +348,7 @@ class NodeMatch(BaseModel):
 
 
 class NodeSearch(BaseModel):
-    """Nodes of one tree found by label (§37).
+    """Nodes of one tree found by label.
 
     Per tree, not per pair: a name can be in one tree of a comparison and not
     the other, and an empty `matches` here is how a client learns which.
@@ -368,7 +366,7 @@ class NodeSearch(BaseModel):
 class SliceNodes(BaseModel):
     """A summarised subtree as parallel arrays, in pre-order.
 
-    Positional, not keyed (§1.6): entry *k* of every array describes the same
+    Positional, not keyed: entry *k* of every array describes the same
     node. Comparison values for the same slice arrive in this same order, so the
     client pairs them up by index without a lookup.
     """
@@ -409,8 +407,7 @@ class KeptNode(BaseModel):
     `keep` is best-effort. It sends the branch containing the node first, which
     costs nothing while budget remains, but a clade still needs an allotment of
     two to be expanded rather than drawn as a wedge, and down a deep path from a
-    distant root it does not get one: on vibrio-nj from the tree's own root,
-    `keep` is honoured at a budget of 200 and not at 50.
+    distant root it does not get one.
 
     When it is not honoured the caller still needs somewhere to point, which is
     what `node` is for. A client marking a leaf it asked to find can mark the
@@ -533,7 +530,7 @@ class ComparisonSummary(BaseModel):
 
 
 class ComparisonValues(BaseModel):
-    """Per-node comparison values, positional (§1.6).
+    """Per-node comparison values, positional.
 
     Entry *k* describes the node at entry *k* of the accompanying topology. The
     ``id`` array is included so alignment can be checked rather than assumed.
@@ -628,7 +625,7 @@ class IsolateKeys(BaseModel):
         )
     )
     key_column: str = Field(
-        "ST", description="The column whose values name tree leaves (§47)."
+        "ST", description="The column whose values name tree leaves (§15.6)."
     )
     source: str
     facets: list[FacetSummary]
@@ -712,7 +709,7 @@ class UploadAccepted(BaseModel):
 
 
 class IsolateJoinReport(BaseModel):
-    """How one uploaded isolate table met its tree (§47). Exact matching after
+    """How one uploaded isolate table met its tree. Exact matching after
     trimming, so a near miss is reported here rather than joined on a guess."""
 
     key_column: str = Field(description="The column whose values name leaves.")
@@ -772,7 +769,7 @@ class ComparisonStatusResponse(BaseModel):
             "How each uploaded isolate table met its tree, keyed `left` and "
             "`right`; a side without a table is absent. Empty until ready. A "
             "table whose key named no leaf is reported with `error` and not "
-            "used, and the comparison is still ready (§47)."
+            "used, and the comparison is still ready (§15.7)."
         ),
     )
     created_at: str = Field(description="ISO 8601, UTC.")
@@ -790,7 +787,7 @@ class ComparisonStatusResponse(BaseModel):
         )
     )
     rerooted_from: str | None = Field(
-        None, description="The comparison this one re-roots, when a re-root made it (§56)."
+        None, description="The comparison this one re-roots, when a re-root made it (§22)."
     )
     reroot: dict | None = Field(
         None,
@@ -801,12 +798,12 @@ class ComparisonStatusResponse(BaseModel):
         ),
     )
     superseded_by: str | None = Field(
-        None, description="A re-rooted comparison made from this one, once it is ready (§56)."
+        None, description="A re-rooted comparison made from this one, once it is ready (§22)."
     )
 
 
 class RerootRequest(BaseModel):
-    """Re-root one tree of a comparison, as a new comparison (§56)."""
+    """Re-root one tree of a comparison, as a new comparison."""
 
     side: str = Field(description="`left` or `right`: which tree to re-root.")
     node: int = Field(
@@ -839,8 +836,7 @@ class WhoAmI(BaseModel):
     """The caller, as this server resolved them.
 
     Exists so a frontend can show who is signed in, and so the demo can make
-    visible that it is running unauthenticated rather than leaving that to a
-    server log nobody reads.
+    visible that it is running unauthenticated.
     """
 
     owner_id: str = Field(

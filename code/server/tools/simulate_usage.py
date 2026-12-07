@@ -4,7 +4,7 @@ Different in kind from `tools/validate_navigation.py`, which checks one
 invariant exhaustively against the route functions. This walks the API the way
 the frontend does — through the middleware, the validation layer and the JSON
 serialiser — and spends most of its effort on what a client can *get wrong*,
-because the happy path is already covered by 439 unit tests and a 105,248-jump
+because the happy path is already covered by the unit tests and the navigation
 sweep. A server is robust to the extent that it says no clearly.
 
 Run with the API up:  uv run python tools/simulate_usage.py [base-url]
@@ -178,9 +178,8 @@ if uploaded_id:
         if state in {"ready", "failed"}:
             break
         time.sleep(1)
-    # "Terminal" alone was too weak: a bundle the server rejects is terminal
-    # too, and the first version of this passed while the trees it sent had a
-    # trifurcating root the ingest refuses. A good upload must reach *ready*.
+    # "Terminal" alone is not enough: a bundle the server rejects is terminal
+    # too. A good upload must reach *ready*.
     _, record = call(f"/comparisons/{uploaded_id}/status")
     check("a good upload reaches ready", state == "ready", f"{state}: {record.get('error')}")
     if state == "ready":

@@ -1,16 +1,12 @@
 """Running an uploaded comparison.
 
-Uploads write a `pending` row and stop (§23). This is what picks it up: claim a
+Uploads write a `pending` row and stop. This is what picks it up: claim a
 job, ingest its two trees and any typing data, compute the pair, mark it ready
 or failed. It is the other half of the 202.
 
-**It calls the same pipeline the CLI does.** `ingest_tree_file` and
-`compute_pair` were extracted from the catalogue sweep for exactly this, rather
-than reimplemented here. An upload and a catalogue tree are the same kind of
-thing and must be canonicalised, stored and compared identically — a second
-ingestion path would be the same code with its own bugs, and the places they
-would hide (unary-root suppression, projection back onto stored indices) are
-precisely the ones that took longest to get right.
+**It calls the same pipeline the CLI does** (`ingest_tree_file`,
+`compute_pair`): an upload and a catalogue tree must be canonicalised, stored
+and compared identically.
 
 **Failure is a recorded status, not a crash.** Everything below runs inside one
 `try`, and anything raised becomes `failed` with the reason on the row. A
@@ -38,7 +34,7 @@ from .pipeline import NotComparable, compute_pair, ingest_tree_arrays, ingest_tr
 
 #: What a worker computes for an uploaded pair. RF is the headline number; the
 #: correspondence gradient that drives the colouring is computed once per pair
-#: regardless of which metrics run (§9).
+#: regardless of which metrics run.
 DEFAULT_METRICS = ["rf"]
 
 
@@ -46,25 +42,22 @@ DEFAULT_METRICS = ["rf"]
 class ComparisonBuilt:
     """What one finished comparison leaves the caller needing to know.
 
-    Was a bare ``(left_id, right_id)`` tuple, which the caller needs so it can
-    remove both stores if the comparison was deleted mid-build. The per-metric
-    outcome has to travel the same way — it is known here and reportable only by
-    the caller — and widening the tuple would have made every use positional.
+    The dataset ids let the caller remove both stores if the comparison was
+    deleted mid-build; the per-metric outcome is known here but reported there.
     """
 
     datasets: tuple[str, str]
     #: Requested metrics that produced nothing, as ``{name: reason}``.
     metrics_failed: dict[str, str] = field(default_factory=dict)
-    #: Per side, how its isolate table met its tree (§47).
+    #: Per side, how its isolate table met its tree.
     isolate_report: dict[str, dict] = field(default_factory=dict)
 
 
 class TreeRejected(Exception):
     """An uploaded tree the store cannot take, named the way the user knows it.
 
-    The job used to report ``ValueError: 1 internal node(s) are not binary,
-    first at pre-order index 0`` -- which tree, and what an index is, left for
-    the user to work out. This says "the left tree (aureus.nwk)" and what to do.
+    The message names the side and file, e.g. "the left tree (aureus.nwk)", and
+    what to do, rather than a pre-order index.
     """
 
 
@@ -85,8 +78,8 @@ def _heartbeat(comparison_id: str, worker: str):
                 queue.heartbeat(comparison_id, worker)
             except Exception:
                 # A failed heartbeat is not a reason to abandon work that is
-                # otherwise fine; the lease may expire and the job be retried,
-                # which is the behaviour we already handle.
+                # otherwise fine; at worst the lease expires and the job is
+                # retried.
                 pass
 
     thread = threading.Thread(target=beat, name=f"heartbeat-{comparison_id}", daemon=True)
@@ -142,7 +135,7 @@ def run_comparison(
         }
         try:
             if path.is_dir():
-                # A re-root's stored tree, linked into the bundle (§56): read
+                # A re-root's stored tree, linked into the bundle: read
                 # back, re-rooted if it is the side asked for, and stored as
                 # arrays. A refusal only the whole tree can see — too deep —
                 # is a definite answer, like a tree that is not binary.
@@ -167,10 +160,9 @@ def run_comparison(
     # uploaded tree, and two users may both upload "salmonella". The id is
     # already unique and already owned.
     #
-    # A shared table is joined to each tree and stored once per tree (§47):
-    # the two trees' leaves differ, so the two joins report different
-    # unmatched rows, and a store per tree is what the lookup by dataset id
-    # already expects. The cost is one more copy of a few megabytes.
+    # A shared table is joined to each tree and stored once per tree: the two
+    # trees' leaves differ, so the two joins report different unmatched rows,
+    # and the lookup is by dataset id.
     #
     # A table that matches no leaf, or cannot be read, is reported on its side
     # and not stored; the comparison carries on. The trees are good, and the
@@ -180,8 +172,8 @@ def run_comparison(
     shared = manifest.get("shared_isolates", False)
     report: dict[str, dict] = {}
     if derived:
-        # A re-root (§56): the bundle carries no table — the original's was
-        # discarded once it was built (§26) — but names the isolate stores to
+        # A re-root: the bundle carries no table — the original's was
+        # discarded once it was built — but names the isolate stores to
         # copy. They are keyed by leaf label, which a re-root does not change.
         report = rerooting.copy_isolates(
             store, derived, {"left": record.left_id, "right": record.right_id}, owner
@@ -288,7 +280,7 @@ def process_next(worker: str | None = None, metrics: list[str] | None = None) ->
         # the outcome of this comparison would not see it.
         print(f"--- {comparison_id} metric {name} produced nothing: {why}", flush=True)
     # A re-rooted comparison is ready: only now is its original marked
-    # superseded, or deleted when the re-root was asked to replace it (§56).
+    # superseded, or deleted when the re-root was asked to replace it.
     # A failure before this point has left the original exactly as it was.
     try:
         settled = rerooting.settle_original(comparison_id)
@@ -297,7 +289,7 @@ def process_next(worker: str | None = None, metrics: list[str] | None = None) ->
         traceback.print_exc()
     if settled:
         print(f"--- {comparison_id} re-root: {settled}", flush=True)
-    # The raw bundle is ~69% of a stored comparison and redundant once
+    # The raw bundle is most of a stored comparison and redundant once
     # ingested. Kept only when the job failed, where it is the evidence.
     freed = retention.discard_bundle(comparison_id)
     print(
@@ -318,13 +310,13 @@ def work(
 
     Polls rather than listens. At a handful of uploads a minute the latency
     that costs is bounded by `poll_seconds` and the query is an indexed lookup
-    on a status column; LISTEN/NOTIFY would be faster and would only work on
-    PostgreSQL, which would give up the property §18 was careful to keep.
+    on a status column; LISTEN/NOTIFY would only work on PostgreSQL, and the
+    queue must also run on SQLite.
     """
     who = queue.worker_name()
     print(f"worker {who} started; polling every {poll_seconds:g}s", flush=True)
     # Said at start, where an operator reads it, rather than discovered when
-    # a large pair takes the machine down (§50).
+    # a large pair takes the machine down.
     try:
         budget = config.metric_memory()
     except ValueError as misconfigured:

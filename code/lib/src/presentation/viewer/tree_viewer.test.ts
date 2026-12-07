@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
+import type { NewickNode } from "../tree/types";
+import { TreeViewer } from "./tree_viewer";
 
 // setTree() -> rerender() constructs a Sigma, which needs a WebGL context.
 vi.mock("sigma", async () => await import("../../test_support/fake_sigma"));
-import type { NewickNode } from "../tree/types";
-import { TreeViewer } from "./tree_viewer";
 
 /** A viewer on a detached container — enough for state-level behaviour. */
 function viewer() {
@@ -305,12 +305,10 @@ describe("container resize", () => {
 
   it("stops drawing once its container leaves the document", () => {
     /**
-     * The teardown order that broke the app: React removes the container, then
-     * runs effect cleanups, and an operator detaching asks for one last
-     * refresh. Sigma resizes on refresh and throws when the container has no
-     * width, so the exception escaped a cleanup and unmounted everything —
-     * clicking "choose another comparison" left a blank page rather than the
-     * chooser.
+     * React removes the container, then runs effect cleanups, and an operator
+     * detaching asks for one last refresh. Sigma resizes on refresh and throws
+     * when the container has no width, which would escape the cleanup and
+     * unmount the app.
      */
     const v = viewer();
     v.setTree({ name: "root", branchset: [leaf("a"), leaf("b")] });
@@ -477,12 +475,10 @@ describe("recentring for the bar-chart reserve", () => {
   });
 
   it("does not pan again when the answer has not changed", () => {
-    // The drift this closes. `pxPerFramed` is read from the *current* viewport,
-    // so every container resize recomputes this pan and applies it again. Each
-    // application landed on a slightly different sub-pixel position, and on a
-    // container that keeps resizing the camera walks away from where it should
-    // be — visible as the tree twitching about once a second, in both panels,
-    // only ever with the bars enabled.
+    // `pxPerFramed` is read from the *current* viewport, so every container
+    // resize recomputes this pan. Re-applying an unchanged answer would land
+    // on a slightly different sub-pixel position each time, and on a container
+    // that keeps resizing the camera would walk away (the tree twitches).
     const v = withTree();
     v.setRightReservePx(100);
     fake(v).emit("afterRender", {});
@@ -499,10 +495,10 @@ describe("recentring for the bar-chart reserve", () => {
   });
 
   it("ignores the sub-pixel difference a tiny viewport change produces", () => {
-    // The drift, in its actual form. A container that resizes by a hair gives a
-    // slightly different `pxPerFramed`, so the recomputed pan differs in the
-    // sixth decimal — far below anything visible, but applied it moves the
-    // camera, and the next resize moves it again from the new position.
+    // A container that resizes by a hair gives a slightly different
+    // `pxPerFramed`, so the recomputed pan differs in the sixth decimal — far
+    // below anything visible, but applying it would move the camera, and the
+    // next resize would move it again from the new position.
     const v = withTree();
     v.setRightReservePx(100);
     fake(v).emit("afterRender", {});

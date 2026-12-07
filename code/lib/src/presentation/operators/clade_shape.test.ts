@@ -96,7 +96,7 @@ describe("CladeShapePresenter", () => {
 
   it("works from collapse state driven by the collapse operator", () => {
     // The two operators share no reference — the presenter reads isCollapsed
-    // off the layout nodes (README §9.3).
+    // off the layout nodes.
     const h = makeHarness(binaryTree(4));
     const collapse = new ExpandCollapseOperator();
     collapse.attach(h.viewer);
@@ -123,10 +123,9 @@ describe("CladeShapePresenter", () => {
 
 describe("sizing wedges in a server-summarised view", () => {
   /**
-   * The failure this guards: a view holding 50 leaves that stands for 17,645.
-   * Calibrating to the 50 makes every wedge hiding more than that saturate,
-   * so a clade of twelve and a clade of eight thousand draw identically —
-   * which defeats the only thing a wedge has to say.
+   * A view holding 50 leaves that stands for 17,645. Calibrating to the 50
+   * would make every wedge hiding more than that saturate, so a clade of
+   * twelve and one of eight thousand would draw identically.
    */
   it("distinguishes a small hidden clade from a huge one", () => {
     const presenter = new CladeShapePresenter({});
@@ -190,15 +189,14 @@ describe("colouring wedges by value", () => {
   });
 
   describe("a located node's mark on a collapsed clade", () => {
-    // Reported from use: marking a clade put a magenta ball beside a black
-    // triangle. The comparison highlight painted the marker this presenter had
-    // hidden; the triangle, which is what represents the clade, never changed.
+    // A collapsed clade is represented by its wedge, and its marker is hidden,
+    // so the comparison's mark must recolour the wedge, not the marker.
     function marked() {
       const h = makeHarness(namedTree());
       const shape = new CladeShapePresenter();
       shape.attach(h.viewer);
-      // Attached after the presenter, as createComparison does — which is what
-      // let its highlight override the hidden marker.
+      // Attached after the presenter, as createComparison does: the order in
+      // which its highlight could override the hidden marker.
       const cmp = new ComparisonOperator({
         enabled: true,
         keyOf: (n) => n.name ?? "",
@@ -252,7 +250,7 @@ describe("colouring wedges by value", () => {
   });
 });
 
-describe("CladeShapePresenter — scale and reference (§55.2)", () => {
+describe("CladeShapePresenter — scale and reference (§27.2)", () => {
   /** A root with one collapsed child per size, each a caterpillar of that many leaves. */
   function clades(sizes: number[]): NewickNode {
     const clade = (n: number, tag: string): NewickNode =>
@@ -339,7 +337,7 @@ describe("CladeShapePresenter — scale and reference (§55.2)", () => {
   });
 });
 
-describe("CladeShapePresenter — hover count (§55.2)", () => {
+describe("CladeShapePresenter — hover count (§27.2)", () => {
   it("says how many leaves a hovered wedge hides, and goes away on leaving", () => {
     const h = makeHarness(binaryTree(5)); // 32 leaves
     new CladeShapePresenter({ hoverCount: true }).attach(h.viewer);

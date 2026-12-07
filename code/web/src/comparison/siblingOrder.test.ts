@@ -1,4 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { NEVER_COLLAPSED, prepareTree, type NewickNode } from "phylo-tree-viewer";
+import realSlice from "../tree/__fixtures__/slice.json";
+import { treeFromSlice } from "../tree/fromSlice";
+import { gradientFrom } from "../tree/comparisonValues";
+import type { TreeSlice } from "../api/types";
+import { siblingOrders, storedIdOf } from "./siblingOrder";
 
 // The library's entry point loads its renderer, which reads WebGL classes the
 // test DOM does not have. Nothing here draws; only the tree functions run.
@@ -7,12 +13,6 @@ vi.hoisted(() => {
   g.WebGL2RenderingContext ??= class {};
   g.WebGLRenderingContext ??= class {};
 });
-import { NEVER_COLLAPSED, prepareTree, type NewickNode } from "phylo-tree-viewer";
-import realSlice from "../tree/__fixtures__/slice.json";
-import { treeFromSlice } from "../tree/fromSlice";
-import { gradientFrom } from "../tree/comparisonValues";
-import type { TreeSlice } from "../api/types";
-import { siblingOrders, storedIdOf } from "./siblingOrder";
 
 const slice = realSlice as unknown as TreeSlice;
 
@@ -28,7 +28,7 @@ function facts(root: NewickNode, similarityOf: (id: number) => number | undefine
   return out;
 }
 
-describe("order to match the other tree (§55.3)", () => {
+describe("order to match the other tree (§27.4)", () => {
   const built = treeFromSlice(slice);
   const gradient = gradientFrom(built, slice.comparison);
   const [, right] = siblingOrders(true, gradient.correspondingTo);

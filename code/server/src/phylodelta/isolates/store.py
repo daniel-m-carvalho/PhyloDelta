@@ -1,26 +1,26 @@
 """On-disk store for one species' isolate metadata.
 
-Same shape as the tree and comparison stores (§1.5): flat dictionary-encoded
+Same shape as the tree and comparison stores: flat dictionary-encoded
 columns, memory mapped, plus a JSON header. Two things are specific to this
 data.
 
 **Rows are sorted by ST and indexed by range.** An ST maps to a contiguous run
 of rows, so fetching every isolate for a leaf is a slice -- the same trick the
-interval encoding plays for subtrees. Up to 312 isolates share one ST, and the
-join is one-to-many in general. "ST" throughout this module means the key
-column, whatever it is called: an uploaded table names its own (§47), and the
+interval encoding plays for subtrees. Hundreds of isolates can share one ST, and
+the join is one-to-many in general. "ST" throughout this module means the key
+column, whatever it is called: an uploaded table names its own, and the
 store records which in ``key_column``. The file names keep ``st_`` so a format
 1 store and a format 2 one lay out identically.
 
 **Values are stored jointly, never as per-key counts.** Marginal counts cannot
-answer an AND query: knowing 254 isolates are from Bangladesh and 30 are of
-human source says nothing about how many are both. Keeping the row intact is
+answer an AND query: knowing how many isolates are from Bangladesh and how many
+are of human source says nothing about how many are both. Keeping the row intact is
 the only representation that can answer a filter composed of several keys, and
 it is why this is a row store with dictionary-encoded columns rather than a
 pile of precomputed histograms.
 
 **Species is part of the identity of every store.** ST numbering restarts per
-species, so ST 11 is a different organism in vibrio and in clostridium (§1.7).
+species, so ST 11 is a different organism in vibrio and in clostridium.
 There is one store per species and no shared namespace.
 """
 
@@ -81,7 +81,7 @@ class IsolateMeta:
     facets: list[FacetMeta]
     format_version: int = FORMAT_VERSION
     created: str = ""
-    #: The column whose values name tree leaves (§47).
+    #: The column whose values name tree leaves.
     key_column: str = DEFAULT_KEY_COLUMN
 
     @property
@@ -127,8 +127,8 @@ class IsolateReader:
 
         A dict rather than a binary search: sequence types are strings, not
         integers (the exports contain ``NaN``, ``-2``, ``-14`` and friends where
-        no type was assigned), and 31k Python strings cost little next to the
-        certainty of exact matching against a tree's leaf labels.
+        no type was assigned), and exact matching against a tree's leaf labels
+        is worth tens of thousands of Python strings.
         """
         if self._ranges is None:
             labels = (self.directory / _ST_LABELS).read_text(encoding="utf-8").splitlines()
@@ -142,8 +142,8 @@ class IsolateReader:
     def rows_for(self, sequence_type: str) -> tuple[int, int]:
         """Row range for one ST, or an empty range if it has no isolates.
 
-        Empty is normal, not exceptional: 3.9% of vibrio leaves and 10.9% of
-        clostridium leaves have no isolate rows at all.
+        Empty is normal, not exceptional: some leaves have no isolate rows at
+        all.
         """
         return self.ranges().get(sequence_type, (0, 0))
 

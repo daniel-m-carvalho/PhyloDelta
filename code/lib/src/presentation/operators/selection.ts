@@ -11,8 +11,7 @@ export interface SelectionOptions {
 /**
  * Selector operator (select-box).
  *
- * Combines two selection gestures, ported and generalized from the reference
- * `select_nodes.ts` / `selectBox.ts`:
+ * Combines two selection gestures:
  *  - single click on a node selects just that node;
  *  - when drag-select is enabled, a click-drag-click on empty canvas selects
  *    every real (non-connector) node whose graph coordinates fall inside the

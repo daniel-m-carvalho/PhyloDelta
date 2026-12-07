@@ -7,18 +7,13 @@
  * paint — because that is the thing a user waits for, and because splitting it
  * finer would compare phase names that mean different things in the two tools.
  *
- * **The trap this is written against.** An earlier comparison reported the old
- * demo as ~34x faster; instrumentation later showed it had drawn 91 and 13
- * graph nodes against phylo.io's 2,002 (see DECISIONS, Corrections). So every
- * row records *what was actually drawn* — SVG elements for phylo.io, WebGL
- * canvases plus the slice's own reported leaf counts for PhyloDelta — and the
- * write-up must state the asymmetry rather than let a reader assume there is
- * none. PhyloDelta drawing less IS the design; it is a finding, not a win to
- * be quietly banked.
+ * The two tools draw different amounts, so every row records *what was
+ * actually drawn* — SVG elements for phylo.io, WebGL canvases plus the slice's
+ * own reported leaf counts for PhyloDelta — and the write-up must state the
+ * asymmetry. PhyloDelta drawing less is the design, not a win.
  *
  * Memory is read through CDP after a forced GC (`metrics_cdp.mjs`), never
- * `performance.memory`, which reported phylo.io at 22 MB before and after
- * building 2,002 SVG elements.
+ * `performance.memory`, which does not track phylo.io's SVG growth.
  */
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -39,14 +34,13 @@ const BUDGET_MS = 180_000;
 //: How long phylo.io's comparison worker is given after it has painted.
 const COMPARE_MS = 600_000;
 
-//: Hard ceiling on one (tool, rung) attempt, INCLUDING instrumentation. The
-//: per-step Playwright timeouts do not cover a CDP call, which is how the
-//: first version stalled for 44 minutes inside a forced GC. Above the steps it
-//: bounds: at 660 s it was shorter than 70,580 leaves' 75 s paint plus the
-//: comparison, so that rung reported the limit and not the tool (§34.21).
+//: Hard ceiling on one (tool, rung) attempt, INCLUDING instrumentation: the
+//: per-step Playwright timeouts do not cover a CDP call such as a forced GC.
+//: It sits above the steps it bounds, so a rung that fails reports the tool's
+//: limit, not this one.
 const ATTEMPT_MS = BUDGET_MS + COMPARE_MS + 60_000;
 
-//: Page loads per rung per tool (§34.24). Each is a fresh browser. Where
+//: Page loads per rung per tool. Each is a fresh browser. Where
 //: phylo.io's comparison does not finish in its budget, five loads are five
 //: outcomes, reported as such ("did not finish in 5 of 5"), not reduced.
 const LOADS = Number(process.env.BENCH_LOADS || 5);
@@ -120,9 +114,7 @@ async function runPhylodelta(launchOwned, rung) {
             /showing/.test(n.textContent || ""),
           ).length === 2,
         undefined,
-        // Playwright's second argument is the page function's ARG; options are
-        // third. Passing {timeout} second silently left the 30s default in
-        // force — it changed no outcome here, but only by luck.
+        // Playwright's second argument is the page function's arg; options are third.
         { timeout: BUDGET_MS },
       );
       const drawn = await page.evaluate(() => ({
@@ -162,8 +154,7 @@ say(`\n${BROWSER} · viewport ${VIEWPORT.width}x${VIEWPORT.height} · budget ${B
 say(`${"leaves".padStart(9)}  ${"phylo.io".padEnd(26)}  PhyloDelta`);
 
 // An optional size argument measures one rung and merges it into the
-// existing results, so adding the 564,640 rung does not cost a re-run of the
-// nine that are already measured.
+// existing results, so adding a rung does not re-run the others.
 const only = process.argv[2] ? Number(process.argv[2]) : null;
 const previous = only !== null && existsSync(join(BENCH, "results", "ceiling.json"))
   ? JSON.parse(readFileSync(join(BENCH, "results", "ceiling.json"), "utf8")).rows
@@ -188,8 +179,7 @@ try {
     for (let i = 0; i < LOADS; i += 1) {
       phyloioLoads.push(await attempt("phylo.io", (owned) => runPhyloio(owned, spec)));
     }
-    // The first load of each stands where the single attempt used to, so a
-    // reader of one row sees one load; `loads` holds all of them.
+    // The first load of each is spread onto the row; `loads` holds all of them.
     const phyloio = { ...phyloioLoads[0], loads: phyloioLoads };
     const phylodelta = { ...phylodeltaLoads[0], loads: phylodeltaLoads };
 

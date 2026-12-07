@@ -25,11 +25,9 @@ export function maxDepth(node: NewickNode, depth = 0): number {
 /**
  * Memo caches for the subtree-derived values used as *sort keys*.
  *
- * Why this matters: `prepareTree` sorts siblings with comparators that ask for a
- * subtree-wide value (leaf count, smallest leaf name). A comparator runs
- * O(k log k) times per node, and each call used to re-walk the whole subtree —
- * making a build O(n²·log n). Measured on the 17.6k-leaf vibrio tree, that was
- * 1164ms at a 5000-leaf budget, growing 12× for a 5× node increase.
+ * `prepareTree` sorts siblings with comparators that ask for a subtree-wide
+ * value (leaf count, smallest leaf name). A comparator runs O(k log k) times per
+ * node, so re-walking the subtree on each call would make a build O(n²·log n).
  *
  * Keyed on the node object in a WeakMap, so entries are collected with the tree
  * and nothing leaks. **Assumes a node's subtree is not mutated after being
@@ -47,7 +45,7 @@ const minLeafNumberCache = new WeakMap<NewickNode, number>();
  * The shape every subtree-derived sort key needs: define the value at a leaf,
  * and how to combine two children's values. One call fills the cache for **every
  * node in the subtree**, so the total cost of keying a whole tree is O(n) rather
- * than O(n) per node — which is what made ordering quadratic.
+ * than O(n) per node.
  *
  * Iterative rather than recursive: UPGMA/NJ produce ladder-shaped clades (the
  * vibrio tree is 443 deep on 17.6k leaves), and deeper datasets would overflow
@@ -292,7 +290,7 @@ export const orderByNumeric: ChildOrder = (a, b) => {
   return ka === kb ? 0 : ka - kb;
 };
 
-/** Largest-subtree-first ordering (the previous default). */
+/** Largest-subtree-first ordering. */
 export const orderBySizeDesc: ChildOrder = (a, b) => subtreeSize(b) - subtreeSize(a);
 
 /**
@@ -356,11 +354,11 @@ interface PreparedSubtree {
  * Recursive worker for {@link prepareTree}.
  *
  * Returns the leaf count alongside the node. The count is needed to draw down
- * the budget, and computing it with `countLeaves(prepared)` meant re-walking a
- * freshly built subtree (never memo-able, since each call creates new objects)
- * once per child at every level — O(n·depth), which dominated the build on deep
- * trees. Threading it up makes it O(1) per child. Each built node is also seeded
- * into the leaf-count memo so later consumers (layout, clade shapes) get it free.
+ * the budget, and `countLeaves(prepared)` would re-walk a freshly built subtree
+ * (never memo-able, since each call creates new objects) once per child at
+ * every level — O(n·depth) on deep trees. Threading it up makes it O(1) per
+ * child. Each built node is also seeded into the leaf-count memo so later
+ * consumers (layout, clade shapes) get it free.
  */
 function prepareSubtree(
   node: NewickNode,

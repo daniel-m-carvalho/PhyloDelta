@@ -93,7 +93,7 @@ await page.waitForFunction(
 );
 await page.waitForTimeout(500);
 
-// The pair may carry view options for the URL, e.g. `a__b?m=mast` (§52);
+// The pair may carry view options for the URL, e.g. `a__b?m=mast`;
 // the tree ids are the part before them.
 const [leftTree, rightTree] = PAIR.split("?")[0].split("__");
 const targets = await page.evaluate(
@@ -113,12 +113,10 @@ await page.evaluate(() => (window.__walk = true));
  * `page.evaluate`, surviving the one way it fails that is not the app's.
  *
  * Polled every 20 ms under Chrome's network emulation, an evaluate now and
- * then reports "Execution context was destroyed" at the moment the app
- * rewrites its URL with `history.replaceState` — a same-document change that
- * keeps the page. Measured: it killed two 250-step runs at step 36 with no
- * reload, no page error and no crash. So it is retried; and so a retry can
- * never hide a real reload, the walk marks the page at the start and fails
- * loudly if the mark is ever gone.
+ * then reports "Execution context was destroyed" when the app rewrites its URL
+ * with `history.replaceState`, a same-document change that keeps the page. So
+ * it is retried; and so a retry can never hide a real reload, the walk marks
+ * the page at the start and fails loudly if the mark is ever gone.
  */
 async function poll(fn, arg) {
   for (let attempt = 0; ; attempt++) {

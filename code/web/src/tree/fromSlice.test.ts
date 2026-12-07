@@ -33,8 +33,8 @@ describe("a real slice from the backend", () => {
   });
 
   it("stands in for the whole tree at a fraction of the size", () => {
-    // The claim the backend exists to make: 17,645 leaves reach the browser as
-    // ~119 nodes. If this ratio collapses, the slicing is not doing its job.
+    // 17,645 leaves reach the browser as ~119 nodes. If this ratio collapses,
+    // the slicing is not doing its job.
     expect(slice.total_leaves).toBeGreaterThan(17_000);
     expect(slice.nodes.id.length).toBeLessThan(200);
   });
@@ -76,8 +76,7 @@ describe("a real slice from the backend", () => {
   it("carries each node's similarity on the node, not in a lookup by id", () => {
     /**
      * A stored id is a pre-order index *within one tree*, so the two trees'
-     * ids collide: in the vibrio pair id 1 scores 1.0 on one side and 0.487
-     * on the other. A provider resolving a node by id alone could hand a
+     * ids collide. A provider resolving a node by id alone could hand a
      * panel the other tree's value and paint an identical clade as diverged.
      */
     const built = treeFromSlice(slice);
@@ -99,10 +98,8 @@ describe("a real slice from the backend", () => {
   });
 
   it("leaves clades unlabelled unless asked", () => {
-    // A clade's leaf count is the only thing there is to say about it, and
-    // saying it for all 31 at once is a lot. Whether that is worth the clutter
-    // is the reader's call, so it is a switch rather than a threshold guessed
-    // here.
+    // Clade counts for every wedge are a lot of clutter, so they are a switch,
+    // off by default.
     const built = treeFromSlice(slice);
     for (const storedId of built.truncated) {
       expect(built.byStoredId.get(storedId)!.name).toBe("");
@@ -122,10 +119,8 @@ describe("a real slice from the backend", () => {
   });
 
   it("blanks the placeholder label the source Newick uses for unnamed nodes", () => {
-    // 97 of 119 nodes in this slice are labelled "_". Left alone the layout
-    // captions every internal node `_`; an earlier fix captioned them
-    // `node-10251`, which is worse — a made-up id shown as if it meant
-    // something. Identity lives in metadata, not in the name.
+    // Most nodes in this slice are labelled "_", which the layout would
+    // caption. Identity lives in metadata, not in the name.
     const built = treeFromSlice(slice);
     const nodes = collect(built.root) as { name: string; metadata?: Record<string, unknown> }[];
     expect(nodes.some((n) => n.name === "")).toBe(true);
@@ -180,7 +175,7 @@ describe("a malformed slice", () => {
     expect(built.root.branchset?.[0].length).toBe(1);
   });
 
-  it("carries each node's values of every metric column, and none where none was sent (§46, §52)", () => {
+  it("carries each node's values of every metric column, and none where none was sent (§9.4, §8.7)", () => {
     const sent = { ...minimal({}), comparison: { id: [0, 1, 2], similarity: [1, 1, null], corresponds: [0, 1, null], exact: [true, true, false], columns: { moved: [1, 0, null], pieces: [3, 1, 1] } } } as unknown as TreeSlice;
     const built = treeFromSlice(sent);
     const [a, b] = built.root.branchset ?? [];

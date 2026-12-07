@@ -1,6 +1,6 @@
 """Flat per-node column files, shared by the correspondence and metric stores.
 
-Same form as the tree store (§1.5): one file per column per side, memory mapped,
+Same form as the tree store: one file per column per side, memory mapped,
 indexed by pre-order position — so a slice of any of these is the same
 contiguous range as the slice of topology it accompanies, and they are read
 together and shipped aligned index for index.

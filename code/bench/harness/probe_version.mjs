@@ -1,10 +1,9 @@
 /**
  * Do the two findings about phylo.io still hold on the current release?
  *
- * The comparison was measured against 2.1.1 (a 2025-07-02 checkout); 2.2.5 shipped
- * 2026-01-30. Most findings here follow from architecture — the whole tree in
- * memory, the comparison in a worker — which patch releases do not change. One
- * does not: "Highlight BCN throws" is a bug report, and bug reports expire.
+ * Most findings about phylo.io follow from architecture — the whole tree in
+ * memory, the comparison in a worker — which releases rarely change. One does
+ * not: "Highlight BCN throws" is a bug report, and bug reports expire.
  *
  * So exactly two questions, against the release's own prebuilt `dist/`:
  *
@@ -42,9 +41,7 @@ const server = createServer((req, res) => {
    * requested at /harness/src_worker_*.phylo.js, not from the dist. Without this
    * they 404, the BCN worker never constructs, `message_loader` never clears, and
    * the probe reports "the comparison did not complete" for a version that
-   * completes fine. That is exactly how the first ceiling run was invalidated
-   * (DECISIONS, Corrections), and it would have produced a false finding about a
-   * release rather than about a rung.
+   * completes fine.
    */
   const worker = /^\/harness\/(src_worker_\w+\.phylo\.js)$/.exec(url);
   if (worker) {
@@ -75,10 +72,8 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(PORT, r));
 
 const nwk = (side) => `/trees/ladder/ladder-${String(LEAVES).padStart(6, "0")}-${side}.nwk`;
-//: Fresh page loads. The finding this probe exists to pin down is that the
-//: outcome is decided per load and then holds for almost every node in it, so one
-//: load can only ever report one of the two behaviours — which is how "it throws"
-//: was recorded from n=1 in the first place.
+//: Fresh page loads. The outcome is decided per load and then holds for almost
+//: every node in it, so one load can only ever report one of the two behaviours.
 const LOADS = Number(process.env.PROBE_LOADS ?? 1);
 const loads = [];
 
@@ -102,15 +97,11 @@ try {
     out.candidates = offered.all;
     out.with_bcn = offered.with_bcn;
     /*
-     * Many attempts, not three, and two kinds of clade kept apart (§34.24).
-     *
-     * The first run of this tried three and got one success on 2.2.5 against
-     * none on 2.1.1, which read as "fixed in the new release". The second tried
-     * fifteen, the largest first, and read as "fails in most loads". Both were
-     * about WHICH clades got tried: the jump throws exactly when a clade's best
-     * corresponding node is the other tree's root, and the largest clades are
-     * those. So clades across sizes whose counterpart is not the root are tried
-     * as one group, and every clade whose counterpart is the root as another.
+     * Many attempts, and two kinds of clade kept apart: the jump throws
+     * exactly when a clade's best corresponding node is the other tree's root,
+     * and the largest clades are those. So clades across sizes whose
+     * counterpart is not the root are tried as one group, and every clade
+     * whose counterpart is the root as another.
      */
     const attempts = Number(process.env.BCN_ATTEMPTS ?? 15);
     const tryAll = async (nodes) => {

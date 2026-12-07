@@ -31,11 +31,13 @@ from typing import Protocol
 
 from .. import errors
 from .principal import Principal
+import jwt
+from jwt import PyJWKClient
 
 #: The owner everything belongs to when nothing is verifying. A recognisable
 #: constant, so data created this way is obvious in the database rather than
-#: looking like a real account. Unchanged from the pre-auth default, so an
-#: existing single-operator store keeps working.
+#: looking like a real account. Also the single-operator store's owner, so
+#: such a store keeps working.
 MOCK_SUBJECT = "local"
 
 AUTH_HEADER = "X-PhyloDelta-Owner"
@@ -57,8 +59,7 @@ class MockInterceptor:
     """A hardcoded user. Verifies nothing.
 
     Every request is the same person, whatever it carries. This exists so the
-    demo runs with no identity provider and no configuration, and so the
-    frontend can be built before the real thing is decided.
+    demo runs with no identity provider and no configuration.
 
     It is **opt-in and loud**: `select` refuses to choose it implicitly, and the
     principal it returns is flagged `mock` so the fact survives into logs and
@@ -163,8 +164,7 @@ class JwtInterceptor:
             raise RuntimeError("'none' is not a signature algorithm.")
         # RFC 7518 §3.2: an HMAC key shorter than the digest is weaker than the
         # algorithm it is used with, and a short shared secret is guessable.
-        # Refused rather than warned, because a warning in a log is not a thing
-        # anybody reads before going live.
+        # Refused rather than warned.
         if secret and any(a.upper().startswith("HS") for a in algorithms):
             if len(secret.encode()) < 32:
                 raise RuntimeError(
@@ -180,7 +180,6 @@ class JwtInterceptor:
         self.leeway = leeway
         self._jwks = None
         if jwks_url:
-            from jwt import PyJWKClient
 
             # Cached, so a request does not become an outbound fetch. The
             # client refreshes on an unknown `kid`, which is what makes key
@@ -193,7 +192,6 @@ class JwtInterceptor:
         return self.secret
 
     def authenticate(self, request) -> Principal:
-        import jwt
 
         header = request.headers.get("authorization", "")
         scheme, _, token = header.partition(" ")
@@ -242,8 +240,8 @@ class JwtInterceptor:
 
 def mode() -> str:
     raw = os.environ.get("PHYLODELTA_AUTH", "").strip().lower()
-    # `none` was this variable's original value for "no identity provider".
-    # Kept as an alias so existing deployments and compose files do not break.
+    # `none` is an alias for "no identity provider", kept for existing
+    # deployments and compose files.
     return {"": "mock", "none": "mock"}.get(raw, raw)
 
 

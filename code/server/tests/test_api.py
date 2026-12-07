@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from phylodelta import config, db
+from phylodelta.api.app import create_app
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from pathlib import Path
+from phylodelta.precompute.pipeline import compute_pairs
+import time
 
 
 @pytest.fixture()
 def compared_client(compared_store, monkeypatch):
     """A client over a store where the pairs have actually been computed."""
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", compared_store)
@@ -26,9 +29,6 @@ def compared_client(compared_store, monkeypatch):
 
 @pytest.fixture()
 def client(real_store, monkeypatch):
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.trees import registry
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", real_store)
@@ -47,7 +47,6 @@ def test_health(client):
 
 
 def test_health_reports_the_release_and_the_api_contract_apart(client):
-    from pathlib import Path
 
     body = client.get("/api/v1/health").json()
     # The repository's VERSION, through the installed package's metadata.
@@ -68,11 +67,9 @@ def test_datasets_lists_the_ingested_trees(client):
 def test_the_listing_shows_comparisons_that_exist(compared_client):
     """What is listed is what has been computed, not what could be.
 
-    This used to enumerate every combination of the owner's trees and offer
-    each as an available pair, which was right while the catalogue was the only
-    source and wrong as soon as a comparison became something a user creates:
-    the id it produced was `sorted(left, right)`, so for an uploaded pair
-    stored in upload order a client following it got a 404.
+    Not every combination of the owner's trees: a comparison is something a
+    user creates, and its id follows upload order, so a listed id must be one
+    that was actually built.
     """
     pairs = {p["id"]: p for p in compared_client.get("/api/v1/datasets").json()["pairs"]}
     assert set(pairs) == {
@@ -104,9 +101,7 @@ def test_a_cross_species_pair_reports_the_fact_without_the_lecture(compared_clie
     call, and so is what it implies.
 
     `same_species` stays false and the overlap is reported, so a reader can see
-    exactly what was matched. The prose explaining that sequence types are
-    numbered per species was removed (user, 2026-09-24): it restated the
-    biologist's own ground on every pair and in every export.
+    exactly what was matched; no prose about per-species numbering is added.
     """
     pairs = {p["id"]: p for p in compared_client.get("/api/v1/datasets").json()["pairs"]}
     cross = pairs["clostridium-upgma__vibrio-upgma"]
@@ -139,7 +134,7 @@ def test_metrics_endpoint_lists_registered_plugins(client):
     assert "rf" in by_name
     assert by_name["rf"]["title"] == "Robinson-Foulds"
     assert by_name["rf"]["capabilities"]["per_clade"] is True
-    # Shown where the metric is offered (§42): where the implementation comes from.
+    # Shown where the metric is offered: where the implementation comes from.
     ref = by_name["rf"]["reference"]
     assert "Branco" in ref["citation"] and "role" not in ref
     assert ref["url"] == "https://doi.org/10.3390/a17010015"
@@ -147,7 +142,6 @@ def test_metrics_endpoint_lists_registered_plugins(client):
 
 def test_a_pair_appears_once_it_is_computed(client, real_store):
     """Computing a pair is what makes it exist, and the listing follows."""
-    from phylodelta.precompute.pipeline import compute_pairs
 
     pair_id = "vibrio-nj__vibrio-upgma"
     before = {p["id"]: p for p in client.get("/api/v1/datasets").json()["pairs"]}
@@ -169,7 +163,7 @@ def test_tree_detail(client):
 
 
 def test_tree_detail_records_canonicalisation(client):
-    """vibrio-nj arrives with a unary root; the header says so (§1.4)."""
+    """vibrio-nj arrives with a unary root; the header says so."""
     assert client.get("/api/v1/trees/vibrio-nj").json()["suppressed_unary"] == 1
 
 
@@ -223,8 +217,7 @@ def test_slice_rejects_a_nonsense_budget(client):
 
 
 def test_slice_is_fast_enough_to_feel_instant(client):
-    """Milestone 3's gate: a slice well under 50 ms."""
-    import time
+    """A slice well under 50 ms."""
 
     client.get("/api/v1/trees/vibrio-upgma/slice", params={"budget": 500})  # warm the maps
     started = time.perf_counter()
@@ -243,8 +236,7 @@ def _ancestor(client, node, **params):
 
 
 def test_ancestor_climbs_a_tip_to_something_worth_drawing(client):
-    # The bug this exists for: a jump resolved to a leaf, and a panel rooted at
-    # a leaf is one dot. Any tip must come back as a clade.
+    # A panel rooted at a leaf is one dot, so any tip must come back as a clade.
     leaf = client.get(
         "/api/v1/trees/vibrio-upgma/slice", params={"budget": 50}
     ).json()
@@ -274,11 +266,8 @@ def test_ancestor_keeps_a_node_that_already_qualifies(client):
 
 
 def test_ancestor_never_stops_short_of_the_floor(client):
-    # The regression that made this endpoint useless in practice. A ceiling
-    # used to stop the climb where a ladder offered nothing between 2 leaves
-    # and thousands, so a quarter of jumps landed under the floor and 2.4% on
-    # a two-leaf clade — which tells you the leaf exists and nothing else.
-    # Visibility is `keep`'s job now, so the climb must always reach the floor.
+    # A clade under the floor tells you the leaf exists and little else.
+    # Visibility is `keep`'s job, so the climb must always reach the floor.
     slice_ = client.get("/api/v1/trees/vibrio-upgma/slice", params={"budget": 50}).json()
     tips = [
         i
@@ -311,7 +300,7 @@ def test_ancestor_rejects_a_node_outside_the_tree(client):
 
 
 def test_around_is_the_two_request_jump_in_one(client):
-    # One round trip where a jump took two (§40). It must be the same answer:
+    # One round trip instead of two. It must be the same answer:
     # the same root /ancestor chooses, the same slice with the node kept.
     slice_ = client.get("/api/v1/trees/vibrio-upgma/slice", params={"budget": 50}).json()
     tips = [
@@ -508,8 +497,7 @@ def test_a_keep_that_could_not_be_drawn_names_the_wedge_standing_in_for_it(clien
     and a deep path from a distant root does not get one. When it is missed the
     node is somewhere inside a wedge, and the response is the only place that
     can say *which*: a wedge's subtree is not in it, so there is nothing for the
-    caller to test containment against. Without this the frontend named a marked
-    leaf in its header with nothing on screen to point at (\u00a733).
+    caller to test containment against.
     """
     whole = client.get(
         "/api/v1/trees/vibrio-upgma/slice", params={"root": 0, "budget": 60}

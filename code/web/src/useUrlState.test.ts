@@ -1,9 +1,8 @@
 /**
  * The URL names what is on screen.
  *
- * Tested because the failure is silent and annoying rather than loud: a
- * refresh quietly dropping you back at the chooser looks like a design choice
- * until you have lost a view of two 500k-leaf trees for the third time.
+ * Tested because the failure is silent: a refresh quietly dropping you back
+ * at the chooser looks like a design choice.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -55,8 +54,7 @@ describe("view state in the URL", () => {
   });
 
   it("round-trips the view options, writing only what differs from the default", () => {
-    // The bug: the View menu remembered the choice and the URL did not, so a
-    // refresh restored the navigation with the presentation reset under it.
+    // A refresh must restore the presentation along with the navigation.
     const { result } = renderHook(() => useUrlState());
     act(() =>
       result.current[1]({
@@ -87,7 +85,7 @@ describe("view state in the URL", () => {
     expect(window.location.hash).not.toContain("bs=");
   });
 
-  it("round-trips colours chosen for categories, whatever the names contain (§43)", () => {
+  it("round-trips colours chosen for categories, whatever the names contain (§27.6)", () => {
     const { result } = renderHook(() => useUrlState());
     const colors = { Human: "#e03131", "Source niche: Food. Raw": "#12b886" };
     act(() =>
@@ -102,7 +100,7 @@ describe("view state in the URL", () => {
     expect(restored.result.current[0].options.colors).toEqual(colors);
   });
 
-  it("round-trips the branch-length options (§44)", () => {
+  it("round-trips the branch-length options (§27.5)", () => {
     const { result } = renderHook(() => useUrlState());
     act(() =>
       result.current[1]({
@@ -179,7 +177,7 @@ describe("view state in the URL", () => {
     expect(window.history.length).toBe(before);
   });
 
-  it("round-trips the comparison's metric and its colouring (§52)", () => {
+  it("round-trips the comparison's metric and its colouring (§8.7)", () => {
     const { result } = renderHook(() => useUrlState());
     act(() =>
       result.current[1]({
@@ -198,7 +196,7 @@ describe("view state in the URL", () => {
   });
 
   it("opens a link from before one comparison was one metric as it was meant", () => {
-    // mv=1 was MAST on the leaves; own=mast was MAST on the branches (§46, §52).
+    // mv=1 was MAST on the leaves; own=mast was MAST on the branches.
     window.history.replaceState(null, "", "/#/c/a__b?mv=1");
     let options = renderHook(() => useUrlState()).result.current[0].options;
     expect(options.metric).toBe("mast");

@@ -1,6 +1,6 @@
 """Serving comparisons, and the alignment that makes them usable.
 
-Milestone 4's gate: values arrive in the same order as the topology they
+Values arrive in the same order as the topology they
 describe, index for index.
 """
 
@@ -10,6 +10,16 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
+from phylodelta import config, db
+from phylodelta.api.app import create_app
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from phylodelta.metrics.contract import MetricResult
+from phylodelta.metrics.registry_pairs import reset_cache
+from phylodelta.metrics.store import write_pair
+from phylodelta.trees.store import read_tree
+import shutil
 
 PAIR = "vibrio-nj__vibrio-upgma"
 
@@ -17,7 +27,6 @@ PAIR = "vibrio-nj__vibrio-upgma"
 @pytest.fixture(scope="module")
 def computed_store(tmp_path_factory, datasets_dir):
     """A store with trees ingested and the vibrio pair computed."""
-    from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
 
     store = tmp_path_factory.mktemp("computed")
     assert ingest_trees(datasets_dir=datasets_dir, store_dir=store) == 0
@@ -27,10 +36,6 @@ def computed_store(tmp_path_factory, datasets_dir):
 
 @pytest.fixture()
 def client(computed_store, monkeypatch):
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", computed_store)
@@ -48,7 +53,7 @@ def client(computed_store, monkeypatch):
 
 def test_summary_carries_scalars_and_provenance(client):
     body = client.get(f"/api/v1/comparisons/{PAIR}").json()
-    assert body["summary"]["rf"] == 13650  # the symmetric difference (§34.19)
+    assert body["summary"]["rf"] == 13650  # the symmetric difference
     assert body["summary"]["shared_clusters"] == 10_819
     assert body["shared_leaves"] == 17_645
     assert body["dropped_from_right"] == ["211"]
@@ -292,10 +297,6 @@ def test_a_scalar_only_metric_is_served_with_the_full_gradient(client, computed_
     pair's correspondence, not from the metric, so the only thing missing is
     that metric's own overlay.
     """
-    from phylodelta.metrics.contract import MetricResult
-    from phylodelta.metrics.registry_pairs import reset_cache
-    from phylodelta.metrics.store import write_pair
-    from phylodelta.trees.store import read_tree
 
     left = read_tree(computed_store / "trees" / "vibrio-nj").to_arrays()
     right = read_tree(computed_store / "trees" / "vibrio-upgma").to_arrays()
@@ -327,10 +328,6 @@ def test_a_scalar_only_metric_is_served_with_the_full_gradient(client, computed_
 
 def test_difference_ordering_works_for_a_scalar_only_metric(client, computed_store):
     """order=difference ranks by correspondence, so it does not need the metric."""
-    from phylodelta.metrics.contract import MetricResult
-    from phylodelta.metrics.registry_pairs import reset_cache
-    from phylodelta.metrics.store import write_pair
-    from phylodelta.trees.store import read_tree
 
     left = read_tree(computed_store / "trees" / "vibrio-nj").to_arrays()
     right = read_tree(computed_store / "trees" / "vibrio-upgma").to_arrays()
@@ -363,15 +360,9 @@ def test_metrics_endpoint_describes_what_a_column_means(client):
 def test_a_result_from_an_older_metric_version_is_refused_by_name(
     computed_store, tmp_path, monkeypatch
 ):
-    """Not a 500. The deployment that found this showed "Internal Server
-    Error" on every comparison, while the message naming the fix was only in
-    the server log — so both requests the page makes must carry it."""
-    import shutil
+    """Not a 500: both requests the page makes carry a message naming the fix,
+    rather than leaving it in the server log."""
 
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     store = tmp_path / "stale"
     shutil.copytree(computed_store, store)
@@ -405,7 +396,7 @@ def test_a_result_from_an_older_metric_version_is_refused_by_name(
 
 @pytest.mark.parametrize("tree", ["vibrio-nj", "vibrio-upgma"])
 def test_the_two_orders_the_app_offers_give_different_slices_at_50(client, tree):
-    """The web app's two choices (§55.1), asked as the app asks, on the vibrio pair.
+    """The web app's two choices, asked as the app asks, on the vibrio pair.
 
     At the app's smallest useful budget the difference order must draw a clade
     the size order leaves inside a wedge — and one the trees actually disagree

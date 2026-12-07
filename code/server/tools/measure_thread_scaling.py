@@ -27,6 +27,10 @@ import time
 from pathlib import Path
 
 import numpy as np
+from phylodelta import config
+from phylodelta.trees import correspondence as corr
+from phylodelta.trees.store import read_tree
+from phylodelta.trees.reconcile import reconcile
 
 REPEATS = 3
 
@@ -37,9 +41,7 @@ def run(left, right, threads: int):
     # The count is read through config at call time, but re-import the module
     # that caches it so a stale binding cannot silently pin every run to the
     # first value.
-    from phylodelta import config
     importlib.reload(config)
-    from phylodelta.trees import correspondence as corr
     importlib.reload(corr)
 
     best = None
@@ -53,13 +55,10 @@ def run(left, right, threads: int):
 
 
 def main() -> None:
-    from phylodelta import config
-    from phylodelta.trees.store import read_tree
 
     pair_id = sys.argv[1]
     counts = [int(a) for a in sys.argv[2:]] or [1, 2, 3, 4, 6, 8, 10]
 
-    from phylodelta.trees.reconcile import reconcile
 
     store = Path(config.STORE_DIR)
     meta = json.loads((store / "pairs" / pair_id / "rf" / "meta.json").read_text())

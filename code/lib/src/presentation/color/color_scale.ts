@@ -92,7 +92,7 @@ export class CategoricalColorScale {
   }
 }
 
-/** A reasonably distinct default palette (extends the original 8-color set). */
+/** A reasonably distinct default palette. */
 export const DEFAULT_PALETTE = [
   "#5c7cfa", "#12b886", "#f08c00", "#e64980",
   "#22b8cf", "#845ef7", "#82c91e", "#fa5252",

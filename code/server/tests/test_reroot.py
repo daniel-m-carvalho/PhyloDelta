@@ -1,4 +1,4 @@
-"""Re-rooting a stored tree on the branch above a node (§56).
+"""Re-rooting a stored tree on the branch above a node.
 
 The promises being tested, each the property a re-rooted comparison rests on:
 every leaf-to-leaf distance is unchanged, the result is a rooted binary tree
@@ -24,6 +24,8 @@ from phylodelta.trees.normalise import (
     resolve_trifurcating_root,
     suppress_unary,
 )
+
+from phylodelta.trees.newick_writer import to_newick
 
 
 def _random_tree(n_leaves: int, rng: random.Random, lengths: bool = True) -> str:
@@ -109,7 +111,6 @@ def test_the_result_is_a_rooted_binary_tree_the_store_accepts(seed):
 
 def test_the_store_round_trip_keeps_the_rerooted_tree_as_it_is():
     """Re-ingest of a re-rooted tree changes nothing: it is already canonical."""
-    from phylodelta.trees.newick_writer import to_newick
 
     t = parse_newick(_random_tree(30, random.Random(9)))
     r = reroot(t, _rerootable(t)[5])
@@ -244,7 +245,7 @@ def test_the_real_vibrio_tree_reroots_and_keeps_its_distances(datasets_dir):
 
 
 def test_a_reroot_that_would_overflow_the_depth_column_is_refused():
-    """Depth is u16; a re-root can make a tree deeper than it was (audit, 2026-11-14).
+    """Depth is u16; a re-root can make a tree deeper than it was.
 
     Two caterpillars of 33,000 under one root are 33,001 deep, which the parser
     accepts. Rooted at the bottom of one, the far end of the other is ~66,000

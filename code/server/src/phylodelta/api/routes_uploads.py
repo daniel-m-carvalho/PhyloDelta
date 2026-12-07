@@ -1,13 +1,13 @@
 """Accepting comparison bundles, and reporting on them.
 
-A comparison arrives in **one request** (§21): both trees and, where the
+A comparison arrives in **one request**: both trees and, where the
 species differ, both typing tables. One request because a comparison is the
 unit the user is asking for — uploading half of one leaves a state with no
 meaning, and a multi-step upload would have to invent a session to hold the
 halves together.
 
 The request does not compute anything. Ingesting a 500k-node tree and building
-its correspondence is seconds to minutes (§15), which is not a thing to do
+its correspondence is seconds to minutes, which is not a thing to do
 while a connection is held open and a proxy's read timeout runs. So the
 endpoint does exactly three things — receive the bytes, check they are
 plausible, record a `pending` row — and returns **202 Accepted**, which is the
@@ -53,9 +53,8 @@ DEFAULT_UPLOAD_METRICS = ["rf"]
 def _validated_metrics(raw: str | None) -> list[str]:
     """Parse the requested metric names, or refuse with the list that exists.
 
-    Refusing by name is the whole point: a typo that silently fell back to the
-    default would produce a comparison the user did not ask for and cannot tell
-    apart from one they did, minutes later and in a different process.
+    A typo that silently fell back to the default would produce a comparison
+    the user did not ask for and cannot tell apart from one they did.
     """
     wanted = [name.strip() for name in (raw or "").split(",") if name.strip()]
     if not wanted:
@@ -151,14 +150,13 @@ def upload_comparison(
     """Receive a bundle and record it as pending.
 
     The metric choice is validated **first**, before any bytes are read: the
-    names are in the request, so refusing an unknown one after streaming a
-    hundred megabytes to disk would be work spent to reach an answer that was
-    available immediately.
+    names are in the request, so an unknown one is refused before streaming a
+    hundred megabytes to disk.
 
     Defined with `def` rather than `async def` on purpose: reading an upload is
     blocking file I/O, and FastAPI runs a sync endpoint on a threadpool. In an
     `async def` the same reads would stall the event loop for every other
-    request in the process — with 75 MB bundles, visibly.
+    request in the process.
     """
     chosen = _validated_metrics(metrics)
 
@@ -232,8 +230,7 @@ def _metric_errors(record) -> dict[str, str]:
 
     Guarded rather than trusted: the column is JSON written by the worker, and a
     status poll must not 500 because a row predates the column or holds something
-    unexpected. A malformed value is reported as no failures, which is what the
-    caller would have seen before this existed.
+    unexpected. A malformed value is reported as no failures.
     """
     raw = getattr(record, "metric_errors", None)
     if not raw:
@@ -248,7 +245,7 @@ def _metric_errors(record) -> dict[str, str]:
 
 
 def _isolate_report(record) -> dict[str, dict]:
-    """The row's per-side isolate join report (§47), guarded as above."""
+    """The row's per-side isolate join report, guarded as above."""
     raw = getattr(record, "isolate_report", None)
     if not raw:
         return {}
@@ -280,7 +277,7 @@ def comparison_status(
     record = db.comparison_for(owner, comparison_id)
     if record is None:
         # Same 404 for "not yours" as for "no such id" — see api/access.py —
-        # unless this owner replaced it by re-rooting (§56).
+        # unless this owner replaced it by re-rooting.
         raise comparison_missing(owner, comparison_id, "GET /api/v1/datasets lists what you have.")
     requested = [m for m in (record.metrics or "").split(",") if m]
     # What the store actually holds, not what the row hoped for. A metric that
@@ -322,7 +319,7 @@ def reroot_comparison(
     owner: str = Depends(current_owner),
     comparison_id: str = Path(description="The comparison whose tree to re-root."),
 ) -> RerootAccepted:
-    """Re-root the left or right tree and compute the comparison again (§56).
+    """Re-root the left or right tree and compute the comparison again.
 
     Every metric here is rooted, so the result is a new comparison with new
     ids, built by the worker from the two trees written out as Newick, with the
@@ -362,7 +359,7 @@ def delete_comparison(
     metric: str | None = Query(
         None,
         description=(
-            "Remove only this metric's comparison of the pair (§52). The pair, "
+            "Remove only this metric's comparison of the pair (§8.7). The pair, "
             "its trees and its other metrics stay; if it has no other, the whole "
             "comparison goes, as without this."
         ),
@@ -371,7 +368,7 @@ def delete_comparison(
     """Remove a comparison, its trees and its typing data.
 
     **This is the only way data leaves.** There is no expiry clock and no
-    quota: a comparison lives until someone deletes it (§26). A sweep that
+    quota: a comparison lives until someone deletes it. A sweep that
     removed results on a timer would risk taking one out from under work in
     progress, which on a single research VM is the worse failure.
 

@@ -29,7 +29,7 @@ import type { TreeOperator } from "./operator";
  *  - `"categories"` — paint **every leaf** the colour of the category
  *    `categoryOf` gives it, and key those colours in the legend. For a metric
  *    whose answer per leaf is one of a few states rather than a magnitude —
- *    moved leaves (§46): kept, moved, or not in the other tree. Branches are
+ *    moved leaves: kept, moved, or not in the other tree. Branches are
  *    left as the tree drew them, so one presentation is on screen at a time.
  *    Internal nodes are not painted; their category's `label` is still the
  *    hover text, which is how a collapsed clade can say what it holds.
@@ -166,11 +166,11 @@ export interface ComparisonOptions {
    * Keep the node marked, steadily, once it has flashed (default false), until
    * {@link ComparisonOperator.clearHighlight} or the next `highlightByKey`.
    *
-   * The temporary default was right for a mark the view leaves behind unasked.
-   * It was wrong for one the user asked for: in use, the leaf was lost the
-   * moment the flashing stopped, while the eye was still going back and forth
-   * between the panels. A consumer turning this on should give the user a
-   * visible way to clear it — the mark is theirs, not the view's.
+   * A temporary mark suits one the view leaves behind unasked. For one the user
+   * asked for, the leaf would be lost the moment the flashing stops, while the
+   * eye is still going back and forth between the panels. A consumer turning
+   * this on should give the user a visible way to clear it — the mark is
+   * theirs, not the view's.
    */
   persistHighlight?: boolean;
   /**
@@ -283,7 +283,7 @@ export class ComparisonOperator implements TreeOperator {
   /**
    * The located node, by **key**, not by graph id. Ids are minted by layout
    * and re-minted on every re-layout (a resize, a layout switch, a re-slice),
-   * so a mark held by id silently moved to another node or vanished; a key
+   * so a mark held by id would silently move to another node or vanish; a key
    * names the same node through all of them.
    */
   private highlightedKey: string | null = null;
@@ -574,8 +574,8 @@ export class ComparisonOperator implements TreeOperator {
 
     // Navigation highlight overrides coloring while blinking.
     // Not when something else draws this node's mark — a collapsed clade, whose
-    // marker is hidden in favour of its wedge. Lighting the marker there put a
-    // magenta ball where the user expected the triangle to change colour.
+    // marker is hidden in favour of its wedge; lighting the marker there would
+    // put a ball beside the triangle instead of recolouring it.
     if (this.blinkOn && !this.markDrawnElsewhere && this.isHighlighted(node)) {
       const size = (result.size as number) || 4;
       result = { ...result, color: this.highlightColor, size: size + 4, zIndex: 10 };
@@ -688,9 +688,9 @@ export class ComparisonOperator implements TreeOperator {
    *
    * The node marker is not always what represents a node on screen: a
    * collapsed clade's marker is hidden and a wedge drawn in its place
-   * ({@link CladeShapePresenter}). A mark painted on the hidden marker
-   * resurrected it as a magenta ball beside the triangle, when the triangle
-   * itself is the thing to recolour.
+   * ({@link CladeShapePresenter}). A mark painted on the hidden marker would
+   * resurrect it as a ball beside the triangle, when the triangle itself is
+   * the thing to recolour.
    *
    * `drawer` is called whenever the mark moves or blinks, with the marked
    * graph id (or null) and the colour to show (null in an off-phase or once
@@ -931,7 +931,7 @@ export class ComparisonOperator implements TreeOperator {
       justifyContent: "space-between",
       marginTop: "2px",
     } as CSSStyleDeclaration);
-    // As text, not markup: the labels may now come from a metric's manifest,
+    // As text, not markup: the labels may come from a metric's manifest,
     // which is configuration the library has never seen.
     for (const text of this.legendLabels) {
       const span = document.createElement("span");

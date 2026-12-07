@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A category's colour is chosen from its legend swatch (§43).
+ * A category's colour is chosen from its legend swatch.
  */
 
 import { act } from "react";

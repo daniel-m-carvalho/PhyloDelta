@@ -21,6 +21,8 @@ from phylodelta.trees.succinct_store import (
     write_succinct_tree,
 )
 from phylodelta.trees.summarise import Summariser, flatten
+import json
+from phylodelta.trees import succinct_store
 
 pytestmark = pytest.mark.skipif(
     not native.available(),
@@ -127,7 +129,7 @@ def test_slicing_into_a_wedge_is_identical(real_store, tmp_path):
 
 
 def test_whole_columns_agree_when_materialised(tmp_path):
-    """Used by full-tree folds; honest about reconstructing rather than holding."""
+    """Used by full-tree folds; reconstructed rather than held."""
     arrays = parse_newick("(((A,B),C),(D,(E,F)));")
     columnar, succinct = both_stores(tmp_path, arrays)
     np.testing.assert_array_equal(succinct.subtree_end, np.asarray(columnar.subtree_end))
@@ -141,12 +143,11 @@ def test_it_is_smaller_than_the_columnar_store(real_store, tmp_path):
     write_succinct_tree(tmp_path / "s", columnar.to_arrays(), columnar.meta)
     succinct = read_succinct_tree(tmp_path / "s")
     ratio = store_bytes(real_store / "trees" / "vibrio-upgma") / succinct.size_bytes()
-    # ~2.2x with labels stored as strings; §12.3 records the full accounting.
+    # ~2.2x with labels stored as strings.
     assert ratio > 2.0, f"only {ratio:.1f}x"
 
 
 def test_format_version_mismatch_is_refused(tmp_path):
-    import json
 
     arrays = parse_newick("((A,B),C);")
     both_stores(tmp_path, arrays)
@@ -160,7 +161,6 @@ def test_format_version_mismatch_is_refused(tmp_path):
 
 def test_it_says_so_when_the_extension_is_missing(tmp_path, monkeypatch):
     """The columnar store needs no compiler; this one does, and must say so."""
-    from phylodelta.trees import succinct_store
 
     monkeypatch.setattr(succinct_store, "extension", lambda: None)
     with pytest.raises(NativeRequired, match="native/build.sh"):

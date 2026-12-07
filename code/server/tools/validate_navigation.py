@@ -4,7 +4,7 @@ Calls the real route functions, so what is checked is what ships.
 
     validate_navigation.py <pair> <left> <right> [metric]
 
-With a metric whose correspondence is its own (§52), the jumps follow that
+With a metric whose correspondence is its own, the jumps follow that
 metric's `corresponds` instead of the shared one's.
 """
 import sys
@@ -135,9 +135,8 @@ def check_jumps(pair_id, left_id, right_id, L, R, shared, metric=None):
             if got.leaves != int(dst.leaf_count[anc]):
                 bad(f"{dst_id}: ancestor {anc} reported {got.leaves} leaves, "
                     f"tree says {int(dst.leaf_count[anc])}")
-            # `> 1` was too weak a check and let the actual complaint through:
-            # a two-leaf clade is two dots and a line, which says the leaf
-            # exists and nothing about where it sits. The floor is the promise.
+            # The floor, not merely `> 1`: a two-leaf clade says the leaf
+            # exists and nothing about where it sits.
             if got.leaves < MIN_LEAVES and not got.reached_root:
                 bad(f"{dst_id}: jump from {src_id} leaf {leaf} lands on "
                     f"{got.leaves} leaves, under the {MIN_LEAVES}-leaf floor")

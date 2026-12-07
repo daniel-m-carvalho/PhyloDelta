@@ -1,4 +1,4 @@
-"""Triplet distance, and its own correspondence (§54).
+"""Triplet distance, and its own correspondence.
 
 What is promised, and tested here:
 

@@ -1,20 +1,13 @@
 /**
  * Typing data for the leaves currently on screen.
  *
- * **Only for what is displayed.** A slice shows tens of leaves out of tens of
- * thousands, and the composition of the rest is not needed to draw it — so the
- * request carries the visible sequence types and nothing else. This is the
- * bargain the tree slicing already makes, applied to the metadata.
+ * Only the displayed leaves are requested: a slice shows tens of leaves out of
+ * tens of thousands, so the request carries just the visible sequence types.
  *
- * **More than one column can be shown at once**, and the segments are merged
- * into one bar (user's choice, 2026-09-24). One consequence, recorded here
- * because it is not visible from the screen: the backend segments by a single
- * column per request and every isolate appears in every column, so an isolate
- * is counted once *per selected column*. Showing two columns makes a bar twice
- * as long as the leaf's isolate count. Lengths stay comparable **between
- * leaves** — every leaf is inflated by the same factor — but they do not read
- * as "how many isolates". The user asked for the on-screen note about this to
- * be removed; the behaviour is deliberate, not a defect.
+ * Several columns can be shown at once, merged into one bar. The backend
+ * segments by one column per request and every isolate appears in every
+ * column, so an isolate is counted once per selected column: bar lengths are
+ * comparable between leaves, but are not isolate counts.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -66,8 +59,8 @@ export function datumFor(composition: LeafComposition | undefined) {
     .filter((segment) => segment.count > 0)
     .map((segment) => ({ key: segment.value, value: segment.count }));
   // A leaf with no segments gets no datum: handed one, the library falls back
-  // to keying the bar by the *leaf identifier*, which turned sequence types
-  // into colour categories of their own.
+  // to keying the bar by the *leaf identifier*, making sequence types colour
+  // categories of their own.
   if (segments.length === 0) return undefined;
   return { total: composition.total, segments };
 }
@@ -134,26 +127,14 @@ export function useTypingData(
   /**
    * The request that failed, so it is not immediately reissued.
    *
-   * A failed fetch sets `error`, which re-renders, which can bring the effect
-   * back round to the same request — and with the backend unreachable that
-   * repeats for as long as the page is open. Observed in the field as panels
-   * "shaking constantly": not a layout problem at all, but this component
-   * re-rendering on every failure, with the console showing the same
-   * `compositions` request dozens of times.
+   * A failed fetch sets `error`, which re-renders; this keeps a re-render from
+   * reissuing the same request against a backend that is down. Keyed by the
+   * request rather than a boolean, so it stops a *repeat* and not a *retry*:
+   * different columns, different leaves, or toggling typing off and on are
+   * tried again.
    *
-   * Keyed by the request rather than a boolean, so this stops a *repeat* and
-   * not a *retry*: choosing different columns, navigating to different leaves
-   * or toggling typing off and on all produce a different key and are tried
-   * again. What cannot happen is the same request going out twice with nothing
-   * having changed in between.
-   *
-   * **This is defence in depth, not the fix.** The fix is the dependency list
-   * below: with `labels` and `segmentKeys` removed, a failure no longer brings
-   * the effect back round at all, and removing this guard breaks no test. It is
-   * kept because the failure it prevents is a request storm from every open
-   * browser against a backend that is already down, and because React's
-   * StrictMode double-invokes effects in development. If it ever has to earn
-   * its place, that is the argument — not a test.
+   * Defence in depth: the dependency list below already keeps a failure from
+   * re-running the effect.
    */
   const failedRequest = useRef<string | null>(null);
 
@@ -216,10 +197,8 @@ export function useTypingData(
       live = false;
     };
     // `labels` and `segmentKeys` are deliberately absent: `labelKey` and
-    // `columnKey` are their joined forms, and comparing those by VALUE is the
-    // whole point. Listing the arrays as well puts identity back in, so a
-    // re-render holding an equal-but-new array refetches for no reason — which
-    // is how a single failure became a request loop.
+    // `columnKey` are their joined forms, compared by VALUE. Listing the arrays
+    // would make an equal-but-new array refetch, and a failure loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, isolateSet, columnKey, labelKey]);
 
@@ -234,8 +213,7 @@ export function useTypingData(
   }, [byLeaf]);
 
   // Memoised: consumers put this in effect dependencies, and a fresh object
-  // every render made such an effect run every render — one that also set
-  // state looped until the page died.
+  // every render would re-run such an effect every render.
   return useMemo(
     () =>
       enabled

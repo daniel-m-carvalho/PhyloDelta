@@ -1,6 +1,6 @@
 """Filtered composition queries over the isolate store.
 
-The shape the frontend needs (settled earlier as "model C"): **one key segments
+The shape the frontend needs: **one key segments
 and colours, the others filter**. A leaf's bar is divided by the segmenting
 key's values, counting only isolates that pass every filter.
 
@@ -30,8 +30,7 @@ class UnknownValue(ValueError):
 @dataclass(frozen=True, slots=True)
 class Segment:
     #: None for isolates whose value for the segmenting key is blank -- a real
-    #: and common state (11,699 of 26,629 vibrio rows have no Source Niche), and
-    #: distinct from a zero count.
+    #: and common state, distinct from a zero count.
     value: str | None
     count: int
 
@@ -43,7 +42,7 @@ class LeafComposition:
     total: int
     #: Isolates for this leaf before filtering. `total == 0 < available` means
     #: "filtered out"; `available == 0` means the leaf has no isolate data at
-    #: all, which is true of 3.9% of vibrio leaves and 10.9% of clostridium's.
+    #: all.
     available: int
     segments: list[Segment] = field(default_factory=list)
 
@@ -83,7 +82,7 @@ def compositions(
 
     Isolate rows for one sequence type are contiguous (the store is sorted by
     ST), so gathering the rows for a slice's worth of leaves is a handful of
-    range reads rather than a scan of 38,597 rows.
+    range reads rather than a scan of every row.
     """
     if segment_by not in reader.meta.facet_by_name:
         raise UnknownFacet(segment_by)

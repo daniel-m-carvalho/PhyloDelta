@@ -7,17 +7,17 @@ different owners:
     store/pairs/{pair}/{metric}/         whatever that metric declared
 
 **Correspondence is written once per pair**, not once per metric. It is the
-expensive half (the best-match search is 12.6 s of the 13 s a pair takes) and it
-is identical whichever distance is being computed, so computing it per metric
-would multiply the cost of adding one. It also means ``order=difference``
+expensive part of a pair and identical whichever distance is being computed,
+so computing it per metric would multiply the cost of adding one. It also means
+``order=difference``
 navigation, which ranks by ``similarity``, is metric-independent.
 
 **A metric's directory holds only what that metric produced.** Zero columns is
 valid; a geodesic distance contributes a number and nothing per node, and is
 still fully usable because the client colours from correspondence.
 
-Cost, measured on the vibrio pair: correspondence is 8 B/node/side
-(4 similarity + 4 corresponds) and RF adds 1 B/node/side (``exact``).
+Correspondence is 8 B/node/side (4 similarity + 4 corresponds); RF adds
+1 B/node/side (``exact``).
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from ..trees.correspondence import Correspondence
 from ..trees.newick import TreeArrays
 from .columns import ColumnReader, read_header, write_side
 from .contract import MetricResult
+from . import registry
 
 #: Bumped when either on-disk layout changes in a way a reader must notice.
 FORMAT_VERSION = 2
@@ -156,30 +157,23 @@ class PairMeta:
     notes: dict = field(default_factory=dict)
     created: str = ""
     #: The version the metric's manifest declared when this was computed.
-    #: Empty for pairs written before the field existed, which are exactly the
-    #: ones that may hold a superseded definition — see `_check_metric_version`.
+    #: Empty for pairs written before the field existed — see
+    #: `_check_metric_version`.
     metric_version: str = ""
 
 
 #: Declared metric versions, resolved once per process.
 #:
-#: `registry.discover()` globs the plugins directory and re-parses every
-#: manifest, which is 0.158 ms — fine where it is called once per build, and not
-#: fine here: this check runs on every `read_pair`, so every comparison slice
-#: request was paying it, about 10% of a 1.6 ms slice (§34.12) to be told the
-#: same thing every time. A plug-in's declared version cannot change under a
-#: running process without the files changing, and that is a restart.
-#:
-#: Deliberately NOT a cache inside `discover()`. Builds, uploads and the
-#: manifest tests all want a fresh read, and making the shared function stateful
-#: to speed up one caller would be the wrong trade.
+#: `registry.discover()` re-parses every manifest, which is a noticeable share
+#: of a slice request, and this check runs on every `read_pair`. A plug-in's
+#: version cannot change without a restart. Not cached inside `discover()`,
+#: because builds, uploads and tests want a fresh read.
 _declared: dict[str, str] | None = None
 
 
 def _declared_versions() -> dict[str, str]:
     global _declared
     if _declared is None:
-        from . import registry
 
         _declared = {
             name: str(m.raw.get("version", "")) for name, m in registry.discover().items()
@@ -190,10 +184,8 @@ def _declared_versions() -> dict[str, str]:
 class MetricVersionMismatch(ValueError):
     """A stored result computed by a different version of its metric.
 
-    Its own type so the API can refuse it by name. As a bare `ValueError` it
-    reached the browser as a 500 with nothing in it: a deployment updated
-    without rebuilding showed every comparison as "Internal Server Error",
-    while the message saying exactly what to run sat in the server log.
+    Its own type so the API can refuse it by name, telling the client what to
+    rebuild rather than returning an empty 500.
     """
 
 
@@ -204,9 +196,7 @@ def _check_metric_version(raw: dict, directory: Path) -> None:
     numbers*. They are separate failures: rf v1 and v2 write byte-identical
     files and differ only in what the scalar means, so a layout check cannot
     see it and a reader that trusted the bytes would serve a v1 distance under
-    a v2 label. That happened once in the other direction — the `rf` scalar was
-    half the symmetric difference while every document called it RF (§34.19) —
-    and the whole cost of that was that nothing refused.
+    a v2 label.
 
     Unknown metrics are not refused: a pair may legitimately hold a metric this
     build does not carry (a plug-in removed, a subprocess tool absent), and
@@ -282,7 +272,6 @@ def write_pair(
         columns = values.columns if values is not None else {}
         schema[side] = write_side(directory, side, columns, arrays.n_nodes)
 
-    from . import registry
 
     manifest = registry.discover().get(result.name)
     version = str(manifest.raw.get("version", "")) if manifest else ""

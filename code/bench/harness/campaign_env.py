@@ -1,11 +1,10 @@
 """The Environment block, read from the machine, and the refusal to measure.
 
 `start` runs before anything is measured and stops the campaign unless this is a
-clean checkout of the tag `v<VERSION>`. Table 23 went out on "b31de35 + uncommitted
-changes", and a commit that names code nobody can check out is not a provenance.
-Everything a table says about how it was made is recorded here, so the tables can
-be regenerated later, from any checkout, and still name the commit that measured
-them.
+clean checkout of the tag `v<VERSION>`: a commit with uncommitted changes names
+code nobody can check out. Everything a table says about how it was made is
+recorded here, so the tables can be regenerated later, from any checkout, and
+still name the commit that measured them.
 
 `finish` reads it all again and refuses if anything moved during the run. Chrome
 updates itself, and a campaign that spans an update is two campaigns.

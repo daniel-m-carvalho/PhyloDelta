@@ -4,13 +4,11 @@ A comparison row *is* its own queue entry (see `models.Comparison`). What this
 module adds is the four operations a worker needs, shaped so that running more
 than one worker is safe.
 
-**Why a database queue and not Redis, Celery or RQ.** §18 settled that a module
-owns its storage and that the whole backend still runs from `uv sync` and a
-directory. A broker would be a second service to install, configure and keep
-alive, bought for a workload of at most a few jobs per minute. The database is
-already there, already has the row, and already has the transaction — and the
-same code runs unchanged on SQLite and PostgreSQL, which is the substitution
-§18 promised.
+**Why a database queue and not Redis, Celery or RQ.** The backend owns its
+storage and runs from `uv sync` and a directory. A broker would be a second
+service to install, configure and keep alive, for a workload of at most a few
+jobs per minute. The database already has the row and the transaction, and the
+same code runs unchanged on SQLite and PostgreSQL.
 
 **Why claiming is an UPDATE and not a SELECT.** The tempting version reads the
 oldest pending row and then marks it running. Between those two statements
@@ -142,7 +140,7 @@ def finish(
     They are recorded so the API can say which are missing and why, instead of
     the absence being the only evidence.
 
-    ``isolate_report`` is the same idea for typing data (§47): per side, how
+    ``isolate_report`` is the same idea for typing data: per side, how
     the table met its tree, or why it was not used.
     """
     with session() as active:

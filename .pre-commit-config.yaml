@@ -1,5 +1,5 @@
 # Checks run by git before a commit, and the test suites before a push
-# (DECISIONS §49). Once per clone:
+# (DECISIONS §30.3). Once per clone:
 #
 #   uvx pre-commit install        # installs both hooks (default_install_hook_types)
 #

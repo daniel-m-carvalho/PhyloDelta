@@ -1,4 +1,4 @@
-"""Reading an isolate table: TSV or CSV, and its header checked (§47).
+"""Reading an isolate table: TSV or CSV, and its header checked.
 
 One reader for the two places a table is read: the upload, which checks the
 header the moment the bytes arrive, and the ingest, which reads every row. Two
@@ -7,9 +7,9 @@ accept a key the worker then could not find.
 
 **The delimiter is decided by the first line**, the same rule as the browser's
 header reader (``web/src/upload/tableHeader.ts``): a tab anywhere in it is TSV,
-otherwise CSV. Not ``csv.Sniffer`` -- it guesses from a sample and has been
-seen choosing a space or a letter; a rule the user can predict, and the client
-applies identically, is worth more than a cleverer guess. A CSV with a tab
+otherwise CSV. Not ``csv.Sniffer``, which guesses from a sample and can pick a
+space or a letter; a rule the user can predict, and the client applies
+identically, is worth more than a cleverer guess. A CSV with a tab
 inside a quoted header name would be read as TSV; such a header refuses below
 rather than joining on the wrong column.
 

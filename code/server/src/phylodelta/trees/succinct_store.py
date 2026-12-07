@@ -5,19 +5,11 @@ use: a bit vector of 2 bits per node, plus rank/select support. What it holds is
 *topology*; labels and branch lengths sit beside it in ordinary columns, because
 they are data the succinct structure has no notion of and the API must serve.
 
-Measured on the vibrio trees (§12.3), and stated carefully because the flattering
-number is easy to quote by mistake:
-
-* topology alone: **0.34 B/node**, against 14.00 B/node of columns — 41x
-* like-for-like, counting labels and branch lengths that must be served either
-  way: **6.34 B/node against 24.70** — **3.9x**
-
-The second is the honest figure. §2.1 predicted ~4x before any of it was built.
+Counting labels and branch lengths, which must be served either way, it is
+about 4x smaller than the columnar store (topology alone is far smaller still).
 
 What this costs is time: the columnar store *holds* answers where this one
-*computes* them (`num_leaves` over 35,291 nodes is 3.2 ms against 0.2 ms). That
-is the paper's own reported trade-off, reproduced on a dataset it did not use —
-and at slice scale, a few hundred nodes, it is invisible.
+*computes* them. At slice scale, a few hundred nodes, that is invisible.
 
 Serving is per node, never by column
 ------------------------------------
@@ -106,7 +98,7 @@ class SuccinctTreeReader:
         self._label_bytes: np.ndarray | None = None
         self._label_offsets: np.ndarray | None = None
         # sdsl works in bit-vector positions; this store's node ids are
-        # pre-order indices, as everything else in the project is (§1.1).
+        # pre-order indices, as everything else in the project is.
         self._position: dict[int, int] = {}
 
     # --- position mapping --------------------------------------------------

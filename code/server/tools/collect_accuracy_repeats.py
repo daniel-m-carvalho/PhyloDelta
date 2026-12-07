@@ -1,6 +1,6 @@
-"""The same accuracy pair, run again: how much of Table 5 is one draw (§34.22).
+"""The same accuracy pair, run again: how much of Table 5 is one draw.
 
-phylo.io's comparison is not deterministic (§34.4): the same two trees give a
+phylo.io's comparison is not deterministic: the same two trees give a
 different set of missed clades on every run. The campaign's `accuracy` step runs
 it once per size; its `accuracy_repeats` step runs 2,500 leaves four more times,
 each to its own files, and this collects the five into `accuracy_repeats.json`:

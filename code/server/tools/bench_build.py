@@ -1,10 +1,9 @@
 """What a build really did, read back from the pair it produced.
 
 `PHYLODELTA_THREADS` is read by the worker, which the measuring tools neither
-start nor control, so an argument saying how many threads ran only ever labels
-the result. One such label stood for three days on a run that had used one
-thread (§34.8). Every tool now asks the pair, and refuses rather than writes
-when the answer is not what was asked for, or when there is no answer.
+start nor control, so an argument saying how many threads ran only labels the
+result. The tools ask the pair instead, and refuse rather than write when the
+answer is not what was asked for, or when there is no answer.
 """
 
 from __future__ import annotations

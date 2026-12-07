@@ -23,12 +23,10 @@ def _dir_from_env(var: str, default: Path) -> Path:
 #: Read-only source data: the Newick trees and the isolate TSVs.
 DATASETS_DIR = _dir_from_env("PHYLODELTA_DATASETS", _REPO_ROOT / "datasets")
 
-#: The species the demo is built from (§41). `datasets/gen_trees` is also where
-#: a tree gets dropped to try it, and anything matching the filename pattern
-#: was loaded and compared with everything else — a *Staphylococcus* tree put
-#: there would have been paired with vibrio and clostridium on the home page,
-#: matching sequence-type numbers that mean nothing across species. Other
-#: trees are compared by uploading them. Comma-separated to override.
+#: The species the demo is built from. Other trees dropped in
+#: `datasets/gen_trees` are not loaded, so they are not paired with the demo
+#: on sequence-type numbers that mean nothing across species; they are compared
+#: by uploading them. Comma-separated to override.
 DEMO_SPECIES: tuple[str, ...] = tuple(
     part.strip()
     for part in os.environ.get("PHYLODELTA_DEMO_SPECIES", "vibrio,clostridium").split(",")
@@ -97,7 +95,7 @@ def parse_size(text: str) -> int:
 
 
 def metric_memory() -> int | None:
-    """Bytes one metric run may use beyond what the worker already holds (§50).
+    """Bytes one metric run may use beyond what the worker already holds.
 
     A metric that declares a memory estimate (`limits.memory` in its
     metric.json) is declined when the estimate is over this. Set with

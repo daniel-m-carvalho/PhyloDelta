@@ -62,12 +62,8 @@ export default class FakeSigma {
   }
 
   /**
-   * Camera state, held rather than fabricated per call.
-   *
-   * It used to return a fresh `{x: 0.5, …}` every time and swallow `setState`,
-   * which made any camera behaviour untestable — a pan and a no-op looked
-   * identical. The recentring guard is exactly that kind of behaviour, so the
-   * fake has to remember what it was told.
+   * Camera state, held rather than fabricated per call, so a test can tell a
+   * pan from a no-op (the recentring guard depends on that).
    */
   cameraState: { x: number; y: number; angle: number; ratio: number } = {
     x: 0.5,

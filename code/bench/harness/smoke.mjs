@@ -1,6 +1,6 @@
 /**
- * Day-1 de-risking spike: can phylo.io be driven headlessly at all?
- * Everything downstream depends on this, so it runs first and alone.
+ * Can phylo.io be driven headlessly at all? Everything downstream depends on
+ * this, so it runs first and alone.
  */
 import { launch } from "./browser.mjs";
 import { start } from "./serve.mjs";

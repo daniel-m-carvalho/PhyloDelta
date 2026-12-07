@@ -1,4 +1,4 @@
-"""Find nodes by name (§37).
+"""Find nodes by name.
 
 The client cannot do this. It holds a tree only as the slice it asked for —
 fifty to two hundred nodes — so a name behind a wedge is not there to be found,
@@ -8,19 +8,16 @@ project exists to avoid.
 **Every node with a real label, not only leaves.** In these trees a label is a
 sequence type, and a tree format that puts STs on *internal* nodes — goeBURST,
 whose files open `((9080,24265)8808, …` — would have searching leaves only
-answer "not in this tree" for an ST that is in it. goeBURST is not ingested
-(§1.8), and none of the three served trees names an internal node once stored
-— vibrio-nj's file calls its root `211`, and suppressing that unary root drops
-the name — so today this changes nothing. It is what keeps an uploaded tree
-that does name ancestors from being searched wrongly. An unnamed node — `""`, or the `_` the NJ and UPGMA files
-write for one — is not a name and is never matched.
+answer "not in this tree" for an ST that is in it, so an uploaded tree that
+names ancestors is searched correctly. An unnamed node — `""`, or the `_` the
+NJ and UPGMA files write for one — is not a name and is never matched.
 
 **Exact first, then "starts with".** What the panels draw is the label as
 stored, so typing what is on screen must find it, and first. A prefix match
 comes after it for a mistyped or half-remembered name, shortest first, so `12`
 lists `120` before `1200` — numeric order for numeric STs without parsing
-anything as a number. "Contains" was considered and left out: for numbers it
-mostly adds noise (`1203` inside `11203`, `51203`).
+anything as a number. No "contains": for numbers it mostly adds noise (`1203`
+inside `11203`, `51203`).
 
 **Case-insensitive.** These labels are digits, where it changes nothing; for an
 uploaded tree with names in it, `vc_` not finding `VC_` would be a miss nobody
@@ -52,7 +49,7 @@ class Match:
 @dataclass(frozen=True)
 class Found:
     matches: list[Match]
-    #: Every match, not just those returned — so a client can say "20 of 8,758" (`1` on vibrio-upgma).
+    #: Every match, not just those returned — so a client can say "20 of 8,758".
     total: int
     #: Of `total`, how many are the name exactly. More than one is possible:
     #: leaves are unique within a pairable tree, internal labels need not be.

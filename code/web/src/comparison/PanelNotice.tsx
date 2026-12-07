@@ -1,5 +1,5 @@
 /**
- * Why a panel did not move, said inside that panel (§37.8).
+ * Why a panel did not move, said inside that panel.
  *
  * One place for every jump that could not land: a search whose name is in the
  * other tree only, a menu jump to a leaf with no counterpart, a request that

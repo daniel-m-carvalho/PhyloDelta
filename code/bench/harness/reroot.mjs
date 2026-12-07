@@ -1,5 +1,5 @@
 /**
- * Re-rooting: from the action to the re-rooted comparison on screen (§34.24, §56).
+ * Re-rooting: from the action to the re-rooted comparison on screen.
  *
  * Both tools have to compute the comparison again after a re-root — every
  * metric here, and phylo.io's similarity, is rooted — so this measures what the
@@ -13,7 +13,7 @@
  * later. Measured where its comparison completes; a load whose comparison never
  * completes has nothing to re-root and is reported as such.
  *
- * **PhyloDelta** builds a new comparison on the server (§56): the clock covers the
+ * **PhyloDelta** builds a new comparison on the server: the clock covers the
  * request, the build, the app's own polling, and opening the new comparison
  * until both panels report a slice, which carries its similarity values. It
  * starts from `window.__phylodeltaApp.reroot`, the path the confirm button in
@@ -38,7 +38,7 @@ const BENCH = join(HERE, "..");
 const PORT = 8096;
 const VIEWPORT = { width: 1440, height: 900 };
 
-//: Runs per rung per tool, each in a fresh browser (§34.24).
+//: Runs per rung per tool, each in a fresh browser.
 const RUNS = Number(process.env.BENCH_LOADS || 5);
 //: phylo.io's first comparison, and then its re-rooted one, are each given this.
 const COMPARE_MS = 600_000;
