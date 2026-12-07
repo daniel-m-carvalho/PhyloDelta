@@ -8,7 +8,7 @@ by pair alone, and each **metric's** own columns. Correspondence is what
 ``order=difference`` ranks by, which is why that navigation mode works for any
 metric — including one that contributes no per-node columns at all.
 
-A metric may also bring a correspondence of its own (§52), stored among its
+A metric may also bring a correspondence of its own, stored among its
 columns under the same two names. ``correspondence_for`` is the one place that
 decides which of the two a request is served from.
 """
@@ -21,6 +21,8 @@ import numpy as np
 
 from .. import config
 from .store import CORRESPONDENCE_DIR, CorrespondenceReader, PairReader
+from ..trees.summarise import divergence_priority
+from . import registry
 
 _lock = threading.Lock()
 _readers: dict[tuple[str, str], PairReader] = {}
@@ -47,7 +49,7 @@ class CorrespondenceNotStored(LookupError):
 
     A result computed before the metric declared it. Refused rather than served
     from the shared correspondence instead: the view would then be coloured by
-    Jaccard while saying it showed the metric's own pairing (§52).
+    Jaccard while saying it showed the metric's own pairing.
     """
 
 
@@ -55,7 +57,6 @@ def declared_correspondence(metric: str) -> str:
     """What a metric's manifest says colours it; ``jaccard`` for one not registered."""
     global _declared
     if _declared is None:
-        from . import registry
 
         _declared = {name: m.correspondence for name, m in registry.discover().items()}
     return _declared.get(metric, "jaccard")
@@ -140,10 +141,9 @@ def divergence_priority_for(
     that declares the shared correspondence ranks the same way, so switching
     between them does not invalidate it and a metric with no per-node columns
     still supports the navigation. A metric's own correspondence ranks by its
-    own similarity (§52): "most different first" then means what that metric
+    own similarity: "most different first" then means what that metric
     calls different. ``source`` is what `correspondence_for` returned.
     """
-    from ..trees.summarise import divergence_priority
 
     name, reader = source if source is not None else ("jaccard", None)
     key = f"{pair_id}/{side}/{name}"

@@ -17,7 +17,7 @@
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
-  "//": "Published entry points are the build in dist/ (npm run build). The `source` condition, listed first, sends the workspace to the TypeScript source instead: the web app enables it in its Vite, Vitest and TypeScript configs, so development needs no build and hot-reloads the library. A consumer outside the repo never sets it and gets dist/. DECISIONS §48.",
+  "//": "Published entry points are the build in dist/ (npm run build). The `source` condition, listed first, sends the workspace to the TypeScript source instead: the web app enables it in its Vite, Vitest and TypeScript configs, so development needs no build and hot-reloads the library. A consumer outside the repo never sets it and gets dist/. DECISIONS §24.5.",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/types/index.d.ts",

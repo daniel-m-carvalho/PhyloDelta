@@ -18,8 +18,8 @@ occupy. Two things fall out of that one layout:
 Why not a library
 -----------------
 ``ete3`` is effectively unmaintained and builds a Python object per node, which
-is exactly the cost being avoided; ``Bio.Phylo`` likewise. Parsing 17.6k leaves
-into flat arrays is ~200 lines and removes a heavy dependency from the hot path.
+is exactly the cost being avoided; ``Bio.Phylo`` likewise. Parsing into flat
+arrays is ~200 lines and removes a heavy dependency from the hot path.
 
 Parsing is **iterative**. Recursion is not safe here: the real trees are deeply
 unbalanced (the vibrio UPGMA tree is 443 levels deep where a balanced tree of
@@ -31,6 +31,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from . import native
+from pathlib import Path
 
 #: Sentinel in ``parent`` for the root. u32 max, so the column stays unsigned.
 NO_PARENT = np.uint32(0xFFFFFFFF)
@@ -219,11 +221,10 @@ def parse_newick_fast(text: str) -> TreeArrays:
 
     The two are checked against each other column for column on every tree in
     the corpus, so this is a speed choice and not a behaviour one. The Python
-    implementation stays the reference: it is what produced the numbers this
-    project reports, and it is what runs where no compiler exists.
+    implementation stays the reference, and is what runs where no compiler
+    exists.
     """
 
-    from . import native
 
     extension = native.extension()
     if extension is None:
@@ -241,7 +242,6 @@ def parse_newick_fast(text: str) -> TreeArrays:
 
 
 def parse_newick_file(path, fast: bool = False) -> TreeArrays:
-    from pathlib import Path
 
     text = Path(path).read_text(encoding="utf-8")
     return parse_newick_fast(text) if fast else parse_newick(text)

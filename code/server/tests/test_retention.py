@@ -1,6 +1,6 @@
 """What removes data, and what it is careful about.
 
-There is no expiry clock and no quota (user, 2026-09-23): a comparison lives
+There is no expiry clock and no quota: a comparison lives
 until someone deletes it. So the two things that remove data are a successful
 job discarding its raw upload, and a user asking.
 """
@@ -17,6 +17,9 @@ from phylodelta.api.app import create_app
 from phylodelta.api.identity import AUTH_HEADER
 from phylodelta.db import jobs as queue
 from phylodelta.precompute.jobs import process_next
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from phylodelta.precompute import jobs as runner
 
 LEFT = b"(((A:0.1,B:0.1):0.1,C:0.2):0.1,D:0.3);"
 RIGHT = b"(((A:0.1,C:0.1):0.1,B:0.2):0.1,D:0.3);"
@@ -40,8 +43,6 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(store):
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     registry.reset_cache()
     registry_pairs.reset_cache()
@@ -159,9 +160,10 @@ def test_deleting_twice_is_a_404_not_an_error(client, store):
 
 
 def test_a_tree_another_comparison_still_uses_is_kept(client, store):
-    """Today nothing shares a tree; the check exists because comparing two
-    datasets you already own is recorded as future work, and without it that
-    change would make deletion destroy the other comparison's data."""
+    """A tree shared by two comparisons survives deleting one of them.
+
+    Nothing shares a tree yet; without this check, a future change that lets
+    two comparisons share trees would make deletion destroy the other's data."""
     comparison_id = upload(client)
     process_next("w1")
     left_id, right_id = comparison_id.split("__")
@@ -193,7 +195,6 @@ def test_deleting_while_it_computes_discards_what_the_worker_built(client, store
     comparison_id = upload(client)
     left_id, right_id = comparison_id.split("__")
 
-    from phylodelta.precompute import jobs as runner
 
     real = runner.run_comparison
 

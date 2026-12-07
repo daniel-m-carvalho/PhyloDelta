@@ -33,7 +33,7 @@ const DENDROGRAM_FILES = [
 ] as const;
 
 /**
- * goeBURST output — **not** a supported representation (README §16).
+ * goeBURST output — **not** a supported representation.
  *
  * These are minimum spanning trees over allelic profiles: nodes are STs, edges
  * are locus differences, and there is no root and no nested clade hierarchy.
@@ -145,7 +145,7 @@ describe("real-data shapes the synthetic trees don't have", () => {
     // These files are one line of many ';'-separated components: a dominant
     // cluster plus thousands of singleton STs. parseNewick keeps only the
     // largest, so most of the forest is silently discarded — one reason
-    // goeBURST needs its own representation rather than this pipeline (§16).
+    // goeBURST needs its own representation rather than this pipeline.
     const text = readFileSync(path.join(DATASET, "vibrio-goeburst-tree.nwk"), "utf8");
     const components = text.split(";").filter((c) => c.trim().length > 0);
     const kept = load("vibrio-goeburst-tree.nwk");

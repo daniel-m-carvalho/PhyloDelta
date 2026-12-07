@@ -1,9 +1,8 @@
 """Ownership, and the seam that decides who is asking.
 
-Two things are being established here, neither of which existed before: that a
-dataset belongs to someone, and that the question "who is this request for" has
-exactly one answer-site. The identity *source* is undecided (DECISIONS.md
-§19.5); everything here is true whichever way that goes.
+Two things are established here: that a dataset belongs to someone, and that
+the question "who is this request for" has exactly one answer-site. Everything
+here holds whatever the identity *source* is.
 """
 
 from __future__ import annotations
@@ -14,6 +13,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from phylodelta import config, db
+from phylodelta.api.app import create_app
+from phylodelta.api.identity import SINGLE_OWNER
+from phylodelta.trees import registry
+from phylodelta.isolates.ingest import ingest_all
+from phylodelta.precompute.pipeline import ingest_trees
+from phylodelta.metrics import registry_pairs
+from phylodelta.isolates import registry as isolate_registry
+from phylodelta.api.auth import PUBLIC_PATHS
+import sqlite3
+from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
+from phylodelta.db.session import _add_missing_columns
 
 
 @pytest.fixture()
@@ -66,7 +76,7 @@ def test_registration_is_idempotent(store):
 
 
 def test_the_store_path_never_names_the_owner(store):
-    """What keeps sharing a new table rather than a data migration (§19.6)."""
+    """What keeps adding sharing a new table rather than a data migration."""
     add("alice", "t1")
     record = db.dataset_for("alice", "t1")
     assert "alice" not in record.store_path
@@ -84,10 +94,8 @@ def test_kinds_are_separable(store):
 def test_the_database_lives_beside_the_store_it_describes(store):
     """Ownership rows are meaningless against a different set of stores.
 
-    Before engines were cached by URL, ingesting into a temporary store wrote
-    its ownership rows into the configured one — so a test run could write to a
-    developer's real database, and tests passed by reading ids that happened to
-    match.
+    Ingesting into a temporary store must write its ownership rows there, not
+    into the configured database.
     """
     assert str(store) in db.database_url()
     add("alice", "t1")
@@ -107,14 +115,12 @@ def test_pointing_at_another_store_yields_another_database(store, tmp_path):
 # --- the identity seam -----------------------------------------------------
 
 def client_for(monkeypatch, auth: str) -> TestClient:
-    from phylodelta.api.app import create_app
 
     monkeypatch.setenv("PHYLODELTA_AUTH", auth)
     return TestClient(create_app())
 
 
 def test_without_auth_everything_belongs_to_one_owner(store, monkeypatch):
-    from phylodelta.api.identity import SINGLE_OWNER
 
     client = client_for(monkeypatch, "none")
     assert client.get("/api/v1/datasets").status_code == 200
@@ -143,11 +149,10 @@ def test_header_mode_requires_the_header(store, monkeypatch):
 def test_a_misconfigured_mode_fails_at_startup(store, monkeypatch):
     """At boot, not on the first request that needed it.
 
-    An unknown mode used to return 500 per request. Building the interceptor
-    when the application is created means the process refuses to start instead
-    of serving traffic in an undefined auth state.
+    Building the interceptor when the application is created means an unknown
+    mode stops the process from starting, rather than serving traffic in an
+    undefined auth state.
     """
-    from phylodelta.api.app import create_app
 
     monkeypatch.setenv("PHYLODELTA_AUTH", "sometimes")
     with pytest.raises(RuntimeError, match="expected 'mock', 'header' or 'jwt'"):
@@ -157,7 +162,6 @@ def test_a_misconfigured_mode_fails_at_startup(store, monkeypatch):
 # --- the listing is owner-scoped end to end --------------------------------
 
 def test_datasets_lists_only_your_trees(real_store, monkeypatch):
-    from phylodelta.api.app import create_app
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", real_store)
@@ -165,7 +169,6 @@ def test_datasets_lists_only_your_trees(real_store, monkeypatch):
     monkeypatch.setattr(config, "PAIRS_DIR", real_store / "pairs")
     monkeypatch.setattr(config, "ISOLATES_DIR", real_store / "isolates")
     monkeypatch.setenv("PHYLODELTA_AUTH", "header")
-    from phylodelta.trees import registry
 
     registry.reset_cache()
     client = TestClient(create_app())
@@ -194,8 +197,6 @@ def owned_store(tmp_path_factory, datasets_dir):
     because adding that to a session-scoped fixture would change what other
     tests see.
     """
-    from phylodelta.isolates.ingest import ingest_all
-    from phylodelta.precompute.pipeline import ingest_trees
 
     store = tmp_path_factory.mktemp("owned")
     assert ingest_trees(datasets_dir=datasets_dir, store_dir=store) == 0
@@ -206,9 +207,6 @@ def owned_store(tmp_path_factory, datasets_dir):
 @pytest.fixture()
 def two_owners(owned_store, monkeypatch):
     """That store, owned by `local`, with authentication by header."""
-    from phylodelta.api.app import create_app
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     db.reset()
     for attribute, value in [
@@ -218,7 +216,6 @@ def two_owners(owned_store, monkeypatch):
     ]:
         monkeypatch.setattr(config, attribute, value)
     monkeypatch.setenv("PHYLODELTA_AUTH", "header")
-    from phylodelta.isolates import registry as isolate_registry
 
     for cache in (registry, registry_pairs, isolate_registry):
         cache.reset_cache()
@@ -287,10 +284,10 @@ def test_errors_do_not_enumerate_other_owners_data(two_owners):
 def test_only_health_is_public(two_owners):
     """`/health` answers without credentials; everything else does not.
 
-    `/metrics` used to be public too. It lists which metric plugins are
-    registered — server capability, not anyone's data — but nothing needs it
-    before signing in, and a default of "authenticated unless there is a
-    reason" is the one that stays safe as endpoints are added.
+    `/metrics` lists which metric plugins are registered — server capability,
+    not anyone's data — but nothing needs it before signing in, and a default
+    of "authenticated unless there is a reason" stays safe as endpoints are
+    added.
     """
     assert two_owners.get("/api/v1/health").status_code == 200
     assert two_owners.get("/api/v1/metrics").status_code == 401
@@ -299,18 +296,11 @@ def test_only_health_is_public(two_owners):
 def test_no_route_can_be_reached_without_a_principal(two_owners):
     """The invariant the middleware exists to provide.
 
-    This replaces an audit that read the OpenAPI document looking for an owner
-    parameter on every operation. That was a *proxy* for the property — it
-    checked that each route remembered to ask — and the thing it was guarding
-    against had already happened once (§22.3: the comparison slice was missed).
-
-    With authentication in front of routing, the property can be tested
-    directly: call every route the application declares, with nothing, and
-    require a refusal. A new endpoint is covered the moment it exists, and
+    With authentication in front of routing, the property is tested directly:
+    call every route the application declares, with nothing, and require a
+    refusal. A new endpoint is covered the moment it exists, and
     making one public means adding it to PUBLIC_PATHS, which is visible.
     """
-    from phylodelta.api.app import create_app
-    from phylodelta.api.auth import PUBLIC_PATHS
 
     document = create_app().openapi()
     checked = 0
@@ -341,16 +331,13 @@ def test_a_refusal_says_how_to_authenticate(two_owners):
 # --- schema changes over a populated database -------------------------------
 
 def test_a_missing_column_is_added_without_losing_rows(tmp_path):
-    """The failure this prevents is not hypothetical.
+    """A column added to the model is added to an existing database.
 
-    Adding `display_name` to `comparisons` broke every read against a database
-    that already existed, because `create_all` skips a table that is present
-    whatever shape it is in. While stores were rebuildable that was an
-    inconvenience; once uploads put user data in there it is data loss.
+    `create_all` skips a table that is present whatever shape it is in, so
+    without migration every read against an older database would break, and
+    with uploads in there that would be data loss.
     """
-    import sqlite3
 
-    from phylodelta import db
 
     with db.using_store(tmp_path):
         db.create_schema()
@@ -378,9 +365,7 @@ def test_a_missing_column_is_added_without_losing_rows(tmp_path):
 
 def test_an_unmigratable_change_is_refused_rather_than_guessed(tmp_path):
     """Additive only. Anything else fails loudly instead of losing data."""
-    from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
 
-    from phylodelta.db.session import _add_missing_columns
 
     made = create_engine(f"sqlite:///{tmp_path / 'probe.sqlite'}", future=True)
 

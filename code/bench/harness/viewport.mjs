@@ -1,12 +1,10 @@
 /**
  * Does the payload track the viewport, or the tree?
  *
- * Every other table here establishes that the payload does **not** grow with the
- * tree. None of them establishes the other half of the claim — that it is *sized
- * to the viewport* — because they all ran at one window size. Invariance to the
- * tree is necessary but not sufficient: a server returning a fixed 50 leaves
- * whatever the window would satisfy every existing table while flatly not doing
- * what the design says it does.
+ * The other tables establish that the payload does **not** grow with the tree,
+ * at one window size. That is necessary but not sufficient: a server returning
+ * a fixed 50 leaves whatever the window would satisfy them too. This checks the
+ * other half — that the payload is *sized to the viewport*.
  *
  * So this varies the window and holds the tree, and varies the tree and holds the
  * window, in one grid. The two claims are then separable:
@@ -39,10 +37,7 @@ const LOAD_MS = 180_000;
 //:
 //: Sampled to **cross the quantisation steps**, not evenly. `readableBudget`
 //: rounds to 25 leaves at 14 px each, so one step is ~350 px of panel and an
-//: evenly-spaced sample lands four heights inside one bucket: the first run of
-//: this used 400-1000 and reported an identical payload four times, which looks
-//: like the payload ignoring the viewport when it is the sample missing the
-//: steps.
+//: evenly-spaced sample can land every height inside one bucket.
 const HEIGHTS = [400, 700, 1000, 1200, 1400, 1700, 2000, 2600, 3200];
 
 //: Two rungs, three orders of magnitude apart in leaves. More would not add to

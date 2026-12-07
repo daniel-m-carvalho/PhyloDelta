@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
 /**
- * The published build: ESM in `dist/`, one file per entry point (§48).
+ * The published build: ESM in `dist/`, one file per entry point.
  *
  * Only what is published is built here. Inside the workspace the web app reads
  * the TypeScript source through the `source` export condition, so this build

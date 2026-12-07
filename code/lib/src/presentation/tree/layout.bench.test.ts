@@ -81,14 +81,11 @@ describe("layout pipeline characterisation", () => {
   });
 
   it("scales roughly linearly, not quadratically", { timeout: 60_000 }, () => {
-    // The ordering/pruning complexity, timed. `prepareTree` used to call
-    // subtree-walking functions from inside sort comparators, making a build
-    // O(n·depth): 5x the budget cost 12x the time (95ms -> 1164ms). The promise
-    // itself is held by a deterministic test in layout.test.ts, which counts
-    // node reads and cannot be moved by a busy machine. This one keeps the
-    // printed number and only catches an order-of-magnitude return: on a
-    // two-CPU CI runner, with the other test files running alongside, the same
-    // linear build has measured anywhere from 3.5x to 8.1x.
+    // The ordering/pruning complexity, timed. The promise itself is held by a
+    // deterministic test in layout.test.ts, which counts node reads and cannot
+    // be moved by a busy machine. This one keeps the printed number and only
+    // catches an order-of-magnitude regression: a loaded CI runner makes the
+    // ratio noisy, hence the loose ceiling.
     const tree = loadTree("vibrio-upgma-tree.nwk");
     const small = median(3, () => buildGraph(tree, () => false, 1000, "cladogram"));
     const large = median(3, () => buildGraph(tree, () => false, 5000, "cladogram"));

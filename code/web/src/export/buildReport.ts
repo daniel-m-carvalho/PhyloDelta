@@ -41,7 +41,7 @@ export interface ReportInput {
   absent?: { label: string; color: string };
   /** Set when small clades were drawn grey, their value saying nothing. */
   unmeasured?: { label: string; color: string };
-  /** Set when the leaves were painted by moved leaves instead (§46). */
+  /** Set when the leaves were painted by moved leaves instead. */
   leafCategories?: { description: string; swatches: { label: string; color: string }[] } | null;
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One release version for the whole repository (DECISIONS §48).
+"""One release version for the whole repository.
 
 `VERSION` at the repository root is the release; every manifest that carries a
 version must say the same. The library, the web app, the benchmark harness and

@@ -1,5 +1,5 @@
 /**
- * One search box, two trees (§37).
+ * One search box, two trees.
  *
  * Each tree is searched on its own and the answers are merged here into one
  * list keyed by label, so every row says where that name exists before the

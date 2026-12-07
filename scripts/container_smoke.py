@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The checks scripts/container-smoke.sh runs against a started stack (§49).
+"""The checks scripts/container-smoke.sh runs against a started stack.
 
     python3 scripts/container_smoke.py --api URL --web URL --version X.Y.Z
 
@@ -33,7 +33,7 @@ import uuid
 
 LEFT = b"(((a:0.1,b:0.1):0.2,(c:0.1,d:0.1):0.2):0.1,(e:0.1,f:0.1):0.3);"
 RIGHT = b"(((a:0.1,c:0.1):0.2,(b:0.1,d:0.1):0.2):0.1,(e:0.1,f:0.1):0.3);"
-# Keyed by a column that is not the default `ST`, so the key choice (§47) is
+# Keyed by a column that is not the default `ST`, so the key column choice is
 # exercised too; one row names no leaf, and must be reported as such.
 ISOLATES = b"Name\tcountry\na\tPT\nb\tPT\nc\tES\nd\tES\ne\tFR\nf\tFR\nzz\tFR\n"
 

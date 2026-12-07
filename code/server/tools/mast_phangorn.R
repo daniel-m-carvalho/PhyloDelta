@@ -1,5 +1,5 @@
 # The maximum agreement subtree of two rooted trees, by phangorn: the test
-# oracle for PhyloDelta's own MAST (metrics/plugins/mast, DECISIONS §46).
+# oracle for PhyloDelta's own MAST (metrics/plugins/mast).
 #
 #   Rscript tools/mast_phangorn.R left.nwk right.nwk
 #

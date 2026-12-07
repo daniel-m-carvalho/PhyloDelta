@@ -1,9 +1,8 @@
 """Build every ladder rung through the real upload path, timing each.
 
-This is the benchmark's **server column**, and it is measured rather than
-estimated because it is the honest cost of this design: phylo.io does all its
-work in the browser, this project moves the expensive part offline, and a
-comparison that reported only browser time would be hiding where the work went.
+This is the benchmark's **server column**: phylo.io does all its work in the
+browser, this project moves the expensive part offline, and a comparison that
+reported only browser time would hide where the work went.
 
 The production path is used deliberately — POST the bundle, let a worker claim
 it, poll until ready — so what is timed includes ingest, reconciliation, the

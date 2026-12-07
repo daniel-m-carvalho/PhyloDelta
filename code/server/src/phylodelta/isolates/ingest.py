@@ -1,12 +1,11 @@
 """Isolate table -> dictionary-encoded columns, sorted and indexed by its key.
 
 The key is the column whose values name tree leaves: ``ST`` for the demo
-tables, chosen at upload for anyone else's (§47). "ST" below means that column.
+tables, chosen at upload for anyone else's. "ST" below means that column.
 
-This is the largest input the backend handles -- 8.8 MB for vibrio and 12 MB for
-clostridium, against 1.3 MB for both vibrio trees. Metadata, not topology, is
-the dominant payload, which is why it is served filtered and per visible leaf
-rather than shipped.
+This is the largest input the backend handles -- several times the size of the
+trees -- which is why it is served filtered and per visible leaf rather than
+shipped.
 """
 
 from __future__ import annotations
@@ -22,6 +21,8 @@ import numpy as np
 from .schema import DEFAULT_KEY_COLUMN, is_facet, is_segmentable, slug
 from .store import MISSING, FacetMeta, IsolateMeta, code_dtype, write_isolates
 from .table import TableRejected, missing_key, read_table
+from .. import catalogue, config, db
+from ..api.identity import SINGLE_OWNER
 
 #: How many unmatched keys a report names. Enough to recognise the pattern --
 #: "every one ends in _1", "these are sample ids" -- without carrying a
@@ -37,7 +38,7 @@ class NoLeafMatched(TableRejected):
 
 @dataclass(frozen=True, slots=True)
 class JoinReport:
-    """How an uploaded table met its tree (§47), for ``/status``.
+    """How an uploaded table met its tree, for ``/status``.
 
     Exact matching after trimming, nothing cleverer: a near miss shows up here
     as unmatched, with examples, rather than being joined on a guess.
@@ -52,7 +53,7 @@ class JoinReport:
     rows_without_key: int = 0
     unmatched_examples: list[str] = field(default_factory=list)
     leaves: int = 0
-    #: Leaves no row names. Normal in moderation (3.9% of vibrio's leaves).
+    #: Leaves no row names. Normal in moderation.
     leaves_without_rows: int = 0
     #: Set when the table was not used, with why. The comparison is still ready.
     error: str | None = None
@@ -188,7 +189,6 @@ def ingest_table(
 
 
 def ingest_all(datasets_dir: Path | None = None, store_dir: Path | None = None) -> int:
-    from .. import catalogue, config, db
 
     sources = catalogue.discover_isolate_sources(datasets_dir)
     if not sources:
@@ -202,8 +202,6 @@ def ingest_all(datasets_dir: Path | None = None, store_dir: Path | None = None) 
 
 
 def _ingest_each(sources, root) -> int:
-    from .. import db
-    from ..api.identity import SINGLE_OWNER
 
     for species, path in sources.items():
         meta = ingest_species(species, path, root / species)

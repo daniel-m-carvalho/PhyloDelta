@@ -1,4 +1,4 @@
-# Keeps the CI actions current (DECISIONS §49). They are pinned to commit SHAs,
+# Keeps the CI actions current (DECISIONS §30.3). They are pinned to commit SHAs,
 # which never move on their own, so without this they would only ever age.
 # One grouped pull request a week at most, with the new SHA and the release
 # notes; CI on that pull request is the test of the update.

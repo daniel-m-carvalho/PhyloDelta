@@ -2,11 +2,9 @@
  * Bytes over the wire: the thesis claim stated as the quantity it is about.
  *
  * "A server should send a summary sized to the viewport and never the whole
- * tree" is a claim about **transferred bytes**, and until this ran it was the one
- * quantity not measured. Table 12 gave a slice's size with nothing to compare it
- * against; Table 8's "bundle size" is the upload. Everything else measured time,
- * memory, or drawn elements — consequences of the transfer rather than the
- * transfer.
+ * tree" is a claim about **transferred bytes**; the other runners measure
+ * time, memory, or drawn elements — consequences of the transfer rather than
+ * the transfer.
  *
  * **Measured from the wire, not from `stat`.** File sizes on disk would be a
  * decent estimate and a bad measurement: they miss headers, miss the application
@@ -14,8 +12,8 @@
  * Every response is counted through Playwright's `request.sizes()`, which reports
  * what the transport carried.
  *
- * **Both application bundles are counted, separately from data.** This is the
- * trap Table 2 exists to warn about: PhyloDelta ships a ~476 KB JS bundle, so
+ * **Both application bundles are counted, separately from data.** PhyloDelta
+ * ships a ~476 KB JS bundle, so
  * quoting only its 6 KB slices against phylo.io's whole-tree download would be
  * comparing a partial cost with a total one. App and data are reported in
  * separate columns so a reader can add them as they see fit — and at the smallest
@@ -30,10 +28,8 @@
  *
  * **Run twice, once per transport.** Uncompressed by default; with `BENCH_GZIP=1`
  * `serve.mjs` compresses static files *and* proxied API responses, and the results
- * go to their own file. Both tools get the same treatment in both runs — the API
- * had to be compressed in the proxy, since FastAPI ships no GZipMiddleware, or the
- * gzip run would have compressed phylo.io's Newick and left this frontend's JSON
- * alone, measuring a transport difference and reporting it as a design one.
+ * go to their own file. Both tools get the same treatment in both runs: the API
+ * is compressed in the proxy, since FastAPI ships no GZipMiddleware.
  */
 import { writeFileSync, readFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
@@ -141,7 +137,7 @@ async function runPhyloio(launchOwned, leaves) {
 }
 
 /**
- * Which comparison of a pair to open (§52: one comparison per metric).
+ * Which comparison of a pair to open: a pair has one comparison per metric.
  *
  * The plain run opens the pair's RF comparison. `BENCH_LABEL=app` opens its MAST
  * comparison where MAST was computed, and its RF one where MAST was declined:

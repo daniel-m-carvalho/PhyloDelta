@@ -1,4 +1,4 @@
-"""The guide's moving pictures: each docs video as an animated WebP (§58).
+"""The guide's moving pictures: each docs video as an animated WebP.
 
     uv run --no-project --with pillow python3 harness/docs_webp.py <video.mp4> [...]
 

@@ -6,16 +6,7 @@ Both are set operations over two topologies — Jaccard overlap of leaf sets, an
 the clade achieving it. Nothing about them is Robinson-Foulds, or triplet, or
 geodesic.
 
-They used to live inside the RF plugin, because RF's own test falls out of the
-same traversal: writing ``a`` for a clade's size and ``b`` for its container's,
-RF asks ``a == b`` while Jaccard against that container is ``a / b``. That is an
-accident of RF, not a property of comparison, and it had two costs. A second
-metric would have had to reimplement the search, in its own language; and a
-metric with no per-clade notion at all — a geodesic distance is a single number
-over branch lengths — could not be stored, because the contract demanded
-per-node values it has no way to produce.
-
-So correspondence is computed **once per pair**, before any metric runs, and
+Correspondence is computed **once per pair**, before any metric runs, and
 every metric shares it. A metric that declares nothing of its own still gets a
 full visual comparison; a metric with more to say adds its own columns beside
 these.
@@ -26,11 +17,10 @@ The measure is **adopted from Phylo.io** (`phylo-io/src/worker_bcn.js`): score a
 clade by the maximum Jaccard overlap of its leaf set against clades of the other
 tree, and colour by that. What differs here is exactness and placement — Phylo.io
 retrieves ten candidates with MinHash/LSH in the browser while the user waits;
-this evaluates every clade, once, offline. See DECISIONS.md, *References and
-provenance*.
+this evaluates every clade, once, offline.
 
-Cost, measured: the best-match search is **12.6 s of the 13 s** a pair takes,
-which is why it is the first thing the native core should claim.
+The best-match search is most of the time a pair takes, which is why it has a
+native implementation.
 """
 
 from __future__ import annotations
@@ -40,6 +30,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .newick import NO_PARENT, TreeArrays
+from .. import config
+from . import native
 
 #: No counterpart in the other tree. u32 max, so the column stays unsigned.
 NO_CORRESPONDENCE = np.uint32(0xFFFFFFFF)
@@ -191,8 +183,6 @@ def _best_matches(
     similarity = np.ascontiguousarray(similarity, dtype=np.float32)
     corresponds = np.ascontiguousarray(corresponds, dtype=np.uint32)
 
-    from .. import config
-    from . import native
 
     extension = native.extension()
     if extension is not None:
@@ -270,9 +260,9 @@ def leaf_position_maps(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Map each tree's leaves onto the other's leaf numbering.
 
-    Validates the bijection a clade comparison depends on. These checks used to
-    sit inside the RF plugin; every clade-based metric needs them, and a metric
-    that skipped them would produce a confident wrong answer rather than fail.
+    Validates the bijection a clade comparison depends on: every clade-based
+    metric needs it, and a metric that skipped it would produce a confident
+    wrong answer rather than fail.
     """
     _, l_leaf_node = _leaf_index(left)
     _, r_leaf_node = _leaf_index(right)
@@ -308,10 +298,9 @@ def compute_correspondence(
     """Correspondence for a reconciled pair, both directions.
 
     ``best_match=False`` falls back to the free LCA ratio, which is a **lower
-    bound** on similarity, not an approximation of it. It is retained because
-    the two were compared on real data — the cheap estimate reports below 0.1
-    on 653 clades whose true best match exceeds 0.5 — and that measurement is
-    worth being able to reproduce. It is not a supported serving mode.
+    bound** on similarity, not an approximation of it, kept so the comparison
+    against the exact search can be reproduced. It is not a supported serving
+    mode.
     """
     left_to_right, right_to_left = leaf_position_maps(left, right)
     _, l_leaf_node = _leaf_index(left)

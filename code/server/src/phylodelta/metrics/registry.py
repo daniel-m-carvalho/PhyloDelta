@@ -1,8 +1,6 @@
 """Discover metric plugins.
 
-Adding a metric is adding a directory, not editing code -- which is the point:
-which comparisons this backend should offer beyond RF is still open, and the
-registry is how that stays open.
+Adding a metric is adding a directory, not editing code.
 """
 
 from __future__ import annotations
@@ -16,6 +14,8 @@ from .contract import MetricManifest
 
 if TYPE_CHECKING:
     from .runners import Runner
+
+from .runners import make_runner
 
 PLUGINS_DIR = Path(__file__).parent / "plugins"
 
@@ -41,7 +41,6 @@ def discover(plugins_dir: Path | None = None) -> dict[str, MetricManifest]:
 
 def load(name: str, plugins_dir: Path | None = None) -> "Runner":
     """Return a callable for ``name``, whatever language it is written in."""
-    from .runners import make_runner
 
     manifest = discover(plugins_dir).get(name)
     if manifest is None:

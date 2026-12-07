@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build rspr (Whidden), the program the `spr` metric runs (§53).
+# Build rspr (Whidden), the program the `spr` metric runs.
 #
 # rspr computes rooted SPR distances and agreement forests: exactly when the
 # distance is small enough to search, and by a linear-time 3-approximation
@@ -20,10 +20,9 @@ if [ -x "$DEST/rspr" ]; then
   exit 0
 fi
 
-# **Pinned to one commit**, as TreeDiff is. Every measurement of the metric
-# (DECISIONS §53) was made with this version, v1.3.1; a different rspr may
-# print its forests differently, and the metric parses them.
-RSPR_COMMIT=4530e11bac642ec8f1389f837314628208950605  # 2024-01-02, v1.3.1
+# Pinned to one commit (v1.3.1): a different rspr may print its forests
+# differently, and the metric parses them.
+RSPR_COMMIT=4530e11bac642ec8f1389f837314628208950605  # v1.3.1
 
 rm -rf "$DEST"
 git init -q "$DEST"

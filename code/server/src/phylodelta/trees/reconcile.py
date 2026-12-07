@@ -4,14 +4,10 @@ Robinson-Foulds is defined only over a common leaf set: the algorithm builds a
 bijection between the two trees' labels (paper S3.3), so a label present in one
 tree and absent from the other has nothing to map to.
 
-This is not a hypothetical. ``vibrio-nj-tree.nwk`` is missing ST 211, which the
-UPGMA tree has, so the two differ by exactly one leaf out of 17,646. Handed the
-files unreconciled, the reference implementation does not warn or skip -- it
-dereferences past the end of its mapping and aborts:
+Real pairs do differ (``vibrio-nj-tree.nwk`` lacks one ST the UPGMA tree has),
+and the reference implementation aborts on unreconciled input rather than
+warning. So reconciliation is explicit, and which leaves were dropped is reported rather
 
-    Assertion failed: (i > 0 and i <= m_arg_cnt), select_support_mcl.hpp:349
-
-So reconciliation is explicit, and which leaves were dropped is reported rather
 than silently absorbed. A comparison computed over a quietly different leaf set
 is worse than one that fails.
 
@@ -26,6 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .newick import NO_PARENT, TreeArrays
+from .normalise import assert_rooted_binary, suppress_unary_with_map
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +129,6 @@ def reconcile(
     left: TreeArrays, right: TreeArrays
 ) -> tuple[TreeArrays, TreeArrays, Reconciliation]:
     """Restrict both trees to their shared leaf labels and re-canonicalise."""
-    from .normalise import assert_rooted_binary, suppress_unary_with_map
 
     left_labels = set(leaf_labels(left))
     right_labels = set(leaf_labels(right))

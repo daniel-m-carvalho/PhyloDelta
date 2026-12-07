@@ -6,17 +6,15 @@ Only what is **mutable, relational and concurrently written**: who owns which
 dataset, when it arrived, what state it is in. The bulk — node columns,
 correspondence, isolate tuples — stays in flat memory-mapped files, because the
 access pattern there is a contiguous index range and that is a memcpy, not a
-query (§18.3).
+query.
 
 **Metadata is not duplicated here.** Leaf counts, depth, species and method stay
 in each store's ``meta.json``, which remains authoritative and self-describing:
 a store directory can be read without the database. This table holds ownership
-and a pointer, and nothing a store already knows about itself. Two sources of
-truth for the same fact is how they drift.
+and a pointer, and nothing a store already knows about itself.
 
 **Owner is a column, never a path segment.** `store_path` does not contain the
-owner id. That is what keeps sharing — deferred, but not foreclosed — a new
-table rather than a data migration (§19.6).
+owner id, so sharing can be added as a new table rather than a data migration.
 """
 
 from __future__ import annotations
@@ -62,8 +60,8 @@ class Dataset(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
 
     #: Opaque subject id. Whether it comes from a PhyloViz token or a local
-    #: account is decided behind `api.identity` and is not this table's concern
-    #: (§19.5) — which is why there is no users table and no foreign key here.
+    #: account is decided behind `api.identity` and is not this table's concern,
+    #: which is why there is no users table and no foreign key here.
     owner_id: Mapped[str] = mapped_column(String(128), index=True)
 
     kind: Mapped[DatasetKind] = mapped_column(Enum(DatasetKind))
@@ -104,7 +102,7 @@ class Comparison(Base):
     """A computed comparison between two of an owner's trees.
 
     Given a status because computing one is seconds to minutes and cannot
-    happen inside a request (§19.6). The row exists from the moment it is asked
+    happen inside a request. The row exists from the moment it is asked
     for, so a client has something to poll.
     """
 
@@ -129,32 +127,23 @@ class Comparison(Base):
 
     #: Which metrics to compute, comma-separated, chosen at upload.
     #:
-    #: On the row rather than on the worker, which is where it used to be: a
-    #: worker flag applies to whatever job it happens to pick up, so two
-    #: comparisons uploaded with different choices would get whichever the
-    #: running worker was started with. The request is what knows what was
-    #: asked for, and a retry in a month has to reach the same answer.
+    #: On the row rather than as a worker flag, so each comparison gets what it
+    #: was uploaded with, and a retry reaches the same answer.
     metrics: Mapped[str] = mapped_column(String(255), default="rf")
 
     #: Metrics that were asked for and did not produce anything, as JSON
     #: ``{name: reason}``. Null when every requested metric succeeded.
     #:
-    #: Needed because a metric failing is **not** a failed comparison: the
-    #: pipeline logs it and carries on, so the row went `ready` with the metric
-    #: simply missing from the store and `error` null. Asking for `triplet` and
-    #: getting a comparison without it was indistinguishable, from the API, from
-    #: never having asked — the refusal existed only in the worker's stderr.
-    #: Refusing by name is the rule (§9); this is where the name goes for a
-    #: failure that happens minutes later in another process.
+    #: A metric failing is **not** a failed comparison: the row goes `ready`
+    #: with `error` null, so this is where the API learns which metric is
+    #: missing and why.
     #:
-    #: JSON in a text column rather than a metric_results table: there are one
-    #: or two of these per comparison, nothing queries across them, and a table
-    #: would add a join and a second place for the two to disagree — the same
-    #: argument that kept the job state on this row.
+    #: JSON in a text column rather than a table: there are one or two per
+    #: comparison and nothing queries across them.
     metric_errors: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     #: How each uploaded isolate table met its tree, as JSON
-    #: ``{"left": {...}, "right": {...}}`` -- ``JoinReport.as_json`` (§47).
+    #: ``{"left": {...}, "right": {...}}`` -- ``JoinReport.as_json``.
     #: Null with no table. Beside ``metric_errors`` for the same reason: a
     #: table that matched nothing does not fail the comparison, so this is
     #: where saying so goes.
@@ -162,7 +151,7 @@ class Comparison(Base):
 
     store_path: Mapped[str] = mapped_column(String(512), default="")
 
-    # --- re-rooting (§56) ---------------------------------------------------
+    # --- re-rooting ---------------------------------------------------------
     #: The comparison this one re-roots, when it was made by a re-root. Not a
     #: foreign key: the original may be deleted (``replace``), and this row must
     #: still say where it came from.
@@ -182,10 +171,8 @@ class Comparison(Base):
     )
 
     # --- job state -------------------------------------------------------
-    # A comparison is also the queue entry for computing it. A separate jobs
-    # table was considered and rejected: there is exactly one job per
-    # comparison and it has the same lifetime, so a second table would add a
-    # join and a way for the two to disagree about status.
+    # A comparison is also the queue entry for computing it: there is exactly
+    # one job per comparison with the same lifetime, so no separate jobs table.
 
     #: How many times a worker has claimed this. Bounded, so a job that
     #: crashes the worker every time fails honestly instead of cycling.
@@ -221,13 +208,13 @@ class Comparison(Base):
 
 
 class RerootedAway(Base):
-    """A comparison deleted by a re-root with ``replace`` (§56), and what replaced it.
+    """A comparison deleted by a re-root with ``replace``, and what replaced it.
 
     The one deletion that leaves something behind. An old link to a comparison
     the user replaced by re-rooting should say where its replacement is, not
     404 — the user did not lose it, they moved it. Every other deletion leaves
     nothing, and every other requester gets the same 404 as for an id that
-    never existed (§22.1): this row is read only for its owner.
+    never existed: this row is read only for its owner.
 
     Removed when the replacement is deleted, since then there is nothing left
     to point at; repointed when the replacement is itself replaced.

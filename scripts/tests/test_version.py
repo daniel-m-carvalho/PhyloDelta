@@ -1,4 +1,4 @@
-"""scripts/version.py, run against a copy of the repository's real manifests (§48).
+"""scripts/version.py, run against a copy of the repository's real manifests.
 
 A copy, not fixtures: the script edits by regular expression, and what has to
 keep working is those expressions against the files as they really are —

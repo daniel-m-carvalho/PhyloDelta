@@ -788,9 +788,8 @@ describe("ComparisonOperator — branches whose value says nothing", () => {
 });
 
 describe("placeInside — a tooltip stays inside its panel", () => {
-  // A tooltip that ran past the right panel's edge made the page wider than
-  // the window, and on Windows that brought in a scrollbar which resized
-  // everything under the cursor (§39).
+  // A tooltip past the right panel's edge would widen the page, and on Windows
+  // the scrollbar that brings resizes everything under the cursor.
   const box = { width: 120, height: 24 };
   const panel = { width: 640, height: 600 };
 

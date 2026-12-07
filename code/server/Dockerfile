@@ -51,7 +51,7 @@ RUN mkdir -p /app/treediff-bin \
       [ -x "/app/native/TreeDiff/$b" ] && cp "/app/native/TreeDiff/$b" /app/treediff-bin/ || true; \
     done
 
-# rspr, for the spr metric (§53). GPL-3.0 too, and run the same way: a separate
+# rspr, for the spr metric (§9.5). GPL-3.0 too, and run the same way: a separate
 # program, never linked. Optional: without it spr reports `available: false`.
 RUN ./native/build_rspr.sh /app/native/rspr \
  || echo "rspr unavailable; spr will report available: false"

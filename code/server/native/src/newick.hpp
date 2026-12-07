@@ -1,10 +1,8 @@
 // Newick -> columnar arrays, in one pass, in pre-order.
 //
-// Not a port of TreeDiff's parser. That one takes a FILE*, discards every
-// label once it has built its correspondence map, is structurally a two-tree
-// routine (the second parse depends on state the first left behind), grows its
-// bit vector one parenthesis at a time — O(n^2) — and does not skip
-// whitespace, so a pretty-printed Newick parses wrongly and silently.
+// Not a port of TreeDiff's parser, which discards labels, is a two-tree
+// routine, grows its bit vector one parenthesis at a time (O(n^2)) and does not
+// skip whitespace.
 //
 // This produces exactly what the Python parser produces, column for column, so
 // it is a drop-in and can be checked against it on every tree in the corpus.
@@ -96,9 +94,7 @@ inline void read_label(const std::string& text, size_t& i, std::string& name,
 
 inline ParsedTree parse_newick(const std::string& text) {
     ParsedTree tree;
-    // One allocation each rather than growth per node. TreeDiff resizes its bit
-    // vector once per parenthesis, which is very likely the dominant cost in
-    // its reported parse times.
+    // One allocation each rather than growth per node.
     const size_t guess = text.size() / 8 + 16;
     tree.parent.reserve(guess);
     tree.subtree_end.reserve(guess);

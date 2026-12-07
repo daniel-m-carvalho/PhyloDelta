@@ -59,9 +59,7 @@ export async function snapshotViewer(
      * Sigma draws branches and markers through WebGL, and a WebGL drawing
      * buffer is only guaranteed to hold its contents until the browser next
      * composites — after that it may be cleared, and `drawImage` yields a
-     * blank. That is not hypothetical: reading the canvases without this gave
-     * a report whose pictures had the wedges and the legend, drawn as DOM
-     * overlays, and no tree at all.
+     * blank.
      *
      * `preserveDrawingBuffer` would be the other fix, but Sigma only exposes
      * it per layer at creation, not through the settings a consumer passes.

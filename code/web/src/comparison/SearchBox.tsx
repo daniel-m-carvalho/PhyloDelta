@@ -1,5 +1,5 @@
 /**
- * Find a node by name in both trees at once (§37).
+ * Find a node by name in both trees at once.
  *
  * Asks the server, one request per tree, because neither panel can answer:
  * each holds its tree as a slice of a few dozen nodes. The answers are merged
@@ -38,8 +38,7 @@ export function SearchBox({
 
   // Keyed by the ids and the query — strings, compared by value. The trees
   // prop is a fresh array on every render, and depending on it would re-run
-  // this on each one: the shape of the loop `useTypingData` has had three
-  // times (see CLAUDE.md's open threads).
+  // this on each one.
   const [leftId, rightId] = [trees[0].id, trees[1].id];
   useEffect(() => {
     if (!query) {

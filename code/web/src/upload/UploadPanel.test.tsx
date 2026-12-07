@@ -25,8 +25,6 @@ async function render(metrics: MetricSummary[] | undefined) {
 
 describe("UploadPanel", () => {
   it("offers the metrics the app already has, without asking the server again", async () => {
-    // The v0.2.0 campaign found /metrics fetched twice on opening the app,
-    // once by the app and once here: Table 19's data nearly doubled.
     const asked = vi.spyOn(api, "metrics");
     const { host } = await render([metric("rf", "Robinson-Foulds"), metric("spr", "SPR", false)]);
     expect(asked).not.toHaveBeenCalled();
@@ -48,7 +46,7 @@ describe("UploadPanel", () => {
 });
 
 describe("uploadStage", () => {
-  // Said beside a spinner while the form is paused (§57): each stage the wait goes through.
+  // Said beside a spinner while the form is paused: each stage the wait goes through.
   it("names each stage of an upload in order", () => {
     const at = (status: string) => ({ status }) as unknown as ComparisonStatus;
     expect(uploadStage(null)).toBe("Uploading the trees…");

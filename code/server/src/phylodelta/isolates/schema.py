@@ -1,22 +1,20 @@
 """Which isolate columns become queryable facets, and why the rest do not.
 
-The TSVs carry 43 columns, most of which cannot usefully segment or filter a bar
+The TSVs carry dozens of columns, most of which cannot usefully segment or filter a bar
 chart. Selection is by rule rather than by a hand-written list, so a new export
 with different columns still works:
 
 * **Identifiers are excluded by name.** ``Uberstrain``, ``Barcode``, ``Sample``
-  and friends are unique per row by construction -- 26,629 distinct values in
-  26,629 rows. Dictionary-encoding them would store the file twice.
-* **Constant columns are excluded.** ``Differences`` has one distinct value in
-  both files and ``Collection Time`` is empty in all 38,597 clostridium rows.
-  A facet that cannot divide anything is noise in the UI.
+  and friends are unique per row by construction. Dictionary-encoding them
+  would store the file twice.
+* **Constant columns are excluded** (``Differences``, an empty
+  ``Collection Time``). A facet that cannot divide anything is noise in the UI.
 * **Very high cardinality is excluded.** Anything above
   ``MAX_FACET_CARDINALITY`` is identifier-like in practice, whatever it is
-  called. This is what removes the finest HierCC levels: vibrio ``HC0`` has
-  17,935 distinct values across 26,629 rows.
+  called. This is what removes the finest HierCC levels, such as ``HC0``.
 * **The key column is excluded** because it is the join, not a facet.
   Filtering isolates by the value that names their leaf is what selecting a
-  leaf already does. The key is chosen at upload (§47) and is ``ST`` for the
+  leaf already does. The key is chosen at upload and is ``ST`` for the
   demo tables.
 
 Everything surviving is kept and reported with its cardinality, and
@@ -52,7 +50,7 @@ IDENTIFIER_PREFIXES = ("data source",)
 
 #: The join key between an isolate and a tree leaf when none is chosen: the
 #: demo tables, and an API client that sends a table without naming its key
-#: column -- the documented contract before the key could be chosen (§47).
+#: column.
 DEFAULT_KEY_COLUMN = "ST"
 
 

@@ -36,15 +36,13 @@ body {
 }
 
 /*
- * The page never scrolls; only regions inside it do (§39).
+ * The page never scrolls; only regions inside it do.
  *
  * The app is one window-sized layout, and every list that can grow (the
- * chooser, the menus, the legends) scrolls in its own box. A scrollable page
- * added nothing — and on Windows, where a scrollbar takes ~17px, it was a
- * feedback loop: half a pixel of overflow brought in a scrollbar, the
- * scrollbar narrowed the panels until the overflow went away, the scrollbar
- * left, and the panels widened again, every frame. Users saw the app tremble
- * when they zoomed the right panel or switched the typing data on.
+ * chooser, the menus, the legends) scrolls in its own box. Where a scrollbar
+ * takes space (Windows, ~17px), a scrollable page would feed back: overflow
+ * brings a scrollbar, the scrollbar narrows the panels, the overflow goes, and
+ * the panels widen again, every frame.
  */
 html, body, #root { height: 100%; }
 html, body { overflow: hidden; }
@@ -77,8 +75,8 @@ html, body { overflow: hidden; }
 }
 .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 
-/* A re-root being built (§56). Capped and ellipsised: a failure's reason can be
-   long, and a header that grows wraps the panels under it (§39). The whole text
+/* A re-root being built. Capped and ellipsised: a failure's reason can be
+   long, and a header that grows wraps the panels under it. The whole text
    is in the title. */
 .chip.rebuild {
   display: inline-flex;
@@ -182,11 +180,9 @@ html, body { overflow: hidden; }
   min-height: 0;
 }
 /*
- * Clipped, so nothing drawn in a panel can make the page larger (§39). Sigma
- * sizes its canvases in whole pixels: a panel 639.5px wide got 640px canvases,
- * and the right panel's half pixel landed past the edge of the window. The
- * left panel's lands in the gap between them, which is why only the right one
- * set it off.
+ * Clipped, so nothing drawn in a panel can make the page larger. Sigma sizes
+ * its canvases in whole pixels, so a panel with a fractional width gets a
+ * canvas up to a pixel wider than itself.
  */
 .panel { position: relative; background: var(--surface); min-height: 0; overflow: hidden; }
 .sigma-host { position: absolute; inset: 0; }
@@ -444,8 +440,8 @@ html, body { overflow: hidden; }
   color: var(--ink);
   font: inherit;
 }
-/* Beside "Compare with", not under it: moved leaves are asked for alongside the
-   chosen distance (§46). Two columns, so the note reads as a line, not a stack. */
+/* Fields top-aligned, so a field with a note below it does not push its
+   neighbours down. */
 .fields { align-items: start; }
 .field-help { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
 
@@ -474,9 +470,7 @@ html, body { overflow: hidden; }
 
 /*
  * Leaving a comparison is a navigation, so it looks like a button rather than
- * a link — it was a small blue "Choose another" that read as incidental text,
- * next to the panel's own "Back to whole tree" link, which does something
- * quite different.
+ * a link, distinct from the links inside the panels.
  */
 .back-button {
   display: inline-flex;
@@ -529,12 +523,9 @@ html, body { overflow: hidden; }
   background: var(--surface);
   padding: 8px 14px;
   /*
-   * Deliberately NOT `overflow: auto`. The column dropdown is an absolutely
-   * positioned child that opens upward, out of this box — and an
-   * overflow-scrolling ancestor clips exactly that. The menu was rendered and
-   * then cut away entirely: clicks at its position reached the tree canvas
-   * underneath, so the drawer looked dead. The swatch list carries the scroll
-   * instead, which is the part that actually grows.
+   * Not `overflow: auto`: the column dropdown is an absolutely positioned
+   * child that opens upward, out of this box, and an overflow-scrolling
+   * ancestor would clip it. The swatch list carries the scroll instead.
    */
 }
 .legend-head {
@@ -611,11 +602,10 @@ html, body { overflow: hidden; }
 .menu-note { display: block; font-size: 12px; color: var(--muted); }
 /*
  * A note wraps, and is what may wrap: the label it sits in is nowrap, so an
- * unwrapped note set the width of the whole menu. The isolate join report
- * (§47), once shown here, widened a right-aligned menu past the left edge of
- * the window; the key sentence now there can still be long with a long column
- * name. Capped here rather than on the menu, so long facet names in the other
- * menus keep their own width. A line break in a note is kept.
+ * unwrapped note would set the width of the whole menu and could push a
+ * right-aligned menu past the window's left edge. Capped here rather than on
+ * the menu, so long facet names in other menus keep their own width. A line
+ * break in a note is kept.
  */
 .picker-menu .menu-note { white-space: pre-line; width: max-content; max-width: 380px; }
 
@@ -667,7 +657,7 @@ html, body { overflow: hidden; }
   flex: 0 0 auto;
   border: 1px solid rgb(0 0 0 / 12%);
 }
-/* A swatch you can click to choose its colour (§43). The colour input is
+/* A swatch you can click to choose its colour. The colour input is
    kept but invisible over the swatch, so the click opens the browser's own
    picker and keyboard focus still reaches it. */
 .swatch-pick {
@@ -812,7 +802,7 @@ html, body { overflow: hidden; }
 .metric-references a { color: var(--accent); white-space: nowrap; }
 
 /*
- * The one key-column choice under the isolate drop zones (§47): one key for
+ * The one key-column choice under the isolate drop zones: one key for
  * one table or two, so it sits under both rather than beside either.
  */
 .key-column {
@@ -835,7 +825,7 @@ html, body { overflow: hidden; }
 .key-column-note { font-size: 12px; color: var(--muted); }
 .key-column-note.failed { color: var(--danger); }
 
-/* --- waiting (§57) ---
+/* --- waiting ---
  * One look for everything that waits on the server: a shimmer bar where a value
  * will be, a spinner beside words. Still for anyone who asked for less motion. */
 .skeleton {

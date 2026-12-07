@@ -1,5 +1,5 @@
 # Ruff, for every Python file in the repository: the server, its tools and
-# tests, and scripts/ (DECISIONS §49). One file at the root rather than a
+# tests, and scripts/ (DECISIONS §30.2). One file at the root rather than a
 # [tool.ruff] in code/server/pyproject.toml, which scripts/ would not see.
 #
 # Lint for bugs, not style. Pyflakes (F) finds names that do not exist, imports

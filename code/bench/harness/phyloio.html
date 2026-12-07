@@ -64,10 +64,9 @@
            * `phylo.start()` only kicks off; `container.message_loader` holds
            * the progress text and returns to null when it lands.
            *
-           * Measuring only to paint compared their "two trees drawn" against
-           * this project's "comparison drawn", because a slice arrives with
-           * its similarity values already in it. Both numbers are reported so
-           * the difference is visible rather than assumed away.
+           * A PhyloDelta slice arrives with its similarity values in it, so
+           * the comparable figure is to the worker's end, not to paint. Both
+           * are reported.
            */
           let compared = null;
           const deadline = performance.now() + (compareBudgetMs || 600000);

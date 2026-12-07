@@ -16,6 +16,7 @@ import pytest
 
 from phylodelta.trees import native
 from phylodelta.trees.newick import parse_newick, parse_newick_fast
+import time
 
 pytestmark = pytest.mark.skipif(
     not native.available(),
@@ -114,7 +115,6 @@ def test_real_trees_agree_and_have_the_expected_leaf_counts(datasets_dir, filena
 
 def test_it_is_actually_faster(datasets_dir):
     """Not a benchmark — a guard that the native path is being taken at all."""
-    import time
 
     text = (datasets_dir / "gen_trees" / "vibrio-upgma-tree.nwk").read_text()
     started = time.perf_counter(); parse_newick(text)

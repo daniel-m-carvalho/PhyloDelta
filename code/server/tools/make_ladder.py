@@ -4,7 +4,7 @@ The benchmark needs the same two trees at many sizes. Both halves come from the
 **real vibrio pair** rather than from a random generator, because the cost of
 everything measured here depends on tree *shape*: these trees are deep and
 unbalanced (max depth 604), and a randomly balanced tree of the same leaf count
-is a different and much easier problem (§15.1, §17.1).
+is a different and much easier problem.
 
 Down from the original, leaves are **pruned** — a subsample of the shared taxa,
 applied identically to both trees, so every rung is still a genuine pair with a
@@ -12,9 +12,7 @@ shared leaf set and a real topology.
 
 Up from it, relabelled copies are **nested**: `(original, (copy1, copy2))`,
 which preserves depth and imbalance instead of flattening them the way joining
-N copies under one root would. This is the construction §17.1's scaling table
-used, kept here so the benchmark and that table are talking about the same
-trees.
+N copies under one root would.
 
     uv run python tools/make_ladder.py <out-dir>
 """
@@ -29,6 +27,7 @@ import numpy as np
 
 from phylodelta.trees.newick import parse_newick_file
 from phylodelta.trees.newick_writer import to_newick
+from phylodelta.trees.newick import parse_newick
 
 REPO = Path(__file__).resolve().parents[3]
 LEFT = REPO / "datasets" / "gen_trees" / "vibrio-nj-tree.nwk"
@@ -54,7 +53,6 @@ def prune(text: str, keep: set[str]) -> str:
     ladder is input *to* the benchmark, so it must not depend on the code under
     measurement to exist.
     """
-    from phylodelta.trees.newick import parse_newick
 
     arrays = parse_newick(text)
     end = np.asarray(arrays.subtree_end)
@@ -96,12 +94,8 @@ def prune(text: str, keep: set[str]) -> str:
 def render(arrays, suffix: str = "") -> str:
     """Serialise `arrays`, optionally suffixing every LEAF label.
 
-    Done from the parsed tree rather than by rewriting the Newick text. The
-    first version used a regex with a `(?=[,)])` lookahead, which — because
-    `to_newick` writes `name:length` — matched the **branch length** and left
-    every label untouched: the "copies" were exact duplicates, the pair still
-    had 17,645 distinct leaves at the 35,290 rung, and only a set-size check
-    caught it.
+    Done from the parsed tree rather than by rewriting the Newick text, where
+    a label is easily confused with the branch length after it.
     """
     end = np.asarray(arrays.subtree_end)
     branch = np.asarray(arrays.branch_len)

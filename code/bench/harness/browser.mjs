@@ -1,11 +1,9 @@
 /**
  * One browser, configured once, for every runner.
  *
- * **System Chrome, not Playwright's bundled Chromium.** The claim is about
- * what a user's browser does, and pinning the real Chrome the examiner could
- * install makes the result reproducible in the ordinary sense rather than the
- * "if you have this exact build artefact" sense. Its version is recorded with
- * every result.
+ * System Chrome, not Playwright's bundled Chromium: the claim is about what a
+ * user's browser does, and a released Chrome is one anyone can install. Its
+ * version is recorded with every result.
  *
  * `--js-flags=--expose-gc` is not used: memory is read through CDP's
  * `HeapProfiler.collectGarbage`, which needs no flag and does not change how
@@ -31,9 +29,8 @@ export async function launch({ headless = true } = {}) {
  * One attempt with a real end: past `ms` its browsers are closed, not left behind.
  *
  * A bare `Promise.race` against a timer abandons the work instead of stopping
- * it. The attempt's own `finally` only runs once the page call returns, and a
- * page busy for an hour never returns, so `ceiling.mjs` left a renderer working
- * through the next measurement and then never exited (§34.21).
+ * it: the attempt's own `finally` only runs once the page call returns, so a
+ * busy renderer would keep working through the next measurement.
  *
  * `fn` is handed a launcher in place of `launch`, so the deadline knows what to
  * close. Its own `finally` stays as it is: closing twice does nothing.

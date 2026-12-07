@@ -1,10 +1,9 @@
 /**
- * What to do with a panel's mark when the view re-renders (§37.7, §37.9).
+ * What to do with a panel's mark when the view re-renders.
  *
- * Pulled out of the view's effect so it can be tested: the effect runs for
- * *both* panels whenever *either* panel's slice changes, and a decision taken
- * per panel without looking at which one changed is what stopped a search's
- * flash in the panel that arrived first.
+ * Kept out of the view's effect so it can be tested: the effect runs for
+ * *both* panels whenever *either* panel's slice changes, so the decision must
+ * look at which one changed.
  */
 
 /** An arrival a panel has marked: which node, what the chip calls it, on which drawing. */
@@ -26,9 +25,7 @@ export interface Placed {
  *   relabel). Re-place it steadily: blinking again would announce an arrival
  *   that did not happen.
  * - `keep`: nothing about this panel changed. Touching it anyway — even a
- *   steady re-place — stops a blink still running from its own arrival, which
- *   is how a search that found a name in both trees ended up flashing in only
- *   the panel whose slice came back last.
+ *   steady re-place — would stop a blink still running from its own arrival.
  */
 export function markAction(
   prior: Placed | null,

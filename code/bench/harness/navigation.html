@@ -47,13 +47,8 @@
       /**
        * `limit` candidates spread across clade sizes: one size class (a power of
        * two) at a time, largest first, round-robin, so a sample of eight is not
-       * eight clades of one size.
-       *
-       * The first harness took the largest N. On the pruned rungs those are
-       * exactly the clades whose counterpart is the other tree's root — the
-       * eight largest at 1,000 leaves, 922 to 997 leaves each — which is the one
-       * case where phylo.io's jump throws, so it measured that case eight times
-       * and reported the jump as failing in most loads (§34.24).
+       * eight clades of one size. The largest clades alone are often the other
+       * tree's root's counterparts, the one case where phylo.io's jump throws.
        */
       function acrossSizes(nodes, limit) {
         const classes = new Map();
@@ -121,7 +116,7 @@
          *
          * Each candidate also says whether its best corresponding node is the
          * **other tree's root** (`bcnIsRoot`). That is the one case in which
-         * phylo.io 2.2.5's "Highlight BCN" throws (§34.24): `elementBCN` then
+         * phylo.io 2.2.5's "Highlight BCN" throws: `elementBCN` then
          * points at a detached copy of the root, `getHierarchyNodeFromModelNode`
          * returns null, and the action reads `_children` of null. The root is
          * recognised by its leaf count — every leaf of the other tree — because
@@ -136,9 +131,8 @@
             const kids = d.children || d._children;
             if (!kids) return;
             // `leaves` is the array of leaf nodes; `deepLeafList` is NOT it —
-            // it counts every node, reporting 1,998 for a 1,000-leaf tree. The
-            // other tool's `true_leaf_count` is leaves, so using deepLeafList
-            // would have compared two different quantities under one heading.
+            // it counts every node, internal ones included. The other tool's
+            // `true_leaf_count` is leaves, so this must be too.
             const leaves = Array.isArray(d.data.leaves) ? d.data.leaves.length : 0;
             if (leaves > 1) {
               const target = d.data.elementBCN ? d.data.elementBCN[uid] : undefined;
@@ -200,9 +194,7 @@
          * a detached copy of the root, `getHierarchyNodeFromModelNode` returns
          * null, and `expandToRoot` hands that null to
          * `apply_collapse_from_data_to_d3`, which reads `d._children`. Every
-         * other clade's jump works, in every load (§34.24). The first harness
-         * read this as a general failure because it sampled only the largest
-         * clades, which are the root's counterparts.
+         * other clade's jump works.
          */
         async bcn(at) {
           const node = window.__navNodes[at];
@@ -235,7 +227,7 @@
         /**
          * Re-root the left tree above the clade with exactly these leaves, as the
          * context menu's "Reroot" does, and time it until the comparison has been
-         * recomputed and painted (§34.24).
+         * recomputed and painted.
          *
          * `trigger_("reroot", …)` re-roots the model and calls
          * `compute_topology_and_render_bounded_viewer(true)`, which starts the

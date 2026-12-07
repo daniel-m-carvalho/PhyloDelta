@@ -1,6 +1,6 @@
 /**
  * Where a metric's implementation comes from, shown where the metric is
- * offered (§42): what a user picking a metric wants to know is whose
+ * offered: what a user picking a metric wants to know is whose
  * computation they are getting.
  */
 

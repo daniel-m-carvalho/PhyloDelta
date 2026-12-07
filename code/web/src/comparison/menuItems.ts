@@ -1,19 +1,15 @@
 /**
  * What the right-click menu offers, given where it was opened.
  *
- * Separated from the view so the rules can be tested without a renderer — the
- * interesting part of a context menu is not how it is drawn but *what it
- * offers and why*, and that is decided here.
+ * Separated from the view so the rules can be tested without a renderer.
  *
  * Two conventions:
  *
  * - An item is **omitted** when it could never apply where the menu was
  *   opened (node actions on empty canvas), and **shown with a reason** when it
- *   applies but cannot run right now. "This is not a thing here" and "not yet"
- *   are different answers and a menu that conflates them teaches nothing.
+ *   applies but cannot run right now.
  * - An item names its subject where it can — "8,441 leaves", "no corresponding
- *   clade" — because a menu attached to a node knows which node, and a sidebar
- *   of buttons never does.
+ *   clade".
  */
 
 import type { MenuItem, MenuPosition } from "../menu/ContextMenu";
@@ -27,11 +23,9 @@ export interface PendingMenu {
    * The backend's id for the node, or undefined when the menu was opened away
    * from one.
    *
-   * Resolved before it gets here, through the library's own node map. An
-   * earlier version passed the Sigma key and looked it up by name, which was
-   * wrong twice: the library prefixes keys (`named_10049`) and generates its
-   * own (`n47`) for anything unnamed, so the lookup missed and every node
-   * menu said "this node has no server id".
+   * Resolved before it gets here, through the library's own node map: a Sigma
+   * key cannot be looked up by name, since the library prefixes keys
+   * (`named_10049`) and generates its own (`n47`) for anything unnamed.
    */
   storedId?: number;
 }
@@ -50,12 +44,8 @@ export function menuTitle(menu: PendingMenu, states: [SideState, SideState]): st
  * Which node in the other tree a leaf points at.
  *
  * The leaf's **own** counterpart, which is exact: leaves correspond by label,
- * so this is the same sequence type and not a guess. An earlier version asked
- * from the leaf's parent instead, on the theory that a clade gives more to
- * look at — but a clade corresponds by best overlap, which is an
- * approximation, and a two-leaf cherry `{a, b}` overlaps the bare leaf `{a}`
- * at 0.5, which nothing beats where the trees disagree. It resolved to a tip
- * anyway, and traded exactness for nothing.
+ * so this is the same sequence type and not a guess, unlike a clade's
+ * best-overlap counterpart.
  *
  * Note this returns a **tip**, and a panel rooted at a tip is one dot. Making
  * it worth looking at is {@link SideActions.focusWithContext}'s job, on the
@@ -67,7 +57,7 @@ export function jumpTargetFor(side: SideState, leafStoredId: number): number | u
 }
 
 /**
- * Re-rooting, offered from the menu (§56). Optional: a view that cannot
+ * Re-rooting, offered from the menu. Optional: a view that cannot
  * re-root — a server without the endpoint, or a comparison still building —
  * passes nothing and the items are not offered.
  */
@@ -85,7 +75,7 @@ export const REROOT_COST = "Builds a new comparison and recomputes every metric"
  * asked for. The server refuses the same nodes for the same reasons; saying so
  * here, on a disabled item, saves a round trip that could only fail.
  *
- * Stored id 0 is the root of every stored tree (§1.1), whatever the panel is
+ * Stored id 0 is the root of every stored tree, whatever the panel is
  * focused on. A child of the root is known from the slice when the root is in
  * it; when the panel is rooted deeper, it cannot be one.
  */
@@ -136,21 +126,17 @@ export function buildMenu(
 
     // Only for a leaf. A leaf is matched by its label, which is exact — the
     // same sequence type in both trees. A clade is matched by best overlap,
-    // which is an approximation: the corresponding "clade" may share most of
-    // its leaves or almost none, and offering to jump to it presents a guess
-    // as a location. Where the two trees disagree — which is the whole reason
-    // to look — the guess is worst.
+    // which is an approximation: offering to jump to it would present a guess
+    // as a location, and the guess is worst where the trees disagree.
     const isLeaf = here.tree.leaves.has(storedId);
     const partner = isLeaf ? jumpTargetFor(here, storedId) : undefined;
     items.push({
       label: "Find this leaf in the other tree",
       detail:
         partner !== undefined ? `Shows its clade in ${there.treeId}` : undefined,
-      // Only a clade is refused outright, because for a clade the action is
-      // the wrong tool. A leaf with no counterpart stays clickable and answers
-      // when clicked: "this leaf is not in the other tree" is the result of
-      // asking, not a reason the question cannot be put, and a greyed-out item
-      // makes the reader work out which of the two it is.
+      // Only a clade is refused outright. A leaf with no counterpart stays
+      // clickable and answers when clicked: "not in the other tree" is the
+      // result of asking, not a reason the question cannot be put.
       disabledBecause: !isLeaf
         ? "Only leaves can be located exactly; a clade is matched by overlap"
         : undefined,
@@ -159,8 +145,7 @@ export function buildMenu(
         : partner === undefined
           ? () =>
               // The same sentence, in the same place, as a search that finds
-              // a name in one tree only (§37.8): said in the panel that did
-              // not move, and gone after a few seconds.
+              // a name in one tree only: in the panel that did not move.
               actThere.reportJumpFailure(
                 absentFrom(
                   here.tree?.byStoredId.get(storedId)?.name || "That leaf",
@@ -193,9 +178,8 @@ export function buildMenu(
   items.push({
     label: "Expand all",
     detail: total && !tooLarge ? `${total.toLocaleString()} leaves` : undefined,
-    // Not a limit of the server — it answers fine — but of the browser, which
-    // is the thing being measured. Asking for every leaf of a 500k-leaf tree
-    // reproduces the failure this design exists to avoid.
+    // A limit of the browser, not the server: every leaf of a 500k-leaf tree
+    // is what the slice design exists to avoid.
     disabledBecause: tooLarge
       ? `Too large — ${total.toLocaleString()} leaves would overwhelm the browser`
       : undefined,

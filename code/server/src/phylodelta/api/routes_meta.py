@@ -37,7 +37,7 @@ from .schemas import (
 API_VERSION = "1.0.0"
 
 #: The release this server is, from the installed package — whose version
-#: `scripts/version.py` keeps equal to the repository's VERSION (§48). Read
+#: `scripts/version.py` keeps equal to the repository's VERSION. Read
 #: from the metadata rather than from VERSION, which is not in the image.
 RELEASE = importlib.metadata.version("phylodelta")
 
@@ -101,20 +101,9 @@ def who_am_i(principal=Depends(current_principal)) -> WhoAmI:
 def _pairs(owner: str, trees: list[TreeSummary]) -> list[PairSummary]:
     """The comparisons this owner actually has.
 
-    **Read from the database, not derived from the trees.** This used to
-    enumerate every combination of an owner's trees and offer each as an
-    available pair. That was right when the catalogue was the only source —
-    every combination really had been computed — and became wrong the moment a
-    comparison was something a user creates:
-
-    * it emitted `sorted(a, b)` as the id, while an uploaded pair is stored
-      under the order it was uploaded in, so a client following the listed id
-      got a 404;
-    * it advertised comparisons nobody had asked for and nothing had computed;
-    * it was quadratic in the owner's trees, and loaded every tree's full label
-      set on every request to decide overlap.
-
-    Now a pair is listed because a row says it exists. The evidence — shared
+    **Read from the database, not derived from the trees**: a pair is listed
+    because a row says it exists, under the id and order it was stored with,
+    not because two trees could be compared. The evidence — shared
     leaves, the species caution — is read back from what the computation
     actually recorded rather than re-derived, so the listing cannot disagree
     with the result.
@@ -161,7 +150,7 @@ def _pairs(owner: str, trees: list[TreeSummary]) -> list[PairSummary]:
 
 
 def _one_per_metric(record, summary: PairSummary) -> list[PairSummary]:
-    """One comparison per metric (§52).
+    """One comparison per metric.
 
     A ready pair is listed once for each metric computed, and once for each it
     was asked for that declined, carrying the reason. A pair still pending or
@@ -217,10 +206,8 @@ def _isolates(owner: str) -> list[IsolateSummary]:
 def datasets(owner: str = Depends(current_owner)) -> DatasetsResponse:
     """What this owner has.
 
-    Answered from the database rather than by walking the store. That is what
-    makes it filterable by owner at all — and it removes a scan whose cost grew
-    with the number of datasets, since pairs are quadratic in trees and each
-    needed both trees' labels decoded.
+    Answered from the database rather than by walking the store, which is what
+    makes it filterable by owner and keeps its cost independent of store size.
 
     Structural facts (leaf counts, depth, species) still come from each store's
     own `meta.json`, which stays authoritative. The database holds ownership

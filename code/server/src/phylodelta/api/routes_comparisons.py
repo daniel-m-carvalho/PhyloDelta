@@ -1,6 +1,6 @@
 """Serving computed comparisons.
 
-Values are stored indexed by stored-tree pre-order position (§3.4, §3.6), which
+Values are stored indexed by stored-tree pre-order position, which
 is the same index a tree slice reports in ``nodes.id``. Serving values for a
 slice is therefore a gather at those positions -- no search, no join, no
 recomputation.

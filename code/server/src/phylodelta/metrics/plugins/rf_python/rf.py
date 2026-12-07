@@ -2,9 +2,7 @@
 
 Only the distance. Clade correspondence — the Jaccard gradient and the best
 corresponding node — lives in ``trees.correspondence`` and is computed once per
-pair for every metric to share. This file is what remains when that is taken
-out, and it is a good deal less than it used to be: of ~275 lines, ~180 were
-general machinery and ~95 were actually Robinson-Foulds.
+pair for every metric to share.
 
 The verdict is derived, not recomputed
 --------------------------------------
@@ -15,16 +13,14 @@ per-clade ``exact`` column falls out of correspondence with no second traversal,
 and a native implementation of this metric needs to return only a number.
 
 That equivalence is asserted, not assumed: ``test_similarity_never_contradicts_
-the_exact_verdict`` checks it holds on every one of the 35,289 and 35,291 nodes
-of the real pair.
+the_exact_verdict`` checks it on every node of a real pair.
 
 Cross-checked against a second mechanism
 ----------------------------------------
 The shared-clade count is also computed by Day's interval test, which decides
-membership with no LCA and no best-match search at all, and the two must agree.
-Three of the five RF implementations examined for this project return wrong
-answers on real input, all of them silently, so an assertion between two
-mechanisms sharing no machinery is cheap insurance against joining them.
+membership with no LCA and no best-match search at all, and the two must agree:
+RF implementations are known to return wrong answers silently, so an assertion
+between two mechanisms sharing no machinery is cheap insurance.
 """
 
 from __future__ import annotations
@@ -92,20 +88,15 @@ def compute(
     internal_left = left.n_leaves - 1
     internal_right = right.n_leaves - 1
     # The paper's Algorithm 2: internal-node counts stand in for the number of
-    # non-singleton clades (valid only because unary nodes were suppressed,
-    # §1.4/§2.4).
+    # non-singleton clades (valid only because unary nodes were suppressed at
+    # ingest).
     #
-    # **The full symmetric difference, not half of it** (§2.6, §34.19). This
-    # used to be halved, following TreeDiff; DendroPy and ETE3 both report it
-    # whole, and so does the definition — |C(T1)\C(T2)| + |C(T2)\C(T1)|.
-    # TreeDiff still returns the halved value, so `rf-treediff` is now a
-    # different quantity by a factor of two and says so in its manifest.
-    #
-    # Worth knowing why the halved number looked so plausible: it is *also*
-    # exactly the one-sided count |C(T1)\C(T2)|, because after reconciliation
-    # both trees are rooted binary over the same leaf set and therefore have
-    # the same internal-node count, making the two exclusive counts equal. The
-    # coincidence is a property of this pipeline's inputs, not of RF.
+    # **The full symmetric difference, not half of it**, as DendroPy, ETE3 and
+    # the definition have it: |C(T1)\C(T2)| + |C(T2)\C(T1)|. TreeDiff returns
+    # the halved value, so `rf-treediff` differs by a factor of two and says
+    # so in its manifest. (Here the halved value also equals the one-sided
+    # count, because both reconciled trees are rooted binary over the same
+    # leaves; that is a property of these inputs, not of RF.)
     rf = internal_left + internal_right - 2 * shared_left
 
     # The maximum the numerator can reach for *these two trees*: no clade
@@ -113,16 +104,11 @@ def compute(
     # clusters are the internal nodes excluding each root — the root's clade is
     # all taxa and is shared by construction, so it can never contribute, and
     # leaving it in the denominator would cap the ratio below 1. Single leaves
-    # are excluded too: RF judges only internal branches.
-    #
-    # This matches ETE3's own `max_rf` (35,286 for the 17,645-leaf pair) and
-    # DendroPy's rooted maximum. The previous version divided the *halved* RF by
-    # this *full* maximum, which could never exceed 0.5 — and a test asserting
-    # `> 0.49` for two near-maximally-different trees had pinned that ceiling in
-    # place (DECISIONS, Corrections).
+    # are excluded too: RF judges only internal branches. This matches ETE3's
+    # `max_rf` and DendroPy's rooted maximum.
     max_rf = max(internal_left + internal_right - 2, 1)
 
-    # The thesis's own definition of RF, computed from the similarity column
+    # The definition of RF, computed from the similarity column
     # instead of from the shared count: a clade is absent from the other tree
     # exactly when its best match is not an exact one. Two routes to one number,
     # so a change to either side has to break this.

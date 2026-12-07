@@ -10,7 +10,7 @@
  * **It must not be placed inside a scrolling ancestor.** The menu is
  * absolutely positioned and opens out of its parent's box; an
  * overflow-scrolling ancestor clips it away entirely, and clicks then land on
- * whatever is behind. That cost an afternoon once.
+ * whatever is behind.
  */
 
 import { Fragment, useEffect, useRef, useState } from "react";

@@ -28,13 +28,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .. import config
 from .models import Base
+from sqlalchemy import inspect, text
+from sqlalchemy.schema import CreateColumn
 
 #: Engines are cached **by URL**, not globally. The database belongs to the
 #: store it describes — ownership rows are meaningless against a different set
-#: of stores — so pointing at another store must yield another database. Caching
-#: a single engine made that impossible, and the symptom was quiet: ingesting
-#: into a temporary store wrote its ownership rows into the real database, and
-#: tests passed by reading ids that happened to match.
+#: of stores — so pointing at another store must yield another database.
 _engines: dict[str, tuple[Engine, sessionmaker[Session]]] = {}
 
 
@@ -93,16 +92,12 @@ def create_schema() -> None:
 
     Creates missing tables, then adds missing **columns** to tables that
     already exist. `create_all` alone does only the first: it skips any table
-    that is present, whatever shape it is in. That was fine while every store
-    was rebuildable, and stopped being fine when uploads started putting user
-    data in there — the symptom was `no such column: comparisons.display_name`
-    against a database holding trees somebody had uploaded.
+    that is present, whatever shape it is in, and a database holding uploaded
+    user data cannot simply be rebuilt.
 
-    **This handles additive changes only**, which is what the schema has needed
-    so far. A renamed, retyped or dropped column is refused loudly rather than
-    guessed at, because guessing means silent data loss. When one is needed,
-    that is the point to adopt a real migration tool (Alembic) rather than
-    grow this function into one.
+    **This handles additive changes only.** A renamed, retyped or dropped
+    column is refused loudly rather than guessed at, because guessing means
+    silent data loss; that needs a real migration tool (Alembic).
     """
     made = engine()
     Base.metadata.create_all(made)
@@ -113,12 +108,8 @@ def _add_missing_columns(made: Engine, metadata) -> None:
     """ALTER TABLE ... ADD COLUMN for anything the model has and the table does not.
 
     Takes its metadata rather than reaching for `Base.metadata`, so this can be
-    exercised against a throwaway schema — a test that added a column to the
-    real model to check the refusal path would leave it there for every test
-    that followed.
+    exercised against a throwaway schema without altering the real model.
     """
-    from sqlalchemy import inspect, text
-    from sqlalchemy.schema import CreateColumn
 
     inspector = inspect(made)
     existing_tables = set(inspector.get_table_names())
@@ -180,8 +171,7 @@ def using_store(store_dir) -> Iterator[None]:
 
     The offline commands take a `store_dir` so tests can build into a temporary
     directory. Without this the stores would go there and the ownership rows
-    would go to the configured store — two halves of one dataset in two places,
-    which is how a test run ends up writing to a developer's real database.
+    would go to the configured store — two halves of one dataset in two places.
     """
     original = config.STORE_DIR
     config.STORE_DIR = Path(store_dir)

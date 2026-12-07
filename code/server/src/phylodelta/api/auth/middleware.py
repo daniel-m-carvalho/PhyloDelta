@@ -1,13 +1,9 @@
 """One interceptor, in front of every route.
 
-**Why middleware and not a dependency on each route.** The previous design put
-`Depends(current_owner)` on every endpoint, and that is exactly how an endpoint
-gets missed: threading ownership through seven routes by hand, one was left
-unscoped (§22.3), and it was found by enumerating the OpenAPI document rather
-than by reading the diff. A check you have to remember to add is a check that
-will eventually not be added.
+**Why middleware and not a dependency on each route.** A check you have to
+remember to add on every endpoint is one that will eventually be missed.
+Authentication happens before routing, so a new route is
 
-Middleware inverts it. Authentication happens before routing, so a new route is
 protected by existing, and forgetting is not possible — the only way to make an
 endpoint public is to name it in `PUBLIC_PATHS`, which is a visible, reviewable
 list rather than an absence.

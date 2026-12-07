@@ -16,6 +16,7 @@ from .routes_isolates import router as isolates_router
 from .routes_meta import API_VERSION, router as meta_router
 from .routes_trees import router as trees_router
 from .routes_uploads import router as uploads_router
+from .. import db
 
 DESCRIPTION = """
 Serves **slices** of large phylogenetic trees, the comparison values that go
@@ -116,12 +117,9 @@ ERROR_RESPONSES = {
 async def _lifespan(app: FastAPI):
     """Startup work.
 
-    The listing reads comparison rows (§24.7), so the API needs its tables to
-    exist even on a store nothing has been written to yet. Without this a fresh
-    deployment answers /health happily and 500s on /datasets, which is the
-    least helpful pair of answers available.
+    The listing reads comparison rows, so the API needs its tables to exist
+    even on a store nothing has been written to yet.
     """
-    from .. import db
 
     db.create_schema()
     yield
@@ -142,8 +140,8 @@ def create_app() -> FastAPI:
 
     # Built here rather than left to the middleware, because Starlette
     # assembles its stack lazily on the first request: a misconfigured JWT
-    # setup would otherwise start cleanly and fail per-request, which is the
-    # worst moment to discover it. This way the process refuses to start.
+    # setup would otherwise start cleanly and fail per-request. This way the
+    # process refuses to start.
     interceptor = select()
 
     # Authentication, before anything routes. Added before CORS so that CORS
@@ -158,9 +156,8 @@ def create_app() -> FastAPI:
     # `*` is the default and is not the hazard it would be with cookies.
     # Credentials are bearer tokens, which a browser never attaches on its own,
     # so a hostile page can reach this API but has nothing to send — CORS is
-    # not what protects the data here; the token is. Narrow it anyway once the
-    # frontend's origin is known, via PHYLODELTA_CORS_ORIGINS, because a
-    # smaller surface is still worth having.
+    # not what protects the data here; the token is. Narrow it anyway via
+    # PHYLODELTA_CORS_ORIGINS once the frontend's origin is known.
     #
     # `allow_credentials` stays False deliberately. Turning it on with `*` is
     # refused by browsers, and turning it on at all would mean cookie auth,
@@ -198,8 +195,7 @@ def _document_security(app: FastAPI) -> None:
 
     Authentication is middleware, so FastAPI cannot infer it from the route
     signatures — without this the generated contract would show an API that
-    needs no credentials, and whoever writes the client would find out by
-    getting 401s. Applied globally with the public paths carved out, which is
+    needs no credentials. Applied globally with the public paths carved out,
     the same shape as the middleware's own rule.
     """
     generated = app.openapi

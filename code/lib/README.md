@@ -31,7 +31,7 @@ the library project-agnostic and is the key boundary that makes it reusable.
 
 ## 2. Design principles
 
-Moved to **[DECISIONS.md §28](../../docs/DECISIONS.md)** in the repository's `docs/`, with the rest of the
+Moved to **[DECISIONS.md §24](../../docs/DECISIONS.md)** in the repository's `docs/`, with the rest of the
 project's design record. Two copies of an argument drift; this file keeps the module map and the
 API surface, which belong beside the code they describe.
 
@@ -789,7 +789,7 @@ different metrics report differences differently:
   differing nodes rather than assigning a single leaf a bipartition magnitude.
 
 - **`"categories"`** — each leaf is **one of a few states**, painted in that
-  state's colour and keyed in the legend: moved leaves (DECISIONS §46) are
+  state's colour and keyed in the legend: moved leaves (DECISIONS §9.4) are
   *kept*, *moved* or *not in the other tree*. `categoryOf(node)` returns
   `{ color, label }`; only uncollapsed leaves are painted (a collapsed clade is
   drawn by its wedge, which the consumer colours through `CladeShapePresenter`),

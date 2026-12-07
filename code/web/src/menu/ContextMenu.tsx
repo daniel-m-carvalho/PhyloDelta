@@ -1,11 +1,9 @@
 /**
  * The right-click menu.
  *
- * Actions live where the thing they act on is, rather than in a sidebar of
- * buttons that apply to whatever happens to be selected. The difference shows
- * up in what the menu can say: an item can be absent when it does not apply,
- * and can name its subject ("Expand 8,441 leaves") because it knows which node
- * was clicked.
+ * Actions live where the thing they act on is, so an item can be absent when
+ * it does not apply, and can name its subject ("Expand 8,441 leaves") because
+ * it knows which node was clicked.
  *
  * Items are supplied by the caller; this owns only presentation and dismissal.
  */
@@ -43,10 +41,8 @@ export function ContextMenu({
 
   useEffect(() => {
     // Only a LEFT press dismisses. A right-click elsewhere is opening a new
-    // menu, and dismissing on it was a bug: the viewer's handler runs first
-    // (it listens on the container, this listens on the document, and events
-    // bubble inward-out), so the new menu was set and then immediately torn
-    // down by this — every right-click after the first appeared to do nothing.
+    // menu: the viewer's handler (on the container) runs before this one (on
+    // the document), so dismissing here would tear the new menu down.
     const away = (event: MouseEvent) => {
       if (event.button !== 0) return;
       if (!ref.current?.contains(event.target as Node)) onDismiss();

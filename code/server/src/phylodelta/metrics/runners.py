@@ -27,8 +27,8 @@ What a subprocess metric may return
 Scalars, parsed from stdout by patterns its manifest declares. That is enough
 for every metric currently in view — RF, triplet, quartet and geodesic all print
 a number — and it is enough because **per-clade colouring does not come from the
-metric** (§9.1). A tool with structured per-clade output would need a parser for
-its shape; none of the candidates has one, so that is deliberately not built.
+metric**. A metric with per-clade output is kind ``python``, which may run a
+program itself.
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ from ..trees.correspondence import Correspondence
 from ..trees.materialise import MaterialisedPair
 from ..trees.newick import TreeArrays
 from .contract import MetricManifest, MetricResult
+import importlib
 
 #: A metric that has not returned in this long is not going to. Overridable per
 #: manifest; the default is generous because these are offline computations, and
@@ -79,7 +80,6 @@ class Runner(Protocol):
 
 
 def _python_runner(manifest: MetricManifest) -> Runner:
-    import importlib
 
     module_name, _, attr = manifest.entrypoint.partition(":")
     if not attr:
@@ -112,8 +112,7 @@ def resolve_program(token: str) -> str | None:
     is a path and must exist as written. A bare name (``Rscript``, ``java``) is a
     command and is looked up on ``PATH`` the way a shell would, so a metric
     can use an installed program without hard-coding where the deployment
-    happened to put it. Requiring a full path rejected ``Rscript``, which is
-    installed in a different place on every machine.
+    happened to put it.
     """
     if os.sep in token or (os.altsep and os.altsep in token):
         return token if Path(token).exists() else None
@@ -202,14 +201,13 @@ def _subprocess_runner(manifest: MetricManifest) -> Runner:
 
 def _estimator(manifest: MetricManifest):
     """The metric's memory estimate, `limits.memory`, imported."""
-    import importlib
 
     module_name, _, attr = manifest.limits.memory.partition(":")
     try:
         return getattr(importlib.import_module(module_name), attr)
     except (ImportError, AttributeError) as missing:
         # A limit that cannot be evaluated is not a limit: refuse to run the
-        # metric rather than run it unchecked (§50).
+        # metric rather than run it unchecked.
         raise MetricFailed(
             f"metric {manifest.name!r}: its memory estimate "
             f"{manifest.limits.memory!r} cannot be loaded ({missing})"
@@ -217,7 +215,7 @@ def _estimator(manifest: MetricManifest):
 
 
 def _within_limits(manifest: MetricManifest, run: Runner) -> Runner:
-    """Decline a pair larger than the metric declares it can take (§46, §50).
+    """Decline a pair larger than the metric declares it can take.
 
     Checked here, before the metric starts, rather than inside each metric: a
     limit exists because running is what exhausts the machine, so the check
@@ -269,7 +267,7 @@ def is_available(manifest: MetricManifest) -> bool:
     better than letting the user pick it and get an error.
     """
     places = {"native": str(config.NATIVE_DIR), "plugin": str(manifest.directory or "")}
-    # A python metric may still run a program — `spr` runs rspr (§53) — and
+    # A python metric may still run a program — `spr` runs rspr — and
     # lists it under `requires`, so it is offered only where that program is.
     for needed in manifest.raw.get("requires", []):
         if resolve_program(_substitute(needed, places)) is None:

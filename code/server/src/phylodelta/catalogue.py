@@ -16,10 +16,10 @@ from pathlib import Path
 
 from . import config
 
-#: Tree-building methods this backend serves. goeBURST files are excluded by
-#: decision, not by oversight: they are minimum-spanning forests, multi-root and
-#: with data on internal nodes, which neither the RF bipartition model nor the
-#: rooted-slicing model applies to. Out of scope for the thesis.
+#: Tree-building methods this backend serves. goeBURST files are excluded
+#: deliberately: they are minimum-spanning forests, multi-root and with data on
+#: internal nodes, which neither the RF bipartition model nor the rooted-slicing
+#: model applies to.
 SUPPORTED_METHODS = ("upgma", "nj")
 
 _FILENAME = re.compile(r"^(?P<species>[a-z0-9]+(?:-[a-z0-9]+)*?)-(?P<method>[a-z]+)-tree\.nwk$")
@@ -38,7 +38,7 @@ def discover_tree_sources(
 ) -> list[TreeSource]:
     """Every supported Newick file under ``datasets/gen_trees`` of a demo species.
 
-    Only ``config.DEMO_SPECIES`` (§41): a tree of any other species in the
+    Only ``config.DEMO_SPECIES``: a tree of any other species in the
     folder is left out, and named in ``skipped`` when a list is given, so the
     build says what it did not load rather than leaving it to be noticed.
     """

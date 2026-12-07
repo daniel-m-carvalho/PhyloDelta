@@ -1,12 +1,12 @@
 /**
- * One comparison is one metric (§52).
+ * One comparison is one metric.
  *
  * A pair of trees computed with several metrics is listed as one comparison per
  * metric, and a comparison is read, numbered and coloured only as its metric
  * declares: the header shows that metric's number, and the View menu offers
  * that metric's presentations and no others. Nothing here names a metric. What
- * each one offers comes from GET /metrics, so a metric added on the server —
- * SPR, triplet's own colouring — reaches the view with no change to this file.
+ * each one offers comes from GET /metrics, so a metric added on the server
+ * reaches the view with no change to this file.
  */
 
 import type { ComparisonSummary, MetricSummary, PairSummary, Presentation } from "../api/types";
@@ -14,9 +14,8 @@ import type { ComparisonSummary, MetricSummary, PairSummary, Presentation } from
 /**
  * The metric a listing entry is the comparison by.
  *
- * The entry's own `metric` where the server says it. A server from before
- * §52 lists a pair once with all its metrics; RF is then preferred where
- * computed, as the view always did, since the catalogue pairs carry it.
+ * The entry's own `metric` where the server says it. An older server lists a
+ * pair once with all its metrics; RF is then preferred where computed.
  */
 export function viewMetric(pair: Pick<PairSummary, "metrics" | "metric">): string {
   if (pair.metric) return pair.metric;
@@ -90,18 +89,17 @@ export function headline(
   value: number;
   normalised?: number;
   of?: number;
-  /** Set when the number is a range, `value` to `to` — SPR when not exact (§53). */
+  /** Set when the number is a range, `value` to `to` — SPR when not exact. */
   to?: number;
 } | null {
   const scalars = summary.summary;
   if (scalars.rf !== undefined) {
     return {
       label: "RF",
-      // Spelled out because the number alone is ambiguous: implementations
-      // differ by a factor of two on exactly this quantity. The server reports
-      // the full symmetric difference, as DendroPy and ETE3 do, and the
-      // normalised figure beside it is a fraction of the maximum for these two
-      // trees, so 1 means no clade in common.
+      // Spelled out because implementations differ by a factor of two: the
+      // server reports the full symmetric difference, as DendroPy and ETE3 do.
+      // The normalised figure is a fraction of the maximum for these two trees,
+      // so 1 means no clade in common.
       title:
         "Robinson-Foulds distance: clades in one tree but not the other, " +
         "counted in both directions",
@@ -133,7 +131,7 @@ export function headline(
 
 /**
  * Which nodes a gradient presentation has nothing to say about, or undefined
- * when it scores every node: those with fewer leaves than it declares (§52).
+ * when it scores every node: those with fewer leaves than it declares.
  * A leaf always matches itself, a clade of two holds no triple; drawn on the
  * ramp they would read as agreement nobody measured.
  */

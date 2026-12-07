@@ -1,16 +1,14 @@
-"""docs_webp.py makes an animated WebP that fits the pre-commit limit (§58).
+"""docs_webp.py makes an animated WebP that fits the pre-commit limit.
 
     uv run --no-project --with pillow --with pytest pytest code/bench/harness/test_docs_webp.py
 """
 
 import os
 import subprocess
-import sys
 
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(__file__))
-import docs_webp  # noqa: E402
+import docs_webp
 
 
 def test_a_video_becomes_an_animated_webp_under_the_limit(tmp_path):

@@ -2,23 +2,20 @@
 
 Two things remove data, and this module owns both so they cannot drift:
 
-**A successful job discards its raw upload.** Measured on the real vibrio pair,
-the bundle is 9.7 MB of a 14 MB comparison — 69%, and redundant once ingested,
-because the store can regenerate Newick (`newick_writer.to_newick`, which
+**A successful job discards its raw upload.** The bundle is most of a stored
+comparison and redundant once ingested, because the store can regenerate Newick
+(`newick_writer.to_newick`, which
 `materialise` already uses to feed TreeDiff). Keeping it would buy byte-exact
 provenance of the submission, not the ability to recompute. A **failed** job
 keeps its bundle: there the original file is the evidence of what went wrong.
 
-**A user deletes a comparison.** There is no expiry clock and no quota (user,
-2026-09-23): a comparison lives until someone removes it. Deliberate — this
-runs on a university VM with a container volume, where the failure mode of an
-automatic sweep (a result vanishing before it was written about) is worse than
-the failure mode of unbounded growth (a disk that needs attention). Quotas are
-recorded as future work.
+**A user deletes a comparison.** There is no expiry clock and no quota: a
+comparison lives until someone removes it, because a result vanishing under an
+automatic sweep is worse than a disk that needs attention.
 
 Deletion is **owner-scoped and idempotent**, and it removes the derived stores
-as well as the rows. Removing the row alone would leave the expensive half on
-disk — which is the whole problem this exists to solve.
+as well as the rows; removing the row alone would leave the expensive half on
+disk.
 """
 
 from __future__ import annotations
@@ -83,7 +80,7 @@ def remove_comparison(owner_id: str, comparison_id: str) -> Removed | None:
     if pair is None:
         return None
     # Nothing may go on pointing at it: an original marked superseded by it,
-    # or a link to one it replaced (§56).
+    # or a link to one it replaced.
     db.forget_successor(comparison_id)
 
     report = Removed(comparison_id=comparison_id)
@@ -106,7 +103,7 @@ def remove_comparison(owner_id: str, comparison_id: str) -> Removed | None:
 
 
 def remove_metric(owner_id: str, comparison_id: str, metric: str) -> Removed | None:
-    """Delete one metric's comparison of a pair whose other metrics remain (§52).
+    """Delete one metric's comparison of a pair whose other metrics remain.
 
     A pair computed with several metrics is listed as one comparison per metric,
     so deleting one must not take the others. Only that metric's directory

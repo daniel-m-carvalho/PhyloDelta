@@ -1,9 +1,8 @@
 /**
  * What you are looking at, in the URL.
  *
- * Without this, refreshing returns you to the chooser — which is wrong twice
- * over: a comparison of two large trees is expensive to get back to, and a URL
- * that does not name what it shows cannot be sent to anyone.
+ * So a refresh comes back to the same view, and a link can be sent to
+ * someone.
  *
  * The hash rather than the path, so no server rewrite rule is needed: the app
  * is served as static files behind nginx in the container, and a path-based
@@ -19,13 +18,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * the picture *means* — which colour is divergence, what the bars count — so a
  * link that carried the navigation but not the options would show the
  * recipient a different figure from the one being described. It also makes
- * refresh lossless, which is how the gap was noticed.
+ * refresh lossless.
  */
 export interface ViewOptions {
   /**
-   * The metric the comparison is read by (§52): one comparison is one metric,
-   * so this names which of a pair's comparisons is open. Null for the first
-   * the listing gives, which is what a link from before this opens.
+   * The metric the comparison is read by: one comparison is one metric, so
+   * this names which of a pair's comparisons is open. Null for the first the
+   * listing gives.
    */
   metric: string | null;
   /**
@@ -47,30 +46,30 @@ export interface ViewOptions {
    * drawn either way says different things.
    */
   layout: "cladogram" | "phylogram";
-  /** Write each branch's length beside it, where it fits (§44). */
+  /** Write each branch's length beside it, where it fits. */
   lengths: boolean;
-  /** How a phylogram draws lengths: to scale, or as log(1 + length) (§44). */
+  /** How a phylogram draws lengths: to scale, or as log(1 + length). */
   lengthScale: "linear" | "log";
   /**
-   * Colours the user chose for particular typing categories, by category key
-   * (§43). In the URL so a refresh, a shared link and the exported report all
+   * Colours the user chose for particular typing categories, by category key.
+   * In the URL so a refresh, a shared link and the exported report all
    * show the colours that were chosen rather than the palette's.
    */
   colors: Record<string, string>;
   /**
-   * Where the server spends the budget (§6.1, §55.1): the largest clades first,
+   * Where the server spends the budget: the largest clades first,
    * or the ones the two trees disagree on most. A different slice, so it is
    * part of the slice cache key as well as the URL.
    */
   order: "size" | "difference";
   /**
-   * How a wedge's height follows the leaves it hides (§55.2): in proportion,
+   * How a wedge's height follows the leaves it hides: in proportion,
    * against the largest wedge on screen, or by log2 of the count. Drawing
    * only, so it is not in the slice cache key.
    */
   wedges: "proportional" | "log";
   /**
-   * Siblings ordered to follow the other tree (§55.3): each node's children by
+   * Siblings ordered to follow the other tree: each node's children by
    * where their counterparts sit there. Drawing only — no clade, value or id
    * changes — so it is not in the cache key either.
    */
@@ -137,8 +136,8 @@ function parse(hash: string): ViewState {
     options: {
       // Absent means the default, so only what differs is ever written and an
       // old link without these keys still opens the view it always did.
-      // `mv=1` and `own=` are links from before one comparison was one metric:
-      // both meant MAST, coloured on the leaves or on the branches.
+      // Legacy keys still honoured: `mv=1` and `own=` both meant MAST,
+      // coloured on the leaves or on the branches.
       metric:
         query.get("m") || query.get("own") || (query.get("mv") === "1" ? "mast" : null),
       colour:

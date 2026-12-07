@@ -4,8 +4,8 @@
  * **The server summarises; the client navigates by re-rooting.** A slice is a
  * subtree reduced to a leaf budget, so going deeper is not "reveal what is
  * already loaded" — it is another request, rooted at the node the user chose.
- * That is the whole point: a 500k-leaf tree is never in the browser, only ever
- * a few hundred nodes standing in for it.
+ * A 500k-leaf tree is never in the browser, only a few hundred nodes standing
+ * in for it.
  *
  * Navigation is therefore a **stack of root ids**. Focusing pushes, going back
  * pops, resetting clears. `budget` is the second dimension: raising it shows
@@ -23,18 +23,11 @@ import { treeFromSlice, type SliceTree } from "../tree/fromSlice";
 /**
  * Roughly how many vertical pixels one displayed tip needs to be legible.
  *
- * A slice's tips are mostly **wedges**, not leaves — at this budget the vibrio
- * pair shows 19 real leaves and 31 collapsed clades — so this is really the
- * row spacing of the view, and the wedge height is derived from it
+ * A slice's tips are mostly **wedges**, not leaves, so this is really the row
+ * spacing of the view, and the wedge height is derived from it
  * (`ComparisonView`). Fourteen leaves room for a triangle that can be told
- * apart from its neighbours and still aimed at with a mouse.
- *
- * Six is where the staircase of a ladder-shaped tree stays visible as
- * separate steps. Below about three, adjacent leaves merge: the terminals —
- * which the cladogram pins to a single column — fuse into a solid bar, and
- * the structure between them turns into a block of colour. That is what a
- * fixed budget of 400 produced in a 700px panel (1.7px per leaf), and it is
- * why the trees looked like a smear rather than a tree.
+ * apart from its neighbours and still aimed at with a mouse. Below about
+ * three, adjacent leaves merge into a solid bar.
  */
 export const PIXELS_PER_LEAF = 14;
 
@@ -47,10 +40,8 @@ const BUDGET_STEP = 25;
 /**
  * How many leaves this panel can actually draw.
  *
- * Asking the server for more detail than the client can render is the failure
- * this project is about, in miniature: the request succeeds, the bytes
- * arrive, and the picture is worse. The budget is a property of the viewport,
- * not a constant.
+ * More detail than the client can render makes the picture worse, not
+ * better, so the budget is a property of the viewport, not a constant.
  */
 export function readableBudget(panelHeightPx: number): number {
   // Zero means "not measured yet", and the caller waits rather than guessing:
@@ -59,19 +50,15 @@ export function readableBudget(panelHeightPx: number): number {
   if (!panelHeightPx) return 0;
   const fits = Math.max(40, Math.min(600, Math.floor(panelHeightPx / PIXELS_PER_LEAF)));
   // Quantised, so the few pixels a layout shifts by while settling — or a
-  // window nudged by a scrollbar — do not each cost a slice. Observed: the
-  // panel measured 600px then 577px on load, and the difference between 100
-  // leaves and 96 is invisible, but it was a second request for both trees.
+  // window nudged by a scrollbar — do not each cost a slice.
   return Math.round(fits / BUDGET_STEP) * BUDGET_STEP;
 }
 
 /**
  * Above this, "expand all" is not offered.
  *
- * Not a guess about the server — it answers fine — but about the browser,
- * which is the thing this project is measuring. Asking for every leaf of a
- * 500k-leaf tree would reproduce exactly the failure this design exists to
- * avoid.
+ * A limit of the browser, not the server: every leaf of a 500k-leaf tree is
+ * what the slice design exists to avoid.
  */
 export const EXPAND_ALL_LIMIT = 5_000;
 
@@ -104,15 +91,14 @@ export interface SideState {
    * The node this panel was sent to from the other one, if that is what put it
    * here. Null after any ordinary navigation.
    *
-   * Exposed so the view can point at it. Landing in the right neighbourhood is
-   * only half of "find this leaf in the other tree" — among eighty tips, one
-   * of which is the answer, the panel still has to say which.
+   * Exposed so the view can point at it: among many tips, the panel still has
+   * to say which one is the answer.
    */
   arrivedAt: number | null;
   /**
    * The node to actually mark for {@link arrivedAt}, which is not always it.
    *
-   * `keep` is best-effort (§33): widen far enough — back out to the whole tree
+   * `keep` is best-effort: widen far enough — back out to the whole tree
    * at the viewport's own budget — and the marked leaf goes behind a wedge.
    * The slice reports which wedge, because nothing here could work it out: a
    * wedge's subtree is not in the response. `exact` is false in that case, and
@@ -125,7 +111,7 @@ export interface SideState {
    * True when a leaf is marked but the view on screen does not contain it —
    * a clade elsewhere was focused. The server said so (`kept: null` for a
    * `keep` outside the root), so the view can say "outside this view" rather
-   * than leave a highlight somewhere it no longer belongs (§37.10).
+   * than leave a highlight somewhere it no longer belongs.
    */
   markOffView: boolean;
   /**
@@ -140,7 +126,7 @@ export interface SideState {
    * Whether {@link jumpError} should go away on its own. True for "that name
    * is not in this tree" — an answer, read once — and false for a request that
    * failed, which must stay until dismissed: an error that vanishes while the
-   * user is looking at the other panel is an error they never saw (§37.8).
+   * user is looking at the other panel is an error they never saw.
    */
   jumpErrorFades: boolean;
 }
@@ -153,9 +139,8 @@ export interface SideActions {
    *
    * A cross-tree match is a node id and nothing else — this panel's slice does
    * not contain it, so its size and its ancestors are unknown here. Leaf
-   * matches are exact and therefore always tips, so focusing one directly drew
-   * a panel containing a single dot. The server resolves the ancestor; falling
-   * back to the bare node if that call fails is still better than not moving.
+   * matches are always tips, and a panel rooted at a tip is a single dot, so
+   * the server resolves an ancestor to root at.
    */
   focusWithContext: (storedId: number) => void;
   /** Report that a jump into this panel is impossible, for the view to show. */
@@ -183,9 +168,9 @@ export function useSide(
   initialPath: number[] = [],
   autoBudget: number = DEFAULT_BUDGET,
   labelClades: boolean = false,
-  /** Which correspondence colours and links the panels (§52). */
+  /** Which correspondence colours and links the panels. */
   correspondence: "shared" | "metric" = "shared",
-  /** Where the server spends the budget (§6.1, §55.1). */
+  /** Where the server spends the budget. */
   order: "size" | "difference" = "size",
 ): [SideState, SideActions] {
   const [path, setPath] = useState<number[]>(initialPath);
@@ -207,21 +192,13 @@ export function useSide(
    * navigation step: the panel is rooted at an ancestor, and this only says
    * which node inside it was actually asked for.
    *
-   * **This is the mark, so it lives as long as the mark does** (§33): set by a
+   * **This is the mark, so it lives as long as the mark does**: set by a
    * jump, moved by the next one, and otherwise removed only when the user asks
    * — the header's `×` or Escape, through {@link SideActions.clearMark}.
+   * Navigation, going back included, keeps it, so the found leaf stays drawn
+   * as the view widens.
    *
-   * It used to be cleared by *any* navigation, going back included, which is
-   * what a supervisor reported: the found leaf re-collapsed behind a wedge the
-   * moment you widened the view, so the one question a mark exists to answer —
-   * where is this leaf in the whole tree — was the question it could not
-   * survive.
-   *
-   * **Focusing a clade keeps it too** (§37.10). It used to be the one move that
-   * cleared it, on the grounds that a clade may not contain the node — but the
-   * highlight stayed behind on a graph id the redraw had reassigned, so
-   * expanding the very wedge that held the leaf lit up an unrelated node while
-   * the chip still said "Found inside". Whether the node is inside is not the
+   * **Focusing a clade keeps it too.** Whether the node is inside is not the
    * client's to guess: the server ignores a `keep` outside the requested root
    * and says so with `kept: null` ({@link SideState.markOffView}).
    */
@@ -239,7 +216,6 @@ export function useSide(
    * The `keep` the slice on screen was asked with — which is not always the
    * current one. A jump sets `keep` at once and the slice that honours it
    * arrives later, so in between `slice.kept` answers the *previous* jump.
-   * Read on its own, that paired a new target with the old mark (§37).
    */
   const [shownKeep, setShownKeep] = useState<number | null>(null);
   const [tree, setTree] = useState<SliceTree | null>(null);
@@ -270,13 +246,11 @@ export function useSide(
     };
 
     /*
-     * **Removing the pin keeps the picture** (§40). The slice on screen was
-     * asked with the pin, and it is still a true summary of this root at this
-     * budget — one leaf drawn rather than folded, which is all a pin changes.
-     * Fetching the unpinned version replaced it with a near-identical picture
-     * and cost a round trip: measured, 37 of 213 slice requests in a
-     * navigation walk were exactly that (clearing a mark, or the other panel
-     * losing its mark to a jump). Only later navigation goes unpinned.
+     * **Removing the pin keeps the picture.** The slice on screen was asked
+     * with the pin, and it is still a true summary of this root at this
+     * budget — one leaf drawn rather than folded, which is all a pin changes —
+     * so fetching the unpinned version would cost a round trip for a
+     * near-identical picture. Only later navigation goes unpinned.
      *
      * Only when the pinned request is the one on screen — not one still in
      * flight, which this run's cleanup has just aborted and which must be
@@ -340,12 +314,9 @@ export function useSide(
     setLoading(true);
     setError(null);
 
-    // Deliberately *not* routed through the cache's `registerPending`. It
-    // exists to stop two callers fetching the same key twice, and this hook
-    // already solves that more precisely with the abort and the ticket above.
-    // Sharing one promise between panels would mean either panel's abort
-    // rejecting the other's request — trading a duplicate fetch, which costs
-    // ~6 KB, for a cross-panel failure.
+    // Not routed through the cache's `registerPending`: sharing one promise
+    // between panels would let either panel's abort reject the other's
+    // request. The abort and the ticket above already handle staleness.
     api
       .slice(treeId, {
         root,
@@ -412,11 +383,8 @@ export function useSide(
     focusWithContext: useCallback(
       (storedId: number) => {
         /*
-         * One round trip, not two (§40). This was `/ancestor` and then the
-         * slice, each a round trip: on a 300 ms connection a jump waited a
-         * median 672 ms for ~2 ms of server work. `around` makes the server
-         * climb to the same ancestor and return that slice with the node
-         * kept, in one response.
+         * One round trip: `around` makes the server climb to the ancestor and
+         * return that slice with the node kept, in one response.
          *
          * The response is put in the cache under exactly the request the
          * panel will make once it has moved, so the panel's own fetch below
@@ -427,11 +395,9 @@ export function useSide(
           ...(order === "difference" ? { order } : {}),
         };
         void api
-          // No ceiling on how wide this may go. Capping it at the panel's
-          // budget looked right — a subtree that fits draws every tip — but on
-          // a ladder there is nothing between two leaves and thousands, so a
-          // quarter of jumps stopped under the floor and landed on two dots.
-          // `keep` is what guarantees the leaf is drawn, at any size.
+          // No ceiling on how wide this may go: on a ladder-shaped tree there
+          // is nothing between two leaves and thousands. `keep` is what
+          // guarantees the leaf is drawn, at any size.
           .slice(treeId, { ...asked, around: storedId, minLeaves: JUMP_CONTEXT_LEAVES })
           .then((landed) => {
             sliceCache.put(
@@ -444,13 +410,9 @@ export function useSide(
             focus(landed.root, storedId);
           })
           .catch((failed) => {
-            // Emphatically NOT a silent fall back to the bare node. That is
-            // what this did first, and when the running server turned out to
-            // predate the endpoint, every jump 404'd and quietly rooted the
-            // panel at a single leaf — the exact symptom the endpoint was
-            // added to remove, with nothing on screen to say a call had
-            // failed. A wrong view that looks deliberate is worse than an
-            // error, so the view does not move and the panel says why.
+            // No silent fall back to the bare node: a wrong view that looks
+            // deliberate is worse than an error, so the view does not move
+            // and the panel says why.
             setJumpErrorFades(false);
             setJumpError(
               `Could not work out where that leaf sits in ${treeId}. ` +
@@ -499,11 +461,9 @@ export function useSide(
     /**
      * Ask again, and mean it.
      *
-     * Bumping the nonce alone would now re-run the effect straight into a cache
-     * hit and change nothing on screen — a reload button that visibly does
-     * nothing, which is worse than not having one. A tree id outlives the bytes
-     * behind it (a rebuilt store keeps the id), so reload discards what is held
-     * for this tree first.
+     * Bumping the nonce alone would re-run the effect straight into a cache
+     * hit. A tree id outlives the bytes behind it (a rebuilt store keeps the
+     * id), so reload discards what is held for this tree first.
      */
     reload: useCallback(() => {
       sliceCache.invalidateTree(treeId);

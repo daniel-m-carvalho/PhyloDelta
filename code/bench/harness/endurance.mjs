@@ -1,10 +1,8 @@
 /**
  * Does phylo.io finish at all, and at what cost?
  *
- * The ladder reported "did not complete in 240 s", which is a budget and not a
- * crash — and "we stopped it" is the one line an examiner presses on. This
- * gives it **30 minutes** per rung and records peak renderer memory, turning a
- * refusal to wait into a number.
+ * The ladder's budget says only that phylo.io did not finish in time. This
+ * gives it **30 minutes** per rung and records peak renderer memory.
  *
  * The renderer is capped at 16 GB of a 24 GB machine rather than left
  * unbounded: an unbounded run would page the whole laptop and measure swap
@@ -20,24 +18,22 @@ import { start } from "./serve.mjs";
 
 const BENCH = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const PORT = 8097;
-//: Given to the comparison itself. The page's `load()` waits 600 s unless told
-//: otherwise, and this used not to tell it, so a run described as 30 minutes
-//: stopped at 10 and reported that as completing (§34.21).
+//: Given to the comparison itself: the page's `load()` waits 600 s unless told
+//: otherwise.
 const BUDGET_MS = Number(process.env.BENCH_BUDGET_S ?? 30 * 60) * 1000;
 //: Above paint plus the comparison, so that the budget is what ends a run.
 const OUTER_MS = BUDGET_MS + 5 * 60 * 1000;
 const RUNGS = (process.env.BENCH_RUNGS ?? "141160 282320").split(" ").map(Number);
 //: Its own file per run: the campaign's `endurance_extra` step writes the sizes
-//: the default leaves out, beside this one rather than over it (§34.22).
+//: the default leaves out, beside this one rather than over it.
 const OUT = process.env.BENCH_OUT ?? "endurance.json";
 
 /**
  * The largest renderer of the Chrome this run launched, in MiB.
  *
  * Found through the process tree, from the browser Playwright drives (the only
- * one started with `--remote-debugging-pipe`). This used to take the largest
- * `--type=renderer` on the machine, so any other Chrome open during the run
- * would have been reported as phylo.io's memory.
+ * one started with `--remote-debugging-pipe`), so any other Chrome open during
+ * the run is not counted.
  */
 function peakRendererMb() {
   try {
@@ -68,7 +64,7 @@ function peakRendererMb() {
 const server = await start(PORT);
 const results = [];
 
-//: Page loads per rung per tool (§34.24). A phylo.io load can run for the whole
+//: Page loads per rung per tool. A phylo.io load can run for the whole
 //: budget, so this step is long: up to five times 35 minutes a rung. It is a
 //: step of its own in the campaign and resumes from there.
 const LOADS = Number(process.env.BENCH_LOADS || 5);

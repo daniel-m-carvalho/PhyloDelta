@@ -1,10 +1,9 @@
 /**
  * The same report, as a picture and as a PDF.
  *
- * One layout, three files. The HTML report is the source for all of them:
- * re-implementing it per format is how two of the three quietly stop matching
- * the third, and the whole point of the export is that what a reader receives
- * is what was on screen.
+ * One layout, three files. The HTML report is the source for all of them, so
+ * the formats cannot drift apart and what a reader receives is what was on
+ * screen.
  *
  * The technique is the one `snapshot.ts` already uses for the panel overlays —
  * serialise the markup into an SVG `foreignObject` and let the browser draw it
@@ -102,7 +101,7 @@ async function measure(
     // The panel snapshots are data URLs, but a data URL is still decoded
     // asynchronously. Measuring first gives figures of height zero, and the
     // report is then rasterised taller than the canvas and cut off at the
-    // bottom — which is exactly what the first version shipped.
+    // bottom.
     await Promise.all(
       [...inner.querySelectorAll("img")].map((image) =>
         image.complete ? Promise.resolve() : image.decode().catch(() => undefined),

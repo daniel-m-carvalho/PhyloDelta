@@ -14,7 +14,7 @@ import {
  * Default branch (edge) color. Black is the phylogenetics convention — the tree's
  * structure is the figure, so branches read as ink rather than as a grey
  * background. Operators that color branches (e.g. ComparisonOperator's gradient
- * mode, §9.5) override this per-edge through the edge-reducer pipeline; this is
+ * mode) override this per-edge through the edge-reducer pipeline; this is
  * only what an unstyled branch looks like.
  */
 export const BRANCH_COLOR = "#000000";
@@ -116,11 +116,9 @@ export function buildGraph(
   //
   // Off by default: a phylogram is a promise that lengths are to scale, and a
   // capped branch is drawn at a distance the tree does not have, with nothing
-  // on screen to say so. It was on by default, and on a server-summarised
-  // UPGMA slice it was badly wrong — the few long branches near the root hold
-  // almost all of the height, and "8x the median" of a slice full of short tip
-  // branches cut 16 of 99 of them: leaves that are all 564 from the root were
-  // drawn at 12, 12 and 16, in a tree squashed to a height of 20.
+  // on screen to say so. On a server-summarised UPGMA slice the few long
+  // branches near the root hold almost all of the height, so a cap relative to
+  // the median squashes the tree.
   const medianBranch = (() => {
     const lens: number[] = [];
     (function collect(n: NewickNode) {
@@ -223,10 +221,9 @@ function makeRectEngine(mode: LayoutMode): LayoutEngine {
           // the bar charts start from a shared baseline regardless of depth or
           // branch length. Internal nodes keep their depth/distance-based x.
           //
-          // In a phylogram that alignment used to stretch every terminal
-          // branch to the edge, so a tip's length was drawn as whatever was
-          // left over — not a phylogram. The branch now ends at its real
-          // distance (`branchX`) and a leader carries it to the column.
+          // In a phylogram the branch still ends at its real distance
+          // (`branchX`) and a leader carries it to the column, so a tip's
+          // length stays to scale.
           const x = 100;
           const y = -(leafCounter++ * yScale);
           const branchX = mode === "phylogram" ? computeX(myDist, depth) : undefined;
@@ -292,7 +289,7 @@ function makeRectEngine(mode: LayoutMode): LayoutEngine {
         for (const child of n.children) {
           renderNode(child);
           // The real length, unclamped and unscaled, on the edge that draws
-          // the branch — what BranchLengthPresenter writes beside it (§44).
+          // the branch — what BranchLengthPresenter writes beside it.
           const length = child.source.length;
           const branchLength = typeof length === "number" && Number.isFinite(length) ? length : undefined;
           const hStart = `h_${connSeq++}`;

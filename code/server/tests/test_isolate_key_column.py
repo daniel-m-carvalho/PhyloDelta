@@ -1,4 +1,4 @@
-"""Choosing the isolate table's key column, TSV and CSV (§47).
+"""Choosing the isolate table's key column, TSV and CSV.
 
 What these hold to: the chosen column is the index and is recorded; a column
 the table does not have is refused at upload, by name, before any work; a
@@ -28,6 +28,10 @@ from phylodelta.isolates.ingest import (
     match_keys,
 )
 from phylodelta.isolates.store import read_isolates
+from phylodelta.isolates import registry as isolate_registry
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from phylodelta.precompute.jobs import process_next
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 
@@ -171,9 +175,6 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(store):
-    from phylodelta.isolates import registry as isolate_registry
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     registry.reset_cache()
     registry_pairs.reset_cache()
@@ -194,7 +195,6 @@ def post(client, data=None, **tables_sent):
 
 
 def run(client, response) -> dict:
-    from phylodelta.precompute.jobs import process_next
 
     assert response.status_code == 202, response.text
     comparison_id = response.json()["id"]
@@ -248,7 +248,7 @@ def test_csv_is_accepted_and_stored_as_what_it_is(client, store):
 
 
 def test_a_table_sent_without_a_key_is_keyed_by_st(client, store):
-    """The API contract before the key could be chosen still holds."""
+    """Without a chosen key, the API behaves as it always has: keyed by ST."""
     response = post(client, left_isolates=("m.tsv", b"ST\tcountry\nA\tPT\n"))
     assert response.status_code == 202, response.text
     manifest = json.loads(

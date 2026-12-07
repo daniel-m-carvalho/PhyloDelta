@@ -1,7 +1,6 @@
 """Declared outputs: what a metric promises, and whether it delivers.
 
-A declaration nobody checks is documentation, and documentation drifts. These
-tests cover both halves — parsing the declaration, and enforcing it against what
+These tests cover both halves — parsing the declaration, and enforcing it against what
 a metric actually returned.
 """
 
@@ -17,6 +16,12 @@ from phylodelta.metrics.contract import (
     MetricSide,
     validate_result,
 )
+
+from phylodelta.metrics import registry
+from phylodelta.metrics.plugins.rf_python.rf import compute
+from phylodelta.trees.correspondence import compute_correspondence
+from phylodelta.trees.newick import parse_newick
+import re
 
 BASE = {
     "name": "demo",
@@ -124,10 +129,6 @@ def test_declaring_nothing_but_producing_something_is_caught():
 # --- the shipped manifest --------------------------------------------------
 
 def test_rf_declares_what_it_produces(real_store):
-    from phylodelta.metrics import registry
-    from phylodelta.metrics.plugins.rf_python.rf import compute
-    from phylodelta.trees.correspondence import compute_correspondence
-    from phylodelta.trees.newick import parse_newick
 
     a = parse_newick("(((A,B),C),(D,E));")
     b = parse_newick("((D,E),(B,(A,C)));")
@@ -136,7 +137,6 @@ def test_rf_declares_what_it_produces(real_store):
 
 
 def test_every_shipped_manifest_parses():
-    from phylodelta.metrics import registry
 
     for name, m in registry.discover().items():
         assert m.name == name
@@ -150,16 +150,11 @@ def test_treediff_rf_refuses_a_weighted_distance():
 
     `rf_postorder` prints "Weighted Robinson Foulds distance is: …" instead of
     "Robinson Foulds distance is: …" as soon as its input carries branch
-    lengths — observed from 17,645 leaves up, where the generated ladder starts
-    including them. An unanchored pattern matches that line too, so the server
-    would have recorded 1.23e+06 as this pair's RF, alongside a built-in `rf`
-    of 6,825, with nothing saying which was wrong. The server writes this
-    metric's input without lengths, so it does not happen today; the anchor is
-    what stops it being a silent wrong answer if that ever changes.
+    lengths, and an unanchored pattern matches that line too. The server writes
+    this metric's input without lengths; the anchor keeps a weighted distance
+    from being recorded as RF if that ever changes.
     """
-    import re
 
-    from phylodelta.metrics import registry
 
     pattern = registry.discover()["rf-treediff"].raw["parse"]["scalars"][0]["pattern"]
 
@@ -167,7 +162,7 @@ def test_treediff_rf_refuses_a_weighted_distance():
     assert re.search(pattern, "Weighted Robinson Foulds distance is: 1.23025e+06") is None
 
 
-# --- the implementation reference (§42) -------------------------------------
+# --- the implementation reference -------------------------------------------
 
 def test_the_reference_is_parsed_with_its_link():
     manifest = MetricManifest.from_json({
@@ -218,7 +213,6 @@ def test_the_earlier_list_of_references_is_refused_not_ignored():
 
 
 def test_every_shipped_metric_says_where_its_implementation_comes_from():
-    from phylodelta.metrics import registry
 
     for name, manifest in registry.discover().items():
         assert manifest.reference is not None, f"{name} has no reference"
@@ -226,10 +220,9 @@ def test_every_shipped_metric_says_where_its_implementation_comes_from():
 
 
 def test_the_built_in_rf_says_it_is_this_projects_own_code():
-    # It follows Branco, Vaz & Francisco's method (§1.10) but is not their
+    # It follows Branco, Vaz & Francisco's method but is not their
     # code — that is TreeDiff, the `rf-treediff` metric. Crediting the paper
     # alone read as if their implementation computed it.
-    from phylodelta.metrics import registry
 
     metrics = registry.discover()
     assert metrics["rf"].reference.citation.startswith("PhyloDelta's own implementation")
@@ -238,10 +231,9 @@ def test_the_built_in_rf_says_it_is_this_projects_own_code():
 
 
 def test_the_triplet_distance_is_not_credited_to_the_rf_paper():
-    # The bug this guards: triplet cited Branco, Vaz & Francisco (2024), a
-    # paper about Robinson-Foulds only. Its program, TreeDiff's trip_sht, has
+    # Not Branco, Vaz & Francisco (2024), a paper about Robinson-Foulds
+    # only: triplet's program, TreeDiff's trip_sht, has
     # no publication, so it is cited as software.
-    from phylodelta.metrics import registry
 
     ref = registry.discover()["triplet"].reference
     assert ref.doi != "10.3390/a17010015"

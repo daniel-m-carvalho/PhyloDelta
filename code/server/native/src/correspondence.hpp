@@ -1,10 +1,8 @@
 // Best corresponding clade, by maximum Jaccard overlap of leaf sets.
 //
-// The measure is Phylo.io's (see DECISIONS.md at the repository root, References and provenance);
-// what differs here is that it is exact and computed offline rather than
+// The measure is Phylo.io's; here it is exact and computed offline rather than
 // approximated with MinHash/LSH in a browser. This is the expensive half of a
-// comparison — 12.6 s of the 13 s a pair took in Python — and it is shared by
-// every metric, so it is written once and it is worth making fast.
+// comparison and it is shared by every metric, so it is worth making fast.
 //
 // The pruning bound
 // -----------------
@@ -42,15 +40,12 @@
 // enough to balance.
 //
 // The result does not depend on the thread count: index i's answer depends on
-// no other index, and ties break on lowest node id within a single iteration.
-// That is asserted rather than assumed — reasoning about determinism is how
-// race conditions get shipped.
+// no other index, and ties break on lowest node id within a single iteration;
+// a test asserts it.
 //
-// Ties are broken by lowest node index, matching numpy's argmax. Several
-// clades scoring equally is common (1,148 nodes on the vibrio pair), and
-// without a rule the two implementations return different-but-equally-good
-// answers — which would make the native path a behaviour change rather than a
-// speed one, and the fallback observably different from the fast path.
+// Ties are broken by lowest node index, matching numpy's argmax. Ties are
+// common, and without a rule the native and Python paths would return
+// different-but-equally-good answers.
 
 #pragma once
 
@@ -165,10 +160,8 @@ inline BestMatches best_matches(
             // Inclusive bounds, not strict. A clade that *ties* with the
             // current best sits exactly on the boundary — its intersection is
             // the whole smaller set, so c == a/best — and a strict comparison
-            // excludes precisely the ties. That is invisible in the scores,
-            // which stay identical, and shows up only as a different-but-equal
-            // `corresponds`, so it has to be reasoned about rather than
-            // measured.
+            // excludes precisely the ties, which would change `corresponds`
+            // without changing any score.
             const bool can_go_right =
                 right < n_target && static_cast<double>(sizes[right]) <= high_bound;
             const bool can_go_left =

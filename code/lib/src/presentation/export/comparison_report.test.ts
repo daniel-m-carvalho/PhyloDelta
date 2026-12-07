@@ -1,9 +1,8 @@
 /**
  * What a comparison report says.
  *
- * This moved out of the application: the panels, the gradient, the wedges and
- * the bars are drawn here, so describing them belongs here too. These pin the
- * wording and the omissions, both of which are the point — a report that
+ * The library draws the panels, the gradient, the wedges and the bars, so it
+ * also describes them. These pin the wording and the omissions — a report that
  * silently drops a metric's scalars, or reports "not checked" as "no", is
  * worse than no report.
  */
@@ -134,7 +133,7 @@ describe("view setup", () => {
     expect(built.body!.join(" ")).toMatch(/not the same as a score of zero/);
   });
 
-  it("describes leaf categories instead of the gradient when those were shown (§46)", () => {
+  it("describes leaf categories instead of the gradient when those were shown (§9.4)", () => {
     const key = [
       { label: "In the agreement subtree", color: "#1d4ed8" },
       { label: "Moved", color: "#ffd400" },

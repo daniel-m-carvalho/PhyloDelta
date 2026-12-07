@@ -19,6 +19,7 @@ from .. import db
 from . import errors
 from ..metrics import registry_pairs
 from ..trees import registry as tree_registry
+from ..isolates import registry as isolate_registry
 
 
 def tree_or_404(owner: str, tree_id: str):
@@ -51,7 +52,6 @@ def isolates_or_404(owner: str, species: str):
             f"No isolate data for {species!r}.",
             "GET /api/v1/datasets lists what you have.",
         )
-    from ..isolates import registry as isolate_registry
 
     try:
         return isolate_registry.get_isolates(species)
@@ -65,9 +65,9 @@ def isolates_or_404(owner: str, species: str):
 def comparison_missing(owner: str, comparison_id: str, hint: str) -> errors.ApiError:
     """What to say about a comparison this owner cannot read.
 
-    A 404, the same as for an id that never existed (§22.1) — except to the
-    owner of one they replaced by re-rooting it, who is told where it went
-    (§56). Nobody else can learn from the 410 that the id was ever used: the
+    A 404, the same as for an id that never existed — except to the
+    owner of one they replaced by re-rooting it, who is told where it went.
+    Nobody else can learn from the 410 that the id was ever used: the
     record is read only under its owner.
     """
     moved_to = db.rerooted_away_to(owner, comparison_id)

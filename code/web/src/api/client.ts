@@ -30,7 +30,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly hint: string | null;
-  /** 410 `comparison_rerooted`: the comparison that replaced this one (§56). */
+  /** 410 `comparison_rerooted`: the comparison that replaced this one. */
   readonly movedTo: string | null;
 
   constructor(status: number, body: Partial<ApiErrorBody>) {
@@ -67,9 +67,8 @@ export const api = {
   /**
    * What this server can compute a comparison with.
    *
-   * Asked rather than hardcoded: metrics are plugins, so a list in the client
-   * would be a second registry that goes stale the moment one is added — and
-   * `available` is a fact about the deployment, not about the code.
+   * Asked rather than hardcoded: metrics are plugins, and `available` is a
+   * fact about the deployment, not about the code.
    */
   metrics: () => request<MetricSummary[]>("/metrics"),
 
@@ -80,12 +79,10 @@ export const api = {
 
   /**
    * Remove a comparison, its trees, and the typing data only it was using.
-   *
-   * The only way data leaves: there is no expiry clock and no quota (§26).
-   * Trees still referenced by another comparison are kept, so this is not
-   * "delete these two trees" and cannot orphan a neighbour.
+   * The only way data leaves: there is no expiry and no quota. Trees still
+   * referenced by another comparison are kept. With `metric`, only that
+   * metric's comparison of the pair is removed; the others stay.
    */
-  /** With `metric`, only that metric's comparison of the pair; the others stay (§52). */
   removeComparison: (comparisonId: string, metric?: string) =>
     request<{ id: string; removed_datasets: string[] }>(
       `/comparisons/${encodeURIComponent(comparisonId)}` +
@@ -99,8 +96,8 @@ export const api = {
     ),
 
   /**
-   * Re-root one tree, as a new comparison the worker builds like an upload
-   * (§56). Returns at once with the new id to poll; the original is kept,
+   * Re-root one tree, as a new comparison the worker builds like an upload.
+   * Returns at once with the new id to poll; the original is kept,
    * marked superseded, unless `replace` asks for it to be deleted once the new
    * one is ready.
    */
@@ -115,9 +112,8 @@ export const api = {
    * A budget-limited view of a subtree, with comparison values in the same
    * response when `compare` is given.
    *
-   * This is the call the whole design exists for: the client never receives
-   * the full tree, only as much of it as the budget allows, and asks again
-   * with a different `root` to go deeper.
+   * The client never receives the full tree, only as much of it as the budget
+   * allows, and asks again with a different `root` to go deeper.
    */
   slice: (
     treeId: string,
@@ -126,7 +122,7 @@ export const api = {
       budget?: number;
       compare?: string;
       metric?: string;
-      /** "metric": the values from `metric`'s own correspondence (§52). */
+      /** "metric": the values from `metric`'s own correspondence. */
       correspondence?: "shared" | "metric";
       order?: "size" | "difference";
       /** A node to draw as itself rather than summarise into a wedge. */
@@ -180,7 +176,7 @@ export const api = {
   },
 
   /**
-   * Nodes of one tree whose label is, or starts with, `query` (§37).
+   * Nodes of one tree whose label is, or starts with, `query`.
    *
    * Asked of the server because the panel cannot answer it: it holds the tree
    * as one slice, and a name behind a wedge is not in it.

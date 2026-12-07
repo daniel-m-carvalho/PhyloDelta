@@ -1,10 +1,8 @@
 // Succinct tree operations over a balanced-parentheses bit vector.
 //
 // The operations TreeDiff added to sdsl's header, reimplemented here from stock
-// sdsl-lite v3 primitives rather than vendored. That is a licensing decision as
-// well as a practical one: TreeDiff and the sdsl it copies are GPL-3.0 and this
-// repository is MIT (DECISIONS.md at the repository root, References and provenance). Each is a thin
-// wrapper; what matters is that v3 provides the primitives they need.
+// sdsl-lite v3 primitives rather than vendored: TreeDiff and the sdsl it copies
+// are GPL-3.0 and this repository is MIT. Each is a thin wrapper over v3.
 
 #pragma once
 
@@ -31,9 +29,8 @@ struct BpTree {
     // Copy and move have to be written out. sdsl's rank/select supports hold a
     // *pointer* to the bit vector they index, and the implicit versions copy
     // that pointer — leaving the support aimed at the source object's vector,
-    // which is then destroyed. The result is a structure that looks valid and
-    // reads freed memory; here it surfaced as an assertion inside int_vector
-    // the first time a loaded tree was queried. `set_vector` re-aims them.
+    // which is then destroyed, so it reads freed memory. `set_vector` re-aims
+    // them.
     BpTree(const BpTree& other)
         : bv(other.bv), bp(other.bp), rank10(other.rank10) {
         rebind();
@@ -69,10 +66,8 @@ struct BpTree {
 
     // Serialise only the bit vector; rebuild rank/select support on load.
     //
-    // The supports are derived, so storing them would be storing a cache. They
-    // cost ~1 ms to construct for 35k nodes, which is once per process against
-    // a file roughly four times smaller. TreeDiff has no serialisation at all,
-    // so there is no precedent here to follow or to diverge from.
+    // The supports are derived, and cheap to rebuild (~1 ms for 35k nodes)
+    // against a file roughly four times smaller.
     void save(const std::string& path) const { sdsl::store_to_file(bv, path); }
 
     static BpTree load(const std::string& path) {
@@ -99,10 +94,8 @@ struct BpTree {
 
     size_t size() const { return bv.size() / 2; }
 
-    // The honest space figure: the bit vector alone is 2 bits per node, but
-    // rank/select support is what makes the operations O(1)-ish and it is not
-    // free. Reporting the vector without its supports would flatter the
-    // representation by an order of magnitude.
+    // The full space figure: the bit vector alone is 2 bits per node, but the
+    // rank/select supports that make the operations fast are counted too.
     size_t size_bytes() const {
         return sdsl::size_in_bytes(bv) + sdsl::size_in_bytes(bp)
              + sdsl::size_in_bytes(rank10);
@@ -137,8 +130,7 @@ struct BpTree {
     // be passed as find_close(i) + 1 — otherwise the pattern that *ends* at the
     // close is not counted, and every leaf reports zero. TreeDiff's vendored
     // header omits the +1 against its own indexing; the convention is not
-    // transferable, and this was caught by checking against the columnar store
-    // rather than by reading either implementation.
+    // transferable.
     size_t num_leaves(size_t i) const {
         return rank10(find_close(i) + 1) - rank10(i);
     }

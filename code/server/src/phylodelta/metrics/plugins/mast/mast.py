@@ -1,17 +1,15 @@
-"""Moved leaves: the maximum agreement subtree of two rooted binary trees (§46).
+"""Moved leaves: the maximum agreement subtree of two rooted binary trees.
 
 The **maximum agreement subtree** (MAST) is the largest set of leaves that both
 trees arrange identically — restricted to those leaves, the two trees are the
-same tree. Every other leaf has *moved*. This is what the supervisor's R script
-calls the trace, computed there with ``phangorn::mast``.
+same tree. Every other leaf has *moved*.
 
 Why not phangorn
 ----------------
-Measured on subsamples of the real pair, phangorn keeps a list of labels for
-every pair of nodes in R: 4.9 GB at 10,000 leaves, and at the demo pair's
-17,645 it crashed after 47 minutes inside ``mast.fit``. The same recurrence
-storing one integer per pair of *internal* nodes is a few hundred MB and
-seconds. phangorn stays as the oracle the tests compare against.
+``phangorn::mast`` keeps a list of labels for every pair of nodes, which does
+not fit in memory at real tree sizes. The same recurrence storing one integer
+per pair of *internal* nodes is a few hundred MB and seconds. phangorn stays as
+the oracle the tests compare against.
 
 The recurrence (Steel & Warnow, 1993)
 -------------------------------------
@@ -29,8 +27,8 @@ which term won, in that fixed order. Where several sets are equally large the
 first term wins, so the moved set is deterministic — and can differ from
 phangorn's choice, though never in size.
 
-Its own correspondence (§52)
-----------------------------
+Its own correspondence
+----------------------
 The agreement subtree is itself a pairing of the two trees, so MAST colours
 its view and links its panels by it rather than by the shared Jaccard search:
 
@@ -52,6 +50,7 @@ from ....trees.correspondence import Correspondence, _aggregate, _Lca, _leaf_ind
 from ....trees.newick import TreeArrays
 from ...contract import MetricResult, MetricSide
 from ...runners import MetricFailed
+from ....trees import native
 
 #: Without the native extension the Python recurrence runs instead, and it is
 #: quadratic in interpreted code: fine for a test, hours for a real tree. Above
@@ -65,8 +64,8 @@ def internal_table_bytes(left_end, right_end, n_leaves: int) -> int:
     The table is the one allocation that grows with the square of the tree
     (native/src/mast.hpp): one cell per pair of internal nodes, two bytes while
     every count fits in them (up to 65,535 leaves) and four above. Zero-filled
-    on allocation, so every page of it is resident while MAST runs. Measured
-    against the native call by tools/measure_mast_memory.py (§50).
+    on allocation, so every page of it is resident while MAST runs. Checked
+    against the native call by tools/measure_mast_memory.py.
     """
     left_end = np.asarray(left_end, dtype=np.int64)
     right_end = np.asarray(right_end, dtype=np.int64)
@@ -77,7 +76,7 @@ def internal_table_bytes(left_end, right_end, n_leaves: int) -> int:
 
 
 def table_bytes(left: TreeArrays, right: TreeArrays) -> int:
-    """The memory estimate the runner checks against the budget (metric.json, §50)."""
+    """The memory estimate the runner checks against the budget (metric.json)."""
     return internal_table_bytes(left.subtree_end, right.subtree_end, left.n_leaves)
 
 
@@ -193,7 +192,6 @@ def agreement_python(
 
 def agreement(inputs: dict, n_leaves: int) -> np.ndarray:
     """Native if built, else the Python reference within its size."""
-    from ....trees import native
 
     extension = native.extension()
     if extension is not None and hasattr(extension, "mast"):

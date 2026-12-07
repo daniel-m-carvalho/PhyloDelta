@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Why a panel did not move: said in the panel, and — for "not in this tree"
- * — gone on its own (§37.8).
+ * — gone on its own.
  */
 
 import { act } from "react";

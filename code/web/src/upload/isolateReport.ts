@@ -1,5 +1,5 @@
 /**
- * Saying how an uploaded isolate table met its tree (§47).
+ * Saying how an uploaded isolate table met its tree.
  *
  * The server matches exactly, after trimming, and reports what did not match
  * instead of guessing; these turn that report into the line a person reads.

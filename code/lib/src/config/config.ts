@@ -131,10 +131,10 @@ export interface BarChartConfig {
 /**
  * Comparison settings. Declared **once, at the top level** of {@link Config} —
  * never per panel: a comparison is a statement about the panels *together*, so
- * every panel must present it identically. Splitting it per panel allowed
- * incoherent states (one side coloring differences while the other doesn't) and,
- * worse, mismatched `keyBy` values — keys from different keyers can never
- * correspond, which silently broke cross-tree highlighting.
+ * every panel must present it identically. Per panel it would allow incoherent
+ * states (one side coloring differences while the other doesn't) and mismatched
+ * `keyBy` values — keys from different keyers never correspond, so cross-tree
+ * highlighting would silently fail.
  */
 export interface ComparisonConfig {
   /** Start visible (default false). */
@@ -174,7 +174,7 @@ export interface OperatorsConfig {
   /** Draw collapsed clades as wedges (default true). */
   cladeShape?: boolean | CladeShapeConfig;
   /**
-   * Write branch lengths beside the branches where they fit (§44). Attached
+   * Write branch lengths beside the branches where they fit. Attached
    * always, drawn only when enabled; `true` or `{ enabled }`.
    */
   branchLengths?: boolean | { enabled?: boolean };
@@ -574,7 +574,7 @@ export function createComparison(
   // Link comparison operators for cross-tree navigation. The peer model is 1:1
   // (each operator holds a single peer) — exactly right for two panels. For
   // N>2 we link consecutive neighbors; full N-way linking would need a peer
-  // registry (see README §9.4 / limitations).
+  // registry.
   if (config.link !== false) {
     for (let i = 0; i + 1 < panels.length; i++) {
       const a = panels[i].operators.comparison;

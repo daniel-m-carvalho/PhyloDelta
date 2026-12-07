@@ -1,4 +1,4 @@
-"""Finding nodes by label (§37), without the API in the way."""
+"""Finding nodes by label, without the API in the way."""
 
 from __future__ import annotations
 

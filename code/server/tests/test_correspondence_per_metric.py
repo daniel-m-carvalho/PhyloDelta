@@ -1,4 +1,4 @@
-"""Each metric declares its correspondence (§52).
+"""Each metric declares its correspondence.
 
 What is promised, and tested here:
 
@@ -42,6 +42,10 @@ from phylodelta.trees import native
 from phylodelta.trees.correspondence import _leaf_index, compute_correspondence
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.trees import registry as tree_registry
+from phylodelta.precompute.jobs import process_next
+from phylodelta.metrics.plugins.mast import mast as mast_module
+from phylodelta.metrics.runners import MetricFailed
 
 ALICE = {AUTH_HEADER: "alice"}
 
@@ -200,7 +204,6 @@ def client(tmp_path, monkeypatch):
     ):
         monkeypatch.setattr(config, name, tmp_path / sub if sub else tmp_path)
     monkeypatch.setenv("PHYLODELTA_AUTH", "header")
-    from phylodelta.trees import registry as tree_registry
 
     db.reset()
     with db.using_store(tmp_path):
@@ -212,7 +215,6 @@ def client(tmp_path, monkeypatch):
 
 
 def _computed(client, left: bytes, right: bytes, metrics: str) -> str:
-    from phylodelta.precompute.jobs import process_next
 
     response = client.post(
         "/api/v1/comparisons",
@@ -458,7 +460,7 @@ def test_a_gradient_says_below_what_size_its_score_says_nothing():
 
 
 def test_a_gradient_may_name_the_ends_of_its_legend():
-    """The colour bar's words come from the metric when it has its own (Task 7)."""
+    """The colour bar's words come from the metric when it has its own."""
     raw = _manifest(presentations=[
         {"name": "x", "label": "X", "kind": "gradient", "legend": ["Same", "Far"]},
     ])
@@ -529,8 +531,6 @@ def test_a_pair_computed_with_two_metrics_is_two_comparisons(python_mast, client
 
 
 def test_a_metric_that_declined_is_listed_as_its_failed_comparison(python_mast, client, monkeypatch):
-    from phylodelta.metrics.plugins.mast import mast as mast_module
-    from phylodelta.metrics.runners import MetricFailed
 
     def declined(*_):
         raise MetricFailed("declined: for this test")

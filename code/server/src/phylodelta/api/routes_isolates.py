@@ -1,7 +1,7 @@
 """Isolate metadata: what can be filtered on, and per-leaf composition.
 
-This is the largest input the backend holds — 8.8 MB and 12 MB of TSV against
-1.3 MB for both vibrio trees — so none of it is shipped whole. The client asks
+This is the largest input the backend holds — several times the size of the
+trees — so none of it is shipped whole. The client asks
 about the leaves it is currently showing and receives counts for those.
 """
 
@@ -27,8 +27,9 @@ from .schemas import (
 router = APIRouter(prefix=f"{API_PREFIX}/isolates", tags=["isolates"])
 
 #: A slice cannot show more leaves than its budget, and the cap on that is
-#: 50,000 (§4.6). Matching it here keeps one request bounded without ever
-#: refusing a composition for a slice the client legitimately holds.
+#: 50,000 (`routes_trees.MAX_BUDGET`). Matching it here keeps one request
+#: bounded without ever refusing a composition for a slice the client
+#: legitimately holds.
 MAX_LEAVES = 50_000
 
 

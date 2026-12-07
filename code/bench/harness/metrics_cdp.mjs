@@ -2,9 +2,7 @@
  * Memory and DOM measurement via the Chrome DevTools Protocol.
  *
  * `performance.memory` is not usable for this: Chrome quantises it for security
- * and it is GC-dependent, which is why a probe run reported phylo.io using
- * 22 MB before and 22 MB after building 2,002 SVG elements. Memory is half the
- * thesis claim, so it is measured through CDP instead:
+ * and it is GC-dependent. Memory is measured through CDP instead:
  *
  *   Runtime.getHeapUsage    — JS heap actually in use
  *   Memory.getDOMCounters   — live DOM nodes, listeners, JS event handlers
@@ -12,8 +10,7 @@
  *
  * Every reading is taken after a forced GC (`HeapProfiler.collectGarbage`), so
  * what is reported is retained memory rather than whatever garbage happened to
- * be uncollected at that instant. Without that, results vary by tens of MB
- * between identical runs.
+ * be uncollected at that instant.
  */
 
 /** Attach a CDP session and enable the domains we read from. */
@@ -31,11 +28,9 @@ export async function attach(page) {
  * Falls back to the un-collected reading if GC is unavailable.
  */
 export async function heapBytes(client, { timeoutMs = 20_000 } = {}) {
-  // BOUNDED. A forced collection on a multi-gigabyte heap can take minutes and
-  // CDP gives it no deadline of its own: a first version of the ladder sat for
-  // 44 minutes inside this call, on a page holding 7.5 GB, and produced no
-  // rows at all. A missing memory reading is a gap in one cell; a harness that
-  // hangs in its own instrumentation loses the whole run.
+  // Bounded: a forced collection on a multi-gigabyte heap can take minutes and
+  // CDP gives it no deadline of its own. A missing reading is a gap in one
+  // cell; a harness that hangs in its own instrumentation loses the whole run.
   const withDeadline = (promise) =>
     Promise.race([
       promise,

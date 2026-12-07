@@ -1,9 +1,8 @@
 """Shared slicing setup for the tree and comparison endpoints.
 
 Both endpoints must produce **the same node set in the same order** for the same
-parameters, or the values a client fetches separately will not line up with the
-topology it is drawing. Keeping the construction in one place is how that stays
-true, rather than by two call sites agreeing forever.
+parameters, or values fetched separately will not line up with the topology the
+client draws; the construction lives here so they cannot drift.
 """
 
 from __future__ import annotations
@@ -77,7 +76,7 @@ def pair_or_404(pair_id: str, metric: str) -> PairReader:
 Source = Literal["shared", "metric"]
 
 SOURCE_DESCRIPTION = (
-    "Which correspondence colours the values and links the panels (§52). "
+    "Which correspondence colours the values and links the panels (§8.6). "
     "`shared`: the pair's Jaccard best-corresponding clade, the same for every "
     "metric. `metric`: the one `metric` declares — its own, for a metric whose "
     "GET /api/metrics entry says `correspondence: self`, else the shared one. "

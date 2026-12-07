@@ -1,4 +1,4 @@
-"""Triplet distance, and where in the tree it comes from (§54).
+"""Triplet distance, and where in the tree it comes from.
 
 The triplet distance counts the sets of three leaves the two trees group
 differently. Each such set is **decided** at one node of a tree: the smallest
@@ -22,10 +22,6 @@ Per node
   and is 1.
 * ``corresponds``: the smallest clade of the other tree holding the clade's
   leaves, where all of its triples are decided there. A leaf, itself.
-
-Checked before relying on it: on 320 random pairs of 3–10 leaves, every node's
-count equals a brute-force count; on the ladder, the counts sum to the
-original program's distance at every rung.
 """
 
 from __future__ import annotations

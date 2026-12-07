@@ -1,7 +1,6 @@
 """Isolate ingest and composition queries.
 
-Milestone 5's gate: an AND-filter must agree with a naive scan of the original
-TSV. The store is a dictionary-encoded, sorted, range-indexed rewrite of that
+An AND-filter must agree with a naive scan of the original TSV. The store is a dictionary-encoded, sorted, range-indexed rewrite of that
 file, and the only convincing check that the rewrite is faithful is to ask the
 file the same question.
 """
@@ -23,6 +22,12 @@ from phylodelta.isolates.query import (
 )
 from phylodelta.isolates.schema import is_facet, is_identifier, slug
 from phylodelta.isolates.store import read_isolates
+from phylodelta.isolates.ingest import ingest_all
+from fastapi.testclient import TestClient
+from phylodelta import config, db
+from phylodelta.api.app import create_app
+from phylodelta.isolates import registry
+import time
 
 csv.field_size_limit(10**7)
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
@@ -30,7 +35,6 @@ DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 
 @pytest.fixture(scope="module")
 def isolate_store(tmp_path_factory):
-    from phylodelta.isolates.ingest import ingest_all
 
     if not DATASETS.is_dir():
         pytest.skip("datasets not present")
@@ -193,7 +197,7 @@ def test_identifiers_and_the_join_key_are_not_facets(vibrio):
 
 
 def test_the_demo_tables_are_still_keyed_by_st(isolate_store):
-    """The key became a choice at upload (§47); the catalogue's stays ST."""
+    """The key is a choice at upload; the catalogue's stays ST."""
     for species in ("vibrio", "clostridium"):
         assert read_isolates(isolate_store / species).meta.key_column == "ST"
 
@@ -259,11 +263,7 @@ def test_store_is_much_smaller_than_the_tsv(isolate_store):
 
 @pytest.fixture()
 def client(isolate_store, monkeypatch):
-    from fastapi.testclient import TestClient
 
-    from phylodelta import config, db
-    from phylodelta.api.app import create_app
-    from phylodelta.isolates import registry
 
     db.reset()
     monkeypatch.setattr(config, "STORE_DIR", isolate_store.parent)
@@ -311,11 +311,11 @@ def test_compositions_endpoint(client):
 
 
 def test_unknown_species_does_not_list_what_exists(client):
-    """It used to name the available species. That leaks.
+    """The error does not name the available species.
 
-    Once datasets are owned, an error message enumerating what exists tells a
-    caller about data they cannot reach. The hint now points at /datasets,
-    which answers the same question scoped to the caller.
+    With owned datasets, an error enumerating what exists tells a caller about
+    data they cannot reach. The hint points at /datasets, which answers the
+    same question scoped to the caller.
     """
     r = client.get("/api/v1/isolates/nope/keys")
     assert r.status_code == 404
@@ -348,7 +348,6 @@ def test_unmatchable_filter_value_is_422_not_an_empty_answer(client):
 
 def test_composition_for_a_whole_slice_is_quick(client):
     """The real shape of the request: one call per visible slice."""
-    import time
 
     leaves = [str(n) for n in range(1, 501)]
     started = time.perf_counter()

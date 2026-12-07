@@ -1,9 +1,8 @@
 /**
  * The wire contract, as TypeScript.
  *
- * Hand-written rather than generated, deliberately: the surface is small, and
- * a generated client would bring a build step and a lot of types nothing uses.
- * These mirror `api/schemas.py` — if the two disagree, that file is right.
+ * Hand-written rather than generated: the surface is small, and a generated
+ * client would bring a build step and types nothing uses. These mirror `api/schemas.py` — if the two disagree, that file is right.
  *
  * Two conventions run through all of it (see the server's OpenAPI description):
  *
@@ -41,7 +40,7 @@ export interface ComparisonValues {
   id?: number[];
   /**
    * Which correspondence `similarity` and `corresponds` come from: "jaccard",
-   * the shared one, or the name of the metric whose own was asked for (§52).
+   * the shared one, or the name of the metric whose own was asked for.
    */
   correspondence?: string;
   similarity: (number | null)[];
@@ -107,16 +106,16 @@ export interface PairSummary {
   /** Every metric computed for this pair of trees. */
   metrics: string[];
   /**
-   * The metric this entry is the comparison by (§52): a pair computed with
-   * several is listed once for each. Empty from a server older than that.
+   * The metric this entry is the comparison by: a pair computed with several
+   * is listed once for each. Absent from older servers.
    */
   metric?: string;
   /** Why this comparison could not be made, when it could not. */
   error?: string | null;
   status: "pending" | "running" | "ready" | "failed";
-  /** The comparison this one re-roots, when a re-root made it (§56). */
+  /** The comparison this one re-roots, when a re-root made it. */
   rerooted_from?: string | null;
-  /** The re-rooted comparison made from this one, once ready (§56). */
+  /** The re-rooted comparison made from this one, once ready. */
   superseded_by?: string | null;
 }
 
@@ -171,26 +170,25 @@ export interface ComparisonStatus {
    * Metrics that were asked for and produced nothing, mapped to why.
    *
    * A comparison can be `ready` and still have entries here: one metric failing
-   * does not spoil the rest, so it is served without that one. Absent data must
-   * look absent — a metric quietly missing from the list is exactly the silent
-   * default this project refuses.
+   * does not spoil the rest, so it is served without that one. Listed here so
+   * a missing metric is reported rather than silently absent.
    */
   metrics_failed?: Record<string, string>;
   /**
-   * How each uploaded isolate table met its tree (§47); a side without a
+   * How each uploaded isolate table met its tree; a side without a
    * table is absent. A table whose key named no leaf carries `error` and was
    * not used — the comparison is still ready.
    */
   isolates?: Partial<Record<"left" | "right", IsolateJoinReport>>;
-  /** The comparison this one re-roots, when a re-root made it (§56). */
+  /** The comparison this one re-roots, when a re-root made it. */
   rerooted_from?: string | null;
   /** What that re-root was. */
   reroot?: RerootInfo | null;
-  /** A re-rooted comparison made from this one, once it is ready (§56). */
+  /** A re-rooted comparison made from this one, once it is ready. */
   superseded_by?: string | null;
 }
 
-/** A re-root, as the server recorded it (§56). */
+/** A re-root, as the server recorded it. */
 export interface RerootInfo {
   from: string;
   side: "left" | "right";
@@ -237,7 +235,7 @@ export interface ApiErrorBody {
   detail: string;
   code: string;
   hint: string | null;
-  /** 410 `comparison_rerooted` only: what replaced it (§56). */
+  /** 410 `comparison_rerooted` only: what replaced it. */
   moved_to?: string | null;
 }
 
@@ -253,7 +251,7 @@ export interface IsolateKeys {
   species: string;
   n_isolates: number;
   n_sequence_types: number;
-  /** The column whose values name tree leaves (§47); `ST` for the demo tables. */
+  /** The column whose values name tree leaves; `ST` for the demo tables. */
   key_column?: string;
   source: string;
   facets: FacetSummary[];
@@ -270,8 +268,7 @@ export interface LeafComposition {
   total: number;
   /**
    * Isolates before filtering. `available === 0` means the leaf has no typing
-   * data at all — true of 3.9% of vibrio leaves — which is different from
-   * "filtered down to nothing", and a client should not draw them the same.
+   * data at all, which is different from "filtered down to nothing", and a client should not draw them the same.
    */
   available: number;
   segments: ValueCount[];
@@ -308,7 +305,7 @@ export interface NodeMatch {
 }
 
 /**
- * Nodes of ONE tree found by label (§37).
+ * Nodes of ONE tree found by label.
  *
  * An empty `matches` is an answer, not a failure: it is how a comparison
  * learns that a name is in one tree and not the other.
@@ -333,16 +330,16 @@ export interface MetricSummary {
   available: boolean;
   version: string;
   capabilities: Record<string, unknown>;
-  /** Where its implementation comes from (§42); null when none is given. */
+  /** Where its implementation comes from; null when none is given. */
   reference?: MetricReference | null;
   /** What it contributes: labelled scalars, and per-node columns that say what they mean. */
   outputs?: { summary?: MetricScalar[]; columns: MetricColumn[] };
-  /** The ways its result colours the trees, in the order to offer them (§52). */
+  /** The ways its result colours the trees, in the order to offer them. */
   presentations?: Presentation[];
   /** The scalar its header shows, and what it is out of. */
   headline?: { key: string; of: string; to?: string } | null;
   /**
-   * What colours its view (§52): "jaccard", the shared correspondence, or
+   * What colours its view: "jaccard", the shared correspondence, or
    * "self", its own — served with `correspondence=metric`, and described by
    * its `similarity` column.
    */
@@ -357,7 +354,7 @@ export interface MetricScalar {
 }
 
 /**
- * One way a metric's result colours the trees (§52).
+ * One way a metric's result colours the trees.
  *
  * `gradient`: each branch by the comparison's `similarity`. `categories`: each
  * leaf by `column` — 0 or 1, named by `categories` — and a collapsed clade by

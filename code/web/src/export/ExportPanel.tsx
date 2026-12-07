@@ -1,9 +1,8 @@
 /**
  * Choosing what goes in the report, before it is written.
  *
- * A button that silently downloads a file gives you nothing to correct — you
- * find out what it decided by opening it. This names the parts first, which is
- * the pattern the upload panel already sets.
+ * A button that silently downloads a file gives you nothing to correct; this
+ * names the parts first.
  */
 
 import { useState } from "react";

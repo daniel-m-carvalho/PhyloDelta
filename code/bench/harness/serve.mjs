@@ -21,10 +21,9 @@ const BENCH = join(here, "..");
 /*
  * Which phylo.io to serve.
  *
- * Was a hard-coded path to a 2025-07-02 checkout declaring 2.1.1. Overridable so
- * the whole comparison can be re-run against a different release without editing
- * the harness — the version under test is a property of the run, and every table
- * states it (see the Environment table).
+ * Overridable so the whole comparison can be re-run against a different
+ * release without editing the harness; the version under test is a property of
+ * the run, and the Environment table states it.
  *
  * The path must contain `dist/`, which is what the published package ships.
  */
@@ -42,9 +41,6 @@ const ROOTS = {
 // production build. It is served at the ORIGIN ROOT on purpose: its
 // index.html references /assets/... absolutely, so a subpath would 404 it.
 // The benchmark measures the shipping build, not the dev server.
-//
-// (This was the static-file demo's build while that was the only frontend.
-// Comparing *it* against phylo.io is the mistake recorded under Corrections.)
 const WEB = join(BENCH, "..", "web", "dist");
 
 //: Where /api/v1/... goes. The frontend fetches it relatively, so the
@@ -56,9 +52,9 @@ const API_PORT = Number(process.env.PHYLODELTA_BENCH_API_PORT ?? 8010);
 /*
  * Compression is OFF by default, and that default is a measurement decision.
  *
- * Every figure in the results was taken uncompressed, so that both tools face
+ * Every figure in the results is taken uncompressed, so that both tools face
  * identical transport and neither benefits from a server setting the other did
- * not get. Turning it on globally would silently re-baseline every re-run.
+ * not get.
  *
  * `BENCH_GZIP=1` turns it on for one run, which is how the compressed column in
  * the transfer table is produced — the same two tools, the same request paths,
@@ -97,9 +93,7 @@ export function start(port = 8099) {
            *
            * Without this, `BENCH_GZIP=1` would compress phylo.io's Newick and
            * leave this frontend's JSON uncompressed — measuring a transport
-           * difference and reporting it as a design difference. That is the
-           * asymmetry the whole comparison is written to avoid, and it would
-           * have moved the number in our own favour.
+           * difference and reporting it as a design difference.
            */
           const type = String(answer.headers["content-type"] ?? "");
           const compress =
@@ -131,10 +125,9 @@ export function start(port = 8099) {
 
     // phylo.io's bundle builds its workers with `new Worker(new URL(...,
     // import.meta.url))`, which webpack resolves RELATIVE TO THE PAGE. The
-    // driver pages live under /harness/, so the chunks were requested at
-    // /harness/src_worker_*.phylo.js and 404'd — silently, because a failed
-    // Worker construction only shows up as a console error and the app simply
-    // never finishes computing. Mapped here so the comparison actually runs.
+    // driver pages live under /harness/, so the chunks are requested at
+    // /harness/src_worker_*.phylo.js; unmapped they 404 silently and the app
+    // never finishes computing.
     const worker = /^\/harness\/(src_worker_\w+\.phylo\.js)$/.exec(url);
     if (worker) {
       const chunk = join(PHYLOIO, "dist", worker[1]);

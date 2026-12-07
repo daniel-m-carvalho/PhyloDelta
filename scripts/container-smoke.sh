@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the deployment's containers and uses them, rather than only building
-# them (DECISIONS §49). A Dockerfile can build and still ship an image that does
+# them. A Dockerfile can build and still ship an image that does
 # not work: the service image copies chosen files out of its build stage, and
 # the native extension and TreeDiff are each allowed to fail without failing
 # the build. This finds that here instead of on the VM.

@@ -25,8 +25,7 @@ export function Notice({
    * Turns this into a question rather than a statement.
    *
    * Same box on purpose: a separate confirm dialog would be the same markup
-   * with a second button, and two of them drift. The cancel path stays the
-   * default action — Escape and the backdrop both dismiss, so the destructive
+   * with a second button. The cancel path stays the default action — Escape and the backdrop both dismiss, so the destructive
    * one is never what a stray keypress reaches.
    */
   confirm?: { label: string; onConfirm: () => void; busyLabel?: string };

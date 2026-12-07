@@ -1,9 +1,6 @@
 /**
- * Merging several typing columns into one bar.
- *
- * The user chose this over one bar per column, knowing the cost (2026-09-24).
- * These tests pin the cost down so it stays the one that was chosen rather
- * than drifting into something worse.
+ * Merging several typing columns into one bar, and the cost of doing so,
+ * pinned down so it does not drift.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +49,7 @@ describe("several columns", () => {
 
   it("counts each isolate once per column, which is the accepted cost", () => {
     // Four isolates, two columns, a bar of eight. Lengths stay comparable
-    // between leaves; they stop meaning "isolates". The legend says so.
+    // between leaves; they stop meaning "isolates".
     expect(merged().get("1351")!.total).toBe(8);
   });
 
@@ -81,8 +78,8 @@ describe("several columns", () => {
 
 describe("datumFor", () => {
   it("gives nothing for a leaf with no isolates", () => {
-    // Handed an empty datum, the library keys the bar by the leaf identifier —
-    // which turned sequence types into colour categories of their own.
+    // Handed an empty datum, the library keys the bar by the leaf identifier,
+    // making sequence types colour categories of their own.
     expect(datumFor(leaf("582", [], 0))).toBeUndefined();
     expect(datumFor(undefined)).toBeUndefined();
   });
@@ -121,9 +118,8 @@ describe("how many requests the hook makes", () => {
 
   it("asks once when the request succeeds, however often it re-renders", async () => {
     // The effect's own state updates re-render the component, and each render
-    // builds a new `["country"]` array. While that array was in the dependency
-    // list its identity alone brought the effect back round, so a successful
-    // fetch still cost several requests.
+    // builds a new `["country"]` array; its identity alone must not re-run the
+    // effect.
     const compositions = vi
       .spyOn(api, "compositions")
       .mockResolvedValue({ species: "vibrio", segment_by: "country", filter: {}, leaves: [] });
@@ -137,11 +133,8 @@ describe("how many requests the hook makes", () => {
   });
 
   it("asks once when the request fails, rather than forever", async () => {
-    // The bug this closes, reported from a deployment where the API was
-    // unreachable: the panels appeared to "shake constantly". Not layout —
-    // the component re-rendering on every failure, with the same request going
-    // out dozens of times. A tool that hammers a server that is already down
-    // is worse than one that simply says so.
+    // Re-rendering on a failure must not resend the same request to a server
+    // that is already down.
     const compositions = vi
       .spyOn(api, "compositions")
       .mockRejectedValue(new ApiError(503, { detail: "unreachable", code: "down" }));

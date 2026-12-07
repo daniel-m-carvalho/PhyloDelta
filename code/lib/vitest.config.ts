@@ -15,7 +15,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
     // Fail the run on an unhandled rejection rather than printing it and
-    // passing — that is how the cache's registerPending bug stayed invisible.
+    // passing.
     dangerouslyIgnoreUnhandledErrors: false,
   },
 });

@@ -15,6 +15,7 @@ from .models import (
     RerootedAway,
 )
 from .session import session
+import json
 
 
 def _utcnow() -> datetime:
@@ -107,8 +108,7 @@ def record_upload(
     The datasets are `pending`, not `ready`: nothing has been parsed yet, and
     `dataset_for` serves only `ready` rows, so an uploaded tree is not
     reachable through any read endpoint until a job has actually built its
-    store. That is the property that keeps a half-ingested upload from being
-    served as though it were complete.
+    store, so a half-ingested upload is never served as though it were complete.
     """
     with session() as active:
         for dataset_id, source in ((left_id, left_source), (right_id, right_source)):
@@ -210,9 +210,7 @@ def record_computed_pair(
     the two could disagree. Idempotent, because the sweep is.
 
     **An existing row keeps its owner.** `owner_id` is who a *new* row belongs
-    to. Overwriting it handed any comparison the sweep touched — an upload
-    included, rebuilt with `--only` after a metric change — to the sweep's
-    owner, so it left its uploader's list without anything saying why.
+    to; an upload rebuilt with `--only` must stay its uploader's.
     """
     with session() as active:
         existing = active.get(Comparison, pair_id)
@@ -233,13 +231,12 @@ def record_computed_pair(
 
 
 def drop_metric(owner_id: str, comparison_id: str, metric: str) -> bool:
-    """Forget one metric of a comparison, **only if this owner has it** (§52).
+    """Forget one metric of a comparison, **only if this owner has it**.
 
     The row stays: the pair's other metrics are still comparisons. Removed from
     what was asked for and from what failed, so neither the listing nor /status
     offers it again. False for "not yours" as for "no such id".
     """
-    import json
 
     with session() as active:
         found = active.get(Comparison, comparison_id)
@@ -280,10 +277,8 @@ def datasets_no_longer_used(dataset_ids: tuple[str, ...]) -> list[str]:
     """Which of these are referenced by no remaining comparison.
 
     Today every uploaded tree belongs to exactly one comparison, so this always
-    returns all of them. It is written as a real check anyway, because the
-    moment two comparisons can share a tree — comparing datasets you already
-    own, recorded as future work — deleting one would otherwise delete the
-    other's data.
+    returns all of them. It is a real check anyway so that, once two
+    comparisons can share a tree, deleting one does not delete the other's data.
     """
     if not dataset_ids:
         return []
@@ -312,7 +307,7 @@ def delete_datasets(dataset_ids: list[str]) -> None:
             active.delete(found)
 
 
-# --- re-rooting (§56) ---------------------------------------------------------
+# --- re-rooting ---------------------------------------------------------------
 
 def mark_superseded(old_id: str, new_id: str) -> None:
     """A kept original now has a re-rooted successor."""

@@ -135,8 +135,8 @@ def test_an_uploaded_tree_is_not_servable_until_a_job_has_run(client):
 
     Between upload and ingestion the row exists but there is no store. If a
     pending dataset were servable, a client could ask for a tree whose data has
-    not been written and get an error from deep inside a reader instead of an
-    honest 404.
+    not been written and get an error from deep inside a reader instead of a
+    404.
     """
     body = client.post(
         "/api/v1/comparisons", files=bundle(), headers=as_owner("alice")

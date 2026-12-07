@@ -1,9 +1,8 @@
 """Offline precomputation.
 
-Everything expensive happens here, once, ahead of time. That is the central
-trade of this backend: the thesis measures what the *browser* spends, so work is
-moved off the request path wherever it can be moved at all. This CLI is allowed
-to take hours.
+Everything expensive happens here, once, ahead of time, so that serving is
+cheap: work is moved off the request path wherever it can be. This CLI is
+allowed to take hours.
 
     uv run phylodelta ingest-trees        # Newick -> store/trees/
     uv run phylodelta compute-pairs       # comparisons -> store/pairs/
@@ -40,6 +39,9 @@ from ..trees.normalise import (
 )
 from ..trees.reconcile import leaf_labels, reconcile
 from ..trees.store import TreeMeta, read_tree, store_bytes, write_tree
+from ..trees import native
+from ..metrics.runners import is_available
+from ..db import jobs as queue
 
 
 def ingest_trees(datasets_dir: Path | None = None, store_dir: Path | None = None) -> int:
@@ -51,7 +53,6 @@ def ingest_trees(datasets_dir: Path | None = None, store_dir: Path | None = None
         print("no supported .nwk files found", file=sys.stderr)
         return 1
 
-    from ..trees import native
 
     print(f"parser: {native.describe()}", file=sys.stderr)
     db.create_schema()
@@ -72,7 +73,7 @@ class IngestedTree:
     parsed_ms: float
     size_bytes: int
     #: As stored, after canonicalisation: what an uploaded isolate table is
-    #: matched against (§47).
+    #: matched against.
     leaf_labels: tuple[str, ...] = ()
 
 
@@ -88,10 +89,8 @@ def ingest_tree_file(
 ) -> IngestedTree:
     """Parse one Newick file into a tree store and record who owns it.
 
-    Extracted from the catalogue loop so the job worker ingests an *uploaded*
-    tree through exactly this code. The alternative — a second ingestion path
-    for uploads — would be the same twenty lines with its own bugs, and the
-    canonicalisation below is precisely where they would hide.
+    Shared by the catalogue loop and the job worker, so an uploaded tree goes
+    through exactly the same canonicalisation.
     """
     started = time.perf_counter()
     arrays = parse_newick_file(path, fast=True)
@@ -121,8 +120,8 @@ def ingest_tree_arrays(
 ) -> IngestedTree:
     """Store a tree already in memory, through the same canonical checks as a file.
 
-    A re-root (§56) has its tree as arrays already; writing them out as Newick
-    only to parse them again cost seconds at 500k leaves and changed nothing.
+    Used by re-rooting, which already has its tree as arrays; a Newick round
+    trip would cost seconds at 500k leaves.
     """
     started = time.perf_counter() if started is None else started
     # Canonicalise before storing: the store promises a rooted binary tree,
@@ -153,7 +152,7 @@ def ingest_tree_arrays(
         ),
     )
     # Ownership lives in the database; the store path does not name an
-    # owner, which is what keeps sharing a table rather than a migration.
+    # owner, so sharing is a table change rather than a migration.
     db.register_dataset(
         dataset_id=meta.id,
         owner_id=owner_id,
@@ -200,15 +199,10 @@ def compute_pairs(
 
     **Only the catalogue's trees are swept** — the ones `datasets/gen_trees`
     names — unless `only` names a pair, which may be any. The store also holds
-    trees users uploaded, and sweeping "every tree in the store" paired those
-    with the catalogue and with each other: run on a deployment to rebuild the
-    demo after a metric version change, it put seven comparisons nobody asked
-    for on the home page, between uploads and demo trees.
+    uploaded trees, which must not be paired with the catalogue or each other.
 
-    This is the expensive half of the backend, and it is why the backend exists
-    in this shape: a comparison is computed once here, offline, so that serving
-    it later is a memory-mapped range read. The thesis measures the browser, not
-    this.
+    A comparison is computed once here, offline, so that serving it later is a
+    memory-mapped range read.
 
     **Several metrics are computed in one pass over a pair**, because the
     expensive part is shared. Reconciliation and clade correspondence are done
@@ -246,10 +240,8 @@ def compute_pairs(
         print("no comparable pairs found", file=sys.stderr)
         return 1
 
-    # Scoped to the store being built. compute_pairs now records a row per
-    # pair, and a database write that escapes this scope lands in whatever
-    # store the process defaulted to — which is how ingest once wrote its
-    # stores to a temp directory and its ownership rows to the real database.
+    # Scoped to the store being built: compute_pairs records a row per pair,
+    # and a write outside this scope would land in the process's default store.
     with db.using_store(store):
         db.create_schema()
         return _compute_each(store, pairs, wanted, loaded, manifests, readers, force)
@@ -286,7 +278,6 @@ class NotComparable(ValueError):
 
     Raised rather than returned so neither caller can forget it: the CLI turns
     it into a skip, the worker into a failed job with this as the reason.
-    Writing an empty result that looks computed would be worse than both.
     """
 
 
@@ -294,11 +285,7 @@ class NotComparable(ValueError):
 class PairComputed:
     report_lines: list[str]
     #: Requested metrics that produced nothing, as ``{name: reason}``.
-    #:
-    #: Returned rather than only logged. A metric failing does not fail the
-    #: comparison — the rest of it is perfectly good — but the caller is the only
-    #: one positioned to tell whoever asked, and until this existed the reason
-    #: reached stderr and stopped there.
+    #: A failing metric does not fail the comparison; the caller reports it.
     metrics_failed: dict[str, str] = field(default_factory=dict)
 
 
@@ -323,11 +310,10 @@ def compute_pair(
     One pass per pair, because the expensive part is shared: reconciliation
     and the clade correspondence are done once and then each metric runs
     against them, so a second metric costs only its own work rather than
-    another best-match search (§9). Measured: 12.6 s of shared work against
-    0.1 s for RF itself.
+    another best-match search.
 
-    Extracted from the sweep so the job worker computes an uploaded pair
-    through exactly this code rather than a parallel implementation.
+    Shared by the sweep and the job worker, so an uploaded pair is computed
+    through exactly this code.
     """
     pair_id = f"{left_id}__{right_id}"
     started = time.perf_counter()
@@ -347,11 +333,9 @@ def compute_pair(
 
     left_species = readers[left_id].meta.species
     right_species = readers[right_id].meta.species
-    # An uploaded tree need not declare a species, and `None` is the honest
-    # answer there — not `True`. Reporting two undeclared trees as the same
-    # species would manufacture a reassurance nobody gave: the caution below
-    # exists precisely because matching labels across species is a coincidence,
-    # and "we do not know" must not read as "we checked".
+    # An uploaded tree need not declare a species; then `same_species` is
+    # `None` ("unknown"), never `True`, since matching labels across species
+    # are a coincidence.
     declared = bool(left_species and right_species)
     same_species = (left_species == right_species) if declared else None
 
@@ -364,26 +348,13 @@ def compute_pair(
             "same_species": same_species,
         },
         # How this pair was actually built, recorded by the process that built
-        # it. `threads` is what the correspondence search really used, resolved
-        # here rather than read back from an environment the reader may not
-        # share: 0 in the config means "one per hardware thread", so the
-        # resolved number is written, not the setting.
-        #
-        # This exists because a benchmark labelled a run "2 threads" that had
-        # executed with one, for three days, in a file that looked perfectly
-        # well-formed. The tool took the count as an argument, used it to name
-        # its output, and had no way to check it — `PHYLODELTA_THREADS` is read
-        # by the worker, which the tool neither starts nor interrogates. A
-        # measurement should be able to state how it was produced from the
-        # artefact, not from the intent of whoever launched it.
+        # it. `threads` is what the correspondence search really used: 0 in the
+        # config means "one per hardware thread", so the resolved number is
+        # written, not the setting.
         "build": {"threads": config.threads() or os.cpu_count() or 1},
     }
-    # No caution is written for a declared cross-species pair (user,
-    # 2026-09-24). The **fact** is still recorded and still served —
-    # `same_species` is false, and the report prints "Same species: no" — so a
-    # reader can see what was compared. What is gone is the sentence
-    # explaining what that implies, which is the biologist's own ground and
-    # was being restated on every pair and in every export.
+    # No caution for a declared cross-species pair: `same_species` is false
+    # and served, and interpreting that is left to the reader.
     if not declared:
         notes["caution"] = (
             "Species was not declared for these trees, so whether their labels "
@@ -417,10 +388,9 @@ def compute_pair(
         files=MaterialisedPair(
             pair_id=pair_id, left=left_r, right=right_r,
             # Inside the store rather than the system temp directory: these
-            # can be hundreds of KB per tree, and beside the store they derive
-            # from there is one directory to point at a large disk and to
-            # clean, and no surprise when a container's /tmp is a small tmpfs.
-            # Removed after each run (and by retention.py if a run was killed).
+            # can be hundreds of KB per tree, and a container's /tmp may be a
+            # small tmpfs. Removed after each run (and by retention.py if a run
+            # was killed).
             directory=Path(store) / "scratch" / pair_id,
         ),
     )
@@ -432,11 +402,9 @@ def compute_pair(
             try:
                 result = loaded[name](prepared)
             except MetricFailed as exc:
-                # Recorded as well as logged, so the reason can reach the row and
-                # from there the person who asked for this metric. The first line
-                # only: a subprocess metric's message can carry 800 characters of
-                # captured output, which belongs in the log and not in an API
-                # response.
+                # Recorded as well as logged, so the reason reaches the row and
+                # the API. The first line only: a subprocess metric's message
+                # can carry hundreds of characters of captured output.
                 print(f"{pair_id:<34} {name:<10} failed: {exc}", file=sys.stderr)
                 failed[name] = str(exc).strip().splitlines()[0][:300]
                 continue
@@ -498,11 +466,9 @@ def store_is_populated(store_dir: Path | None = None) -> bool:
     )
 
 
-#: The demo: one comparison per metric, all of the same pair (§52, §53). One
-#: comparison is one metric, so this lists four — the same two vibrio trees by
-#: RF, by moved leaves, by SPR and by triplets — rather than every pair of
-#: catalogue trees by each. The vibrio NJ and UPGMA trees are the pair where a
-#: comparison means something: the same isolates, two methods.
+#: The demo: one comparison per metric, all of the same pair. The vibrio NJ and
+#: UPGMA trees are the pair where a comparison means something: the same
+#: isolates, two methods.
 DEMO_PAIR = "vibrio-nj__vibrio-upgma"
 DEMO_METRICS = ["rf", "mast", "spr", "triplet"]
 
@@ -513,7 +479,6 @@ def _demo_metrics() -> list[str]:
     `spr` needs rspr and `triplet` TreeDiff, each built separately. A missing
     one leaves the demo without that example rather than failing the build.
     """
-    from ..metrics.runners import is_available
 
     manifests = registry.discover()
     usable = [m for m in DEMO_METRICS if m in manifests and is_available(manifests[m])]
@@ -607,8 +572,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "compute-pairs":
         return compute_pairs(metrics=args.metrics, only=args.only, force=args.force)
     if args.command == "worker":
-        from .jobs import work
-        from ..db import jobs as queue
+        from .jobs import work  # here, not at the top: jobs imports this module
 
         return work(
             once=args.once,

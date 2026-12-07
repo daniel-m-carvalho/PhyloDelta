@@ -1,4 +1,4 @@
-"""What MAST itself costs in memory, against the estimate the budget uses (§50).
+"""What MAST itself costs in memory, against the estimate the budget uses.
 
 The worker declines MAST when its estimate of the agreement table exceeds a
 budget (`metrics/runners.py`). That is only as good as the estimate, so this
@@ -27,6 +27,12 @@ import time
 from pathlib import Path
 
 import numpy as np
+from phylodelta.metrics.plugins.mast.mast import _inputs
+from phylodelta.trees.correspondence import compute_correspondence
+from phylodelta.trees.newick import parse_newick_file
+from phylodelta.trees.reconcile import reconcile
+from phylodelta.metrics.plugins.mast.mast import internal_table_bytes
+from phylodelta.trees import native
 
 SKIP_ABOVE_BYTES = 8 * 2**30
 
@@ -45,10 +51,6 @@ def current_rss_bytes() -> int:
 
 def prepare(left: Path, right: Path, out: Path) -> int:
     """Parse, reconcile and correspond the pair; save MAST's inputs. Returns leaves."""
-    from phylodelta.metrics.plugins.mast.mast import _inputs
-    from phylodelta.trees.correspondence import compute_correspondence
-    from phylodelta.trees.newick import parse_newick_file
-    from phylodelta.trees.reconcile import reconcile
 
     left_r, right_r, _ = reconcile(parse_newick_file(left, fast=True),
                                    parse_newick_file(right, fast=True))
@@ -59,8 +61,6 @@ def prepare(left: Path, right: Path, out: Path) -> int:
 
 def measure(npz: Path) -> None:
     """In its own process: load, note the memory, run MAST, report the peak."""
-    from phylodelta.metrics.plugins.mast.mast import internal_table_bytes
-    from phylodelta.trees import native
 
     extension = native.extension()
     if extension is None:

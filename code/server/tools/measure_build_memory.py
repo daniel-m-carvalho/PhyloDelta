@@ -1,9 +1,7 @@
 """Peak memory the server uses while building a comparison.
 
-The cost ledger so far records the server's *time* and nothing about its
-space. This fills that in, because "we moved the expensive step to a server"
-invites the question of what that server needs, and an unmeasured answer is
-not an answer.
+Moving the expensive step to a server raises the question of what that server
+needs; this measures its space, alongside the time the other tools record.
 
 Runs against a **throwaway store**: building into the benchmark store would
 mint new comparison ids and break the link between `server_build.json` and
@@ -125,11 +123,8 @@ def main() -> None:
             + ("" if record["status"] == "ready" else f"  {record['status']}"),
             flush=True,
         )
-        # After EVERY rung, like the other two measurement tools. Writing once
-        # at the end made a healthy 40-minute run indistinguishable from a
-        # stalled one: the output file kept its old timestamp throughout and
-        # stdout was block-buffered, so there was no sign of progress at all
-        # and the run was very nearly killed for nothing.
+        # After every rung, so a long run shows progress and an interruption
+        # loses nothing.
         target.write_text(json.dumps({"idle_rss_mb": round(baseline, 1), "rungs": out}, indent=2))
 
     print(f"\nwritten to {target}")

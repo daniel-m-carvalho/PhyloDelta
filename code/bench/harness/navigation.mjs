@@ -15,10 +15,9 @@
  * **Both tools are driven one layer below the click.** phylo.io's menu item
  * calls `container.trigger_(action, …)`; PhyloDelta's calls `focus` / `back` /
  * `focusWithContext`. The harness calls exactly those. Synthesising a click on
- * PhyloDelta's WebGL canvas would have added hit-testing to one side and not
- * the other; dispatching phylo.io's d3 handler directly would have done the
- * same in reverse. What is excluded is identical in kind for both: opening a
- * context menu and pressing an item in it.
+ * PhyloDelta's WebGL canvas would add hit-testing to one side and not the
+ * other. What is excluded is identical in kind for both: opening a context
+ * menu and pressing an item in it.
  *
  * Three operations, chosen because both tools offer all three and a user does
  * all three:
@@ -44,20 +43,16 @@ const VIEWPORT = { width: 1440, height: 900 };
 const LOAD_MS = 300_000;
 const COMPARE_MS = 600_000;
 //: One (tool, rung) attempt, everything included. Generous enough that a slow
-//: tool is reported as slow rather than as failed, but a real bound: the first
-//: version derived it from the sample count and arrived at 64 minutes, which is
-//: not a deadline.
+//: tool is reported as slow rather than as failed, but a real bound.
 const ATTEMPT_MS = 900_000;
 
 //: Operations per rung per tool. Navigation cost varies by an order of
-//: magnitude with clade size, so a single sample would be a number with no
-//: meaning — the earlier "PhyloDelta degrades at scale" finding was exactly
-//: this mistake, n=1 reporting 2.7 s for something that takes 30 ms.
+//: magnitude with clade size, so a single sample would mean nothing.
 const SAMPLES = 8;
 
-//: Page loads per rung per tool (§34.24): each is a fresh browser, so a cell's
-//: spread includes what differs between loads — phylo.io's comparison is not
-//: deterministic (§34.4) — and not only between operations in one load.
+//: Page loads per rung per tool: each is a fresh browser, so a cell's spread
+//: includes what differs between loads — phylo.io's comparison is not
+//: deterministic — and not only between operations in one load.
 const LOADS = Number(process.env.BENCH_LOADS || 5);
 
 //: Clades whose counterpart is the root that are tried, per load, to confirm
@@ -71,13 +66,8 @@ const ROOTWARD_TRIES = 12;
 const WARMUP = 3;
 
 //: Wall-clock budget for taking samples in ONE cell. When it runs out, the cell
-//: reports the samples it got and says it was truncated.
-//:
-//: The alternative is what happened first: phylo.io at 17,645 leaves blew the
-//: 900 s attempt deadline and the cell came back as the single word "timeout".
-//: That is not a measurement — it cannot distinguish "each operation takes 30 s"
-//: from "the tool hung" — and those are very different claims to make about
-//: someone else's tool.
+//: reports the samples it got and says it was truncated, rather than a bare
+//: "timeout" that cannot tell a slow tool from a hung one.
 const CELL_MS = 300_000;
 
 /** Rungs both tools can actually complete a comparison at. */
@@ -167,7 +157,7 @@ async function runPhyloio(launchOwned, leaves) {
     }
 
     // The jump, timed on clades it can work on: across sizes, and never one
-    // whose counterpart is the other tree's root (§34.24).
+    // whose counterpart is the other tree's root, where it throws.
     const jumpSizes = [];
     for (const node of offered.jump.slice(0, SAMPLES)) {
       if (Date.now() > until) { truncated = true; break; }
@@ -222,30 +212,22 @@ async function runPhyloio(launchOwned, leaves) {
  * Install the page-side probes, in one place.
  *
  * Separate from the runner because everything in here executes inside the page
- * and nothing outside it does — a boundary worth being able to see. It was
- * originally extracted because two runners each had their own copy of the
- * timing loop and had begun to disagree about what "done" meant; the runners
- * are now one, and this stays the single definition.
+ * and nothing outside it does, and so there is a single definition of "done".
  */
 async function installProbes(page) {
   await page.evaluate(() => {
     /**
      * Run one navigation and time it to paint, attributing the network part.
      *
-     * Two things this had to get right rather than assume:
-     *
-     * - **What "done" means.** The first version waited for the path to change,
-     *   which hangs forever when an action legitimately does not move the view
-     *   (a jump whose widened ancestor is already the current root). One sample
-     *   sat on a 60 s deadline and went into a median. It now watches the built
-     *   tree's object identity, which changes on every applied slice — cache hit
+     * - **What "done" means.** Not the path changing, which never happens when
+     *   an action legitimately does not move the view (a jump whose widened
+     *   ancestor is already the current root). It watches the built tree's
+     *   object identity, which changes on every applied slice — cache hit
      *   included, since the tree is rebuilt either way — and reports a
      *   non-movement as such instead of as a very slow success.
-     * - **Where the time goes.** A slice is ~3 ms of server work, so if a
-     *   navigation costs 45 ms the other 42 are build and draw. Guessing that
-     *   split would be exactly the kind of unmeasured claim this project keeps
-     *   catching, so the API requests inside the step window are summed from the
-     *   Resource Timing entries.
+     * - **Where the time goes.** The API requests inside the step window are
+     *   summed from the Resource Timing entries, so the network share is
+     *   measured rather than guessed.
      */
     window.__step = async (side, act) => {
       const before = window.__phylodelta.state()[side];
@@ -333,27 +315,19 @@ async function openComparison(page, pairId) {
 /**
  * Drive the real application through the actions its menu items call.
  *
- * `window.__phylodelta` is the seam `ComparisonView` exposes for exactly this
- * (see the comment there). Each helper resolves once the panel reports a tree
+ * `window.__phylodelta` is the seam `ComparisonView` exposes for exactly this.
+ * Each helper resolves once the panel reports a tree
  * again *and* the browser has painted, so a timing covers fetch, build and draw
  * — everything between the user asking and the picture changing.
  */
 /**
  * PhyloDelta: cached and uncached navigation, interleaved in one page.
  *
- * **Why interleaved.** The first version measured the two in separate browsers,
- * one after the other, and reported the *uncached* run as three times FASTER
- * than the cached one — 46 ms against 125 ms, with its fetches at 6.5 ms
- * against 38 ms. A cache cannot slow down the operation it serves, so the
- * difference was not the cache: the first run was paying for a cold server
- * (page cache, mmap faults, the reader caches in `registry_pairs`) and the
- * second inherited a warm one. Order was the variable, and it was invisible
- * because each run only ever saw its own number.
- *
- * So: one page, one server state, a discarded warm-up, and then both variants
- * against the SAME target back to back. The cache is then the only thing that
- * differs between the pair, which is the only way its contribution can be
- * attributed to it.
+ * **Why interleaved.** Measured in separate runs, whichever ran first pays for
+ * a cold server (page cache, mmap faults, the reader caches in
+ * `registry_pairs`) and the second inherits a warm one. So: one page, one
+ * server state, a discarded warm-up, and then both variants against the SAME
+ * target back to back, so the cache is the only thing that differs.
  */
 async function runPhylodelta(launchOwned, pairId) {
   const browser = await launchOwned();
@@ -375,10 +349,9 @@ async function runPhylodelta(launchOwned, pairId) {
     /*
      * Warm-up, discarded.
      *
-     * Not padding: the very first navigation of a session pays for the server's
-     * first touch of this pair's columns and for Chrome compiling the code path.
-     * Including it would put a one-off cost into a median that claims to
-     * describe steady-state navigation.
+     * The very first navigation of a session pays for the server's first touch
+     * of this pair's columns and for Chrome compiling the code path, a one-off
+     * cost that does not belong in a steady-state median.
      */
     for (let k = 0; k < WARMUP; k++) {
       const wedges = await biggestWedge();
@@ -394,9 +367,8 @@ async function runPhylodelta(launchOwned, pairId) {
       if (Date.now() > until) { truncated = true; break; }
       const wedges = await biggestWedge();
       if (!wedges.length) break;
-      // A DIFFERENT wedge each time. Always taking the largest measured the
-      // same 309-leaf clade eight times and reported it as eight samples —
-      // n=1 wearing an n=8 label, an error this project has already made once.
+      // A DIFFERENT wedge each time: the same clade eight times is one sample,
+      // not eight.
       const target = wedges[Math.min(taken, wedges.length - 1)];
       sizes.push(target.leaves);
 
@@ -442,20 +414,13 @@ async function runPhylodelta(launchOwned, pairId) {
       // Back to where the right panel was, so each jump starts from the same
       // place rather than from wherever the last one landed.
       //
-      // `clearMark` as well as `reset`, and explicitly: a jump leaves a mark,
-      // and since the mark now outlives navigation (§33 — it answers "where is
-      // this leaf in the whole tree", so widening the view must not drop it)
-      // `reset` alone leaves the previous jump's leaf still pinned. Each sample
-      // would then start from a root slice carrying the last one's `keep`,
-      // which is not the same place. Stating both here rather than relying on
-      // `reset` to do it is also what keeps this run independent of that
-      // decision being revisited.
+      // `clearMark` as well as `reset`: a jump leaves a mark, the mark
+      // outlives navigation, and `reset` alone would start the next sample
+      // from a root slice still carrying the last one's `keep`.
       //
       // Through `__step`, so the reset has *landed* before the next jump is
-      // timed. Called bare, it returned as soon as the actions were issued:
-      // the next jump's `__step` then read `before.tree` while the reset's
-      // slice was still on its way, and could stop its clock when *that*
-      // slice arrived — timing the reset, not the jump.
+      // timed; otherwise the next jump's clock could stop when the reset's
+      // slice arrives.
       const back = await page.evaluate(() =>
         window.__step(1, (actions) => {
           actions.clearMark();
@@ -577,7 +542,7 @@ try {
       continue;
     }
     // Five loads of each, interleaved so neither tool always runs on a
-    // machine the other has just warmed or loaded (§34.24).
+    // machine the other has just warmed or loaded.
     const phyloioLoads = [];
     const phylodeltaLoads = [];
     for (let load = 0; load < LOADS; load += 1) {
@@ -588,9 +553,7 @@ try {
     const phylodelta = pooled(phylodeltaLoads);
 
     rows.push({ leaves, pair: rung.id, loads: LOADS, phyloio, phylodelta });
-    // Appended as it goes. The first version wrote only at the end, and the
-    // 17,645 rung had Chrome at 9 GB — an OOM there would have discarded four
-    // completed rungs to report nothing.
+    // Appended as it goes, so a crash on a later rung keeps the earlier ones.
     appendFileSync(stream, JSON.stringify(rows[rows.length - 1]) + "\n");
     const cell = (r, key) =>
       (r && r.ok !== false && r[key] && r[key].median_ms !== null ? `${r[key].median_ms}` : "—").padStart(6);

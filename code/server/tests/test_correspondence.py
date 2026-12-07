@@ -1,9 +1,4 @@
-"""Clade correspondence — the layer every metric shares.
-
-These tests used to live in test_metrics.py, because correspondence lived
-inside the RF plugin. Moving them here is the point of the split: none of this
-is Robinson-Foulds.
-"""
+"""Clade correspondence — the layer every metric shares, independent of RF."""
 
 from __future__ import annotations
 
@@ -19,6 +14,10 @@ from phylodelta.trees.correspondence import (
 )
 from phylodelta.trees.newick import parse_newick
 from phylodelta.trees.reconcile import reconcile
+from phylodelta.trees.store import read_tree
+from phylodelta.trees import native
+from phylodelta import config
+from phylodelta.precompute.pipeline import main
 
 
 def internal_mask(arrays):
@@ -113,7 +112,6 @@ def test_best_match_is_at_least_the_lca_ratio():
 
 def test_both_estimators_agree_on_exact_matches(real_store):
     """RF is unaffected by which is used; only the gradient differs."""
-    from phylodelta.trees.store import read_tree
 
     left, right, _ = reconcile(
         read_tree(real_store / "trees" / "vibrio-nj").to_arrays(),
@@ -126,7 +124,6 @@ def test_both_estimators_agree_on_exact_matches(real_store):
 # --- the real pair ---------------------------------------------------------
 
 def test_real_pair_similarity_is_in_range(real_store):
-    from phylodelta.trees.store import read_tree
 
     left, right, _ = reconcile(
         read_tree(real_store / "trees" / "vibrio-nj").to_arrays(),
@@ -142,7 +139,6 @@ def test_real_pair_similarity_is_in_range(real_store):
 # --- the native search must agree exactly ----------------------------------
 
 def without_native(monkeypatch):
-    from phylodelta.trees import native
 
     monkeypatch.setattr(native, "extension", lambda: None)
 
@@ -165,7 +161,6 @@ def test_native_and_python_searches_agree(monkeypatch, left_text, right_text):
     different-but-equal answers, making the extension a behaviour change rather
     than a speed one.
     """
-    from phylodelta.trees import native
 
     if not native.available():
         pytest.skip("native extension not built")
@@ -185,8 +180,6 @@ def test_native_and_python_searches_agree(monkeypatch, left_text, right_text):
 
 
 def test_native_and_python_agree_on_the_real_pair(real_store, monkeypatch):
-    from phylodelta.trees import native
-    from phylodelta.trees.store import read_tree
 
     if not native.available():
         pytest.skip("native extension not built")
@@ -214,7 +207,6 @@ def test_the_search_is_exact_not_heuristic(monkeypatch):
     Checked against an exhaustive scan written independently of both
     implementations, so a shared misunderstanding of the bound would show up.
     """
-    from phylodelta.trees import native
 
     if not native.available():
         pytest.skip("native extension not built")
@@ -242,7 +234,6 @@ def test_the_search_is_exact_not_heuristic(monkeypatch):
 
 def at_threads(monkeypatch, count: int, left, right):
     """Compute correspondence pinned to a thread count."""
-    from phylodelta import config
 
     monkeypatch.setattr(config, "threads", lambda: count)
     return compute_correspondence(left, right)
@@ -250,14 +241,12 @@ def at_threads(monkeypatch, count: int, left, right):
 
 @pytest.mark.parametrize("threads", [1, 2, 3, 8, 16])
 def test_the_result_does_not_depend_on_the_thread_count(monkeypatch, threads):
-    """The gate for parallelising the search.
+    """The result does not depend on the thread count.
 
     Not 'equally good' — bit-identical. Index i's answer depends on no other
-    index and ties break within a single iteration, so this should hold; but
-    reasoning about determinism instead of testing it is how race conditions
-    get shipped.
+    index and ties break within a single iteration, so this should hold; this
+    checks it rather than trusting the reasoning.
     """
-    from phylodelta.trees import native
 
     if not native.available():
         pytest.skip("native extension not built")
@@ -277,8 +266,6 @@ def test_the_result_does_not_depend_on_the_thread_count(monkeypatch, threads):
 
 
 def test_threading_is_deterministic_on_the_real_pair(real_store, monkeypatch):
-    from phylodelta.trees import native
-    from phylodelta.trees.store import read_tree
 
     if not native.available():
         pytest.skip("native extension not built")
@@ -299,7 +286,6 @@ def test_threading_is_deterministic_on_the_real_pair(real_store, monkeypatch):
 
 
 def test_thread_count_is_configurable(monkeypatch):
-    from phylodelta import config
 
     monkeypatch.setenv("PHYLODELTA_THREADS", "3")
     assert config.threads() == 3
@@ -314,7 +300,6 @@ def test_thread_count_is_configurable(monkeypatch):
 
 
 def test_the_cli_refuses_a_bad_thread_count_before_starting(monkeypatch, capsys):
-    from phylodelta.precompute.pipeline import main
 
     monkeypatch.setenv("PHYLODELTA_THREADS", "lots")
     with pytest.raises(SystemExit) as stopped:

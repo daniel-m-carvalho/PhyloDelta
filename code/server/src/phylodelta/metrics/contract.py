@@ -22,8 +22,8 @@ A metric declares what it produces; it is not forced into a shape
 ``similarity`` and ``corresponds`` are computed once per pair and shared, so a
 metric never reimplements the best-match search and never has to pretend to
 produce one. A metric whose own computation already pairs the trees may say so
-— ``"correspondence": "self"`` — and return its own under those two names
-(§52); every other metric is coloured and linked by the shared one.
+— ``"correspondence": "self"`` — and return its own under those two names;
+every other metric is coloured and linked by the shared one.
 
 What a metric returns is therefore whatever it actually knows:
 
@@ -32,12 +32,6 @@ What a metric returns is therefore whatever it actually knows:
 * **per-node columns**, named, and **optional**. RF contributes ``exact``.
   A geodesic distance contributes none, and is still perfectly usable: the
   client colours from correspondence and shows the number.
-
-The earlier contract demanded ``similarity``/``corresponds``/``exact`` from
-every metric, which meant a scalar-only metric could not be stored at all, and a
-metric with *more* to say — the split sequence along a geodesic path, say — had
-nowhere to put it. Both failures came from letting one metric's shape become
-everyone's.
 """
 
 from __future__ import annotations
@@ -73,13 +67,13 @@ __all__ = [
 SEMANTICS = ("boolean", "ratio", "count", "index", "number")
 
 #: What a client might reasonably do with it. A hint, not an instruction — the
-#: server states no colours (§9.2).
+#: server states no colours.
 RENDER_HINTS = ("gradient", "overlay", "value", "link")
 
-#: Where a metric's colouring and its cross-tree pairing come from (§52).
+#: Where a metric's colouring and its cross-tree pairing come from.
 #:
 #: ``jaccard`` is the shared best-corresponding-clade search, computed once per
-#: pair whatever metric runs (§9.1) — the default, because most metrics have no
+#: pair whatever metric runs — the default, because most metrics have no
 #: pairing of their own. ``self`` means the metric's own computation already
 #: pairs the trees — MAST's agreement subtree does — and the metric returns it
 #: as two reserved columns, below. A name that is neither is refused, not read
@@ -162,7 +156,7 @@ class MetricOutputs:
     An empty ``columns`` list is meaningful and supported: it is how a
     scalar-only metric — a geodesic distance is one number over branch
     lengths — says it has nothing to add per node. Such a metric is fully
-    usable, because the colouring comes from correspondence (§9.1).
+    usable, because the colouring comes from correspondence.
     """
 
     scalars: list[ScalarSpec] = field(default_factory=list)
@@ -186,7 +180,7 @@ class MetricSide:
 
     Every array is indexed by pre-order position and has length ``n_nodes`` of
     that side's tree, so it aligns with the topology a slice serves without a
-    key (§1.6). An empty mapping is valid and means "this metric has nothing to
+    key. An empty mapping is valid and means "this metric has nothing to
     say per node".
     """
 
@@ -245,13 +239,11 @@ _DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 
 @dataclass(frozen=True, slots=True)
 class Reference:
-    """Where a metric's implementation comes from (§42).
+    """Where a metric's implementation comes from.
 
     A paper, by DOI, or — for an implementation no paper describes — the
     software itself, by link. TreeDiff's triplet program is the case: the
-    paper released with TreeDiff covers Robinson-Foulds only, and citing it
-    for triplets would attribute a computation to a publication that does not
-    contain it.
+    paper released with TreeDiff covers Robinson-Foulds only.
     """
 
     citation: str
@@ -283,7 +275,7 @@ class Reference:
 
 @dataclass(frozen=True, slots=True)
 class Limits:
-    """The largest input a metric will take on (§46).
+    """The largest input a metric will take on.
 
     A metric whose cost grows faster than the tree — MAST keeps a table over
     every pair of clades — must decline a pair it cannot finish within the
@@ -291,9 +283,8 @@ class Limits:
     `memory` names a function, `"module:function"`, that estimates from the
     two reconciled trees how many bytes the metric will need; the runner
     declines when that is over the deployment's budget
-    (PHYLODELTA_METRIC_MEMORY, §50). A memory need rather than a leaf count,
-    because the same pair fits one machine and not another. (A fixed
-    `max_leaves` came first, §46, and was removed once nothing used it.)
+    (PHYLODELTA_METRIC_MEMORY). A memory need rather than a leaf count,
+    because the same pair fits one machine and not another.
     """
 
     memory: str | None = None
@@ -322,7 +313,7 @@ class Limits:
         return Limits(memory=memory)
 
 
-#: How a client can draw a metric's per-node values (§52).
+#: How a client can draw a metric's per-node values.
 #:
 #: ``gradient`` colours each branch by the metric's correspondence score — the
 #: shared Jaccard one, or the metric's own; ``min_leaves`` says below what clade
@@ -340,7 +331,7 @@ class Presentation:
 
     Declared by the metric because only the metric knows what its values mean:
     the menu offers exactly these for a comparison computed with it, and no
-    others (§52).
+    others.
     """
 
     name: str
@@ -424,7 +415,7 @@ class Headline:
     """The number a comparison's header shows: a summary key, and optionally its whole.
 
     ``to`` makes it a range, ``key`` to ``to``: a metric known only within
-    bounds — SPR, where only small distances can be computed exactly (§53) —
+    bounds — SPR, where only small distances can be computed exactly —
     says so in its header rather than showing one bound as though it were the
     value.
     """
@@ -453,14 +444,14 @@ class MetricManifest:
     #: has never seen, and so a metric that fails to produce what it promised
     #: fails at compute time rather than being discovered downstream.
     outputs: MetricOutputs = field(default_factory=MetricOutputs)
-    #: Where its implementation comes from, shown where the metric is offered (§42).
+    #: Where its implementation comes from, shown where the metric is offered.
     reference: Reference | None = None
     #: The largest pair it will take on; above it the pair is declined by name.
     limits: Limits = field(default_factory=Limits)
     #: Which correspondence colours this metric's view and links its panels:
-    #: one of ``CORRESPONDENCES`` (§52).
+    #: one of ``CORRESPONDENCES``.
     correspondence: str = "jaccard"
-    #: The ways its result can colour the trees, in the order offered (§52).
+    #: The ways its result can colour the trees, in the order offered.
     #: Never empty: a metric that declares none gets one gradient, from its
     #: correspondence.
     presentations: tuple[Presentation, ...] = ()
@@ -482,11 +473,9 @@ class MetricManifest:
         kind = raw["kind"]
         if kind not in ("python", "subprocess"):
             raise ValueError(f"unknown metric kind {kind!r}")
-        # Each kind needs its own way in, and neither field is meaningful for
-        # the other: requiring both would force every manifest to carry a lie.
         if "references" in raw:
-            # The earlier shape (a list, with the defining paper as well). Refused
-            # rather than ignored: ignoring it would drop the citation silently.
+            # The old list shape. Refused rather than ignored: ignoring it would
+            # drop the citation silently.
             raise ValueError(
                 f"metric {raw['name']!r}: 'references' is no longer read; give the "
                 "implementation as a single 'reference': {citation, doi}"
@@ -503,7 +492,7 @@ class MetricManifest:
         outputs = MetricOutputs.from_json(raw.get("outputs", {}))
         if kind == "subprocess" and outputs.columns:
             # A program's stdout is parsed for scalars and nothing else
-            # (`runners._parse_stdout`, §11.5). Declaring columns would promise
+            # (`runners._parse_stdout`). Declaring columns would promise
             # values the runner can never return; `validate_result` would then
             # refuse every result, minutes into a build, instead of here.
             raise ValueError(
@@ -545,7 +534,7 @@ class MetricManifest:
 def _presentations_from(
     raw: dict, outputs: MetricOutputs, correspondence: str
 ) -> tuple[Presentation, ...]:
-    """The declared presentations, or the one every metric has (§52).
+    """The declared presentations, or the one every metric has.
 
     A metric that declares none is drawn by its correspondence on the branches:
     "Divergence" for the shared one, or what its own `similarity` column says
@@ -573,7 +562,7 @@ def _presentations_from(
 
 
 def _correspondence_from(raw: dict, outputs: MetricOutputs) -> str:
-    """The manifest's ``correspondence``, checked against what it declares (§52).
+    """The manifest's ``correspondence``, checked against what it declares.
 
     ``self`` must declare the two reserved columns with their storage types,
     since they are served in place of the shared ones and read the same way.
@@ -615,10 +604,8 @@ def _correspondence_from(raw: dict, outputs: MetricOutputs) -> str:
 def validate_result(result: MetricResult, manifest: MetricManifest) -> None:
     """Check a metric produced what its manifest promised.
 
-    A declaration nobody checks is documentation, and documentation drifts. A
-    metric that renames a column, or quietly stops producing one, would
-    otherwise be found much later — by a frontend rendering an empty overlay, or
-    by nothing at all.
+    A metric that renames a column, or quietly stops producing one, would
+    otherwise be found much later, by a frontend rendering an empty overlay.
     """
     declared = set(manifest.outputs.column_names)
     for side_name in ("left", "right"):

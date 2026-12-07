@@ -9,8 +9,8 @@ import {
 } from "./tableHeader";
 
 /*
- * The cases phylo-lens's header reader covers (ancillaryJoinColumn.ts), held
- * to the server's rules (isolates/table.py) so the two agree on every header.
+ * Header-reading cases held to the server's rules (isolates/table.py), so the
+ * two agree on every header.
  */
 describe("parseHeaderLine", () => {
   it("reads a tab anywhere in the line as TSV", () => {

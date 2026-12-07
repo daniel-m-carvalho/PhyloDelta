@@ -3,15 +3,10 @@
 The built-in `rf` metric is already checked against TreeDiff (Table 18), but
 TreeDiff is the reference implementation of the *same paper* this backend
 follows, so the two share a definition. DendroPy and ETE3 share nothing with
-either: different authors, different representation, and — as it turns out —
-a different reporting convention — which is how the halved value survived: this
-store and TreeDiff agreed with each other while both differed from the field by
-a factor of two, and no check inside the repository could see it. Since the rf
-metric's v2 the store reports the full symmetric difference and this runner
-checks for **equality**, with TreeDiff's halved output kept in its own column.
+either. The store reports the full symmetric difference and this runner checks
+for **equality**; TreeDiff reports half of it, kept in its own column.
 
-Neither library is a dependency of the server, and neither should become one
-for a check that runs once. Build a throwaway environment instead:
+Neither library is a dependency of the server. Build a throwaway environment:
 
     uv venv /tmp/rfcheck --python 3.12
     uv pip install --python /tmp/rfcheck/bin/python dendropy==5.1.0 ete3==3.1.3 numpy setuptools six
@@ -27,7 +22,7 @@ either wrong produces a plausible near-miss rather than an error:
 * **Reconciled.** The pipeline restricts both trees to their shared leaves and
   suppresses the unary nodes that leaves behind. Handing the 17,645 pair over
   unreconciled gives 13,654 rather than 13,650, because ST 211 is present in
-  only one of the two trees (§2.6).
+  only one of the two trees.
 """
 
 from __future__ import annotations
@@ -45,11 +40,8 @@ from ete3 import Tree
 
 LADDER = Path(__file__).resolve().parent.parent / "trees" / "ladder"
 
-#: TreeDiff's own binary, the metric the server registers as `rf-treediff`.
-#: Included so the four implementations are read off ONE table: it is the
-#: reference implementation of the paper this backend follows, and the question
-#: "does the reference itself use the halved convention" is exactly the one a
-#: reader has after seeing the factor of two.
+#: TreeDiff's own binary, the metric the server registers as `rf-treediff`, so
+#: the reference implementation's halved convention is shown in the same table.
 TREEDIFF = (Path(__file__).resolve().parents[2] / "server" / "native"
             / "TreeDiff" / "rf_postorder")
 
@@ -114,10 +106,8 @@ def treediff_rf(a: Path, b: Path) -> int | None:
     prepared by the server's own pipeline, which is what the deployed
     `rf-treediff` metric receives anyway.
 
-    Lengths must be absent: given them, `rf_postorder` switches to printing
-    "Weighted Robinson Foulds distance is:" and a reader of its output gets
-    1.23e+06 where they expected 6,825. The server's manifest anchors its
-    pattern to the start of a line for the same reason.
+    Lengths must be absent: given them, `rf_postorder` prints the weighted
+    distance instead, which the line-anchored pattern does not match.
     """
     if not TREEDIFF.exists():
         return None

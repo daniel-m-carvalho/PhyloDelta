@@ -13,10 +13,9 @@ against it — the question they cannot answer about themselves, because
 answering it needs an exact search to compare with.
 
 **The confound this design removes.** A lower score could also come from the
-two tools treating unmatched leaves differently (DECISIONS, cautions). Run on a
-ladder rung whose two trees have *identical* leaf sets, there are no unmatched
-leaves at all, so that explanation is unavailable and a gap can only be the
-retrieval.
+two tools treating unmatched leaves differently. Run on a ladder rung whose two
+trees have *identical* leaf sets, there are no unmatched leaves at all, so a gap
+can only be the retrieval.
 
 Clades are joined by **leaf set**, never by node id: the two tools number nodes
 differently and neither numbering is part of either's contract.
@@ -73,11 +72,8 @@ def fingerprint(sorted_names: list[str]) -> str:
 def ours(pair_id: str, store_arg: str | None = None) -> dict[str, tuple[int, float]]:
     """Exact similarity per clade of the left tree, keyed by leaf-set.
 
-    `store_arg` is the optional third command-line argument. It used to be
-    documented and then ignored — the function read `config.STORE_DIR` and the
-    argument went nowhere, so pointing this at another store silently measured
-    the default one. Either a parameter controls what it names or it should not
-    exist; this one now controls it.
+    `store_arg` is the optional third command-line argument; without it the
+    configured store is read.
     """
     store = Path(store_arg) if store_arg else Path(config.STORE_DIR)
     meta = json.loads((store / "pairs" / pair_id / "rf" / "meta.json").read_text())
@@ -128,10 +124,8 @@ def main() -> None:
     comparable = ~np.isnan(lsh) & ~np.isnan(ex)
     gap = ex[comparable] - lsh[comparable]
     # The correspondence column is stored as **float32**, and phylo.io computes
-    # in float64, so a genuine tie differs by up to float32 epsilon (~1.2e-7).
-    # A 1e-9 tolerance reported 86 clades where the approximation beat an exact
-    # search — impossible by construction — and inflated the miss count from 29
-    # to 280. The largest such excess measured was 2.9e-8: all quantisation.
+    # in float64, so a genuine tie differs by up to float32 epsilon (~1.2e-7);
+    # a tighter tolerance would count quantisation as misses.
     TOLERANCE = 1e-6
     tie = np.abs(gap) < TOLERANCE
     worse = gap > TOLERANCE
@@ -175,7 +169,7 @@ def main() -> None:
     bench = Path(__file__).resolve().parents[2] / "bench" / "results"
     sizes = {r["id"]: r["leaves"] for r in json.loads((bench / "server_build.json").read_text())}
     leaves = sizes.get(pair_id)
-    # BENCH_OUT for a repeat (`accuracy_repeats`, §34.22): a file named
+    # BENCH_OUT for a repeat (`accuracy_repeats`): a file named
     # bcn_accuracy_* would be read by the tables as a rung of its own.
     out = Path(os.environ.get("BENCH_OUT") or bench / f"bcn_accuracy_{leaves or pair_id}.json")
     out.parent.mkdir(parents=True, exist_ok=True)

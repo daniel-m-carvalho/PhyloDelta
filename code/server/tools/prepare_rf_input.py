@@ -6,8 +6,7 @@ pipeline does for itself and an outside tool does not:
 
   * **Reconcile** — restrict both to their shared leaf set and suppress the
     unary nodes that leaves behind. ST 211 is in the UPGMA tree and not the NJ
-    one (§2.6), so the raw files are 17,646 leaves against 17,645, and a tool
-    handed them compares two different taxon sets.
+    one, so a tool handed the raw files compares two different taxon sets.
   * **Drop lengths** — `rf_postorder` prints a *weighted* distance when its
     input carries them, which is a different quantity wearing a similar label.
 

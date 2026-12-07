@@ -2,15 +2,15 @@
  * Dropping a comparison in.
  *
  * A comparison is uploaded as one bundle — both trees and their typing data in
- * a single request — because that is what the backend accepts and what the
- * unit actually is: half a comparison is not a thing anyone can look at.
+ * a single request — because half a comparison is not a thing anyone can look
+ * at.
  *
  * Typing data is optional and may be **one file or two**. One file when both
  * trees are the same organism and share a table; two when they are not. That
  * choice is the user's, so it is a visible switch rather than something
  * inferred from how many files they happened to drop.
  *
- * One column, chosen once, holds the trees' leaf labels (§47) — for one
+ * One column, chosen once, holds the trees' leaf labels — for one
  * table or two, so two tables must both have it. It is chosen from the
  * headers, which are read here; the join itself is the server's. `ST` is
  * pre-selected when the headers have it.
@@ -65,26 +65,19 @@ export function UploadPanel({
   /*
    * What this server can compute with, asked rather than assumed.
    *
-   * Metrics are plugins (§11), so a list in the client would be a second
-   * registry going stale the moment one is added, and `available` is a fact
-   * about the deployment — a metric whose runtime is missing is registered and
-   * cannot run. If the call fails the panel simply offers nothing and the
-   * upload proceeds on the server's default, which is the honest fallback:
-   * not being able to choose is better than choosing something absent.
-   *
-   * Asked once, by the app, and handed down. This panel used to ask again, so
-   * opening the app fetched /metrics twice — 14 KB each since §52 — which the
-   * v0.2.0 campaign found as Table 19's data nearly doubling.
+   * Metrics are plugins, and `available` is a fact about the deployment — a
+   * metric whose runtime is missing is registered and cannot run. If the call
+   * fails the panel offers nothing and the upload proceeds on the server's
+   * default. Asked once, by the app, and handed down.
    */
   const metrics = offered ?? [];
-  // One metric per comparison (§52): MAST, SPR and every other metric are
+  // One metric per comparison: MAST, SPR and every other metric are
   // choices in one list, not extras beside a distance. A comparison is read,
   // numbered and coloured only as the metric it was computed with declares.
   const [chosen, setChosen] = useState<string>("");
   // All of them are listed, not only the usable ones: a metric the server
-  // knows but cannot run is shown disabled, with the reason. Listing only the
-  // usable ones hid the picker entirely when one was left, and on the
-  // deployment that read as the choice having disappeared.
+  // knows but cannot run is shown disabled, with the reason, so the choice
+  // never seems to have disappeared.
   useEffect(() => {
     if (!offered) return;
     const usable = offered.filter((metric) => metric.available);
@@ -94,7 +87,7 @@ export function UploadPanel({
       ? draft.metric
       : "";
     setChosen((current) => current || remembered || (usable[0]?.name ?? ""));
-    // `offered` is the app's state, set once: no identity loop (§49).
+    // `offered` is the app's state, set once, so its identity is stable.
   }, [offered, draft.metric]);
   const [status, setStatus] = useState<ComparisonStatus | null>(null);
   // Entries, not the record itself, so the count and the single-item wording
@@ -138,7 +131,7 @@ export function UploadPanel({
     if (files.left_isolates) {
       form.append("left_isolates", files.left_isolates);
       form.append("left_isolates_key", key);
-      // Said, not inferred: a left table alone is the left tree's only (§47).
+      // Said, not inferred: a left table alone is the left tree's only.
       if (sharedTyping) form.append("isolates_shared", "true");
     }
     if (!sharedTyping && files.right_isolates) {
@@ -177,7 +170,7 @@ export function UploadPanel({
         uploaded together and compared on the server.
       </p>
 
-      {/* Paused while the upload is sent and computed (§57): an edit then would change nothing. */}
+      {/* Paused while the upload is sent and computed: an edit then would change nothing. */}
       <div style={{ display: "contents" }} inert={busy}>
       <div className="drop-row">
         <DropZone
@@ -269,7 +262,7 @@ export function UploadPanel({
                 </option>
               ))}
             </select>
-            {/* The metric's name and where its computation comes from (§42). Its
+            {/* The metric's name and where its computation comes from. Its
                 description is not repeated here: it is written for whoever
                 maintains the metric, says much the same as the reference line,
                 and stays in the manifest and in GET /metrics. */}
@@ -306,10 +299,9 @@ export function UploadPanel({
         A metric that was asked for and could not be computed.
 
         Separate from `error`, which means the comparison failed: this one is
-        ready and usable, and only part of what was requested is missing. Saying
-        so here is the whole point — the comparison arrives with the metric
-        simply absent, which on its own is indistinguishable from never having
-        asked for it.
+        ready and usable, and only part of what was requested is missing. On
+        its own, an absent metric is indistinguishable from never having asked
+        for it.
       */}
       {failedMetrics.length > 0 ? (
         <p className="upload-status partial">
@@ -319,7 +311,7 @@ export function UploadPanel({
               failedMetrics.map(([name, why]) => `${name} (${why})`).join("; ")}
         </p>
       ) : null}
-      {/* How each table met its tree (§47): what matched no leaf, and a
+      {/* How each table met its tree: what matched no leaf, and a
           table not used at all because nothing did. */}
       {status?.status === "ready"
         ? describeJoins(status.isolates).map((line) => (
@@ -352,8 +344,7 @@ interface HeaderRead {
  * Read a table's header whenever its file changes.
  *
  * Depends on the `File` alone — an object that changes only when a file is
- * dropped or restored — so a re-render cannot start another read (the shape
- * of bug `useTypingData` has had three times).
+ * dropped or restored — so a re-render cannot start another read.
  */
 function useTableHeader(file: File | undefined): HeaderRead {
   const [read, setRead] = useState<HeaderRead>({ file: undefined });

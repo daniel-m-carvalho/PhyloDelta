@@ -3,12 +3,11 @@
  * length is scaled.
  *
  * One legend for both panels, not one each: the colour scale is shared, so two
- * would be the same list twice — the library's own demo learned that, with
- * duplicate ramps floating over the leaf labels.
+ * would be the same list twice.
  *
  * Categories are read from the scale itself rather than from the data, because
- * the scale is what assigns the colours; deriving them separately is how a
- * legend comes to disagree with the picture it explains.
+ * the scale is what assigns the colours, so the legend cannot disagree with
+ * the picture.
  */
 
 import { useEffect, useRef } from "react";
@@ -36,7 +35,7 @@ export function TypingLegend({
   onScale: (scale: BarScale) => void;
   loading: boolean;
   error: string | null;
-  /** Categories given a colour by the user (§43), by key. */
+  /** Categories given a colour by the user, by key. */
   chosen?: Record<string, string>;
   /** A colour chosen for one category. Absent: the swatches are not clickable. */
   onColor?: (category: string, color: string) => void;

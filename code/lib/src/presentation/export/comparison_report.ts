@@ -84,8 +84,8 @@ export interface ComparisonView {
    */
   unmeasured?: { label: string; color: string };
   /**
-   * Leaves painted by category instead of the gradient — moved leaves, say
-   * (§46). What the colours mean and their key; when set it is what the
+   * Leaves painted by category instead of the gradient — moved leaves, say.
+   * What the colours mean and their key; when set it is what the
    * pictures show, and the gradient is not described.
    */
   leafCategories?: { description: string; swatches: ReportSwatch[] } | null;

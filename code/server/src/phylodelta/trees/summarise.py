@@ -1,11 +1,8 @@
 """Reduce a subtree to a leaf budget, largest clades first.
 
 This mirrors the rendering library's ``prepareTree``
-(``lib/src/presentation/tree/model.ts``). The library already does this in the
-browser to keep a drawing tractable; doing it on the server is the same rule
-applied one step earlier, so the bytes for the nodes that would have been
-discarded are never sent at all. That is the whole client-side argument: not
-"draw fewer nodes" but "never receive them".
+(``lib/src/presentation/tree/model.ts``), applied one step earlier, so the
+nodes that would have been discarded are never sent at all.
 
 The rule, from the library:
 
@@ -26,20 +23,15 @@ Two deliberate divergences, both because a slice crosses a wire
 -----------------------------------------------------------------
 **A clade that is not expanded is still shown, as a wedge.** An internal node
 allotted a budget of one is emitted as a single tip carrying the true size of
-the clade it stands for, rather than descended into for one arbitrary leaf. The
-library can afford the latter: its pruned clone keeps an ``origin`` pointer back
-to the real subtree, so nothing is lost in the browser. Across a wire there is
-no pointer. A tip that is really 8,441 leaves must say so, or the client cannot
-draw the wedge, size it, or know there is anything to navigate into.
+the clade it stands for, rather than descended into for one arbitrary leaf.
+Across a wire there is no ``origin`` pointer back to the real subtree, so a tip
+that stands for thousands of leaves must say so, or the client cannot draw the
+wedge, size it, or know there is anything to navigate into.
 
-**Budget is reserved so no sibling vanishes.** Taken literally, the library's
-apportionment lets the largest child consume everything: measured on the vibrio
-tree at a budget of 500, it descends into one corner, returns 500 real leaves,
-and the other 17,146 disappear without trace. That is a sound *safety net* in
-the browser, where the tree handed to ``prepareTree`` has already been collapsed
-to something reasonable and the budget rarely binds. It is the wrong rule for
-the first thing a user sees. Here each child is guaranteed one unit, so every
-clade appears -- expanded if it fits, as a wedge if it does not.
+**Budget is reserved so no sibling vanishes.** The library's apportionment lets
+the largest child consume everything, leaving its siblings out entirely. Here
+each child is guaranteed one unit, so every clade appears -- expanded if it
+fits, as a wedge if it does not.
 
 The invariant that follows is the one worth testing: **every leaf of the full
 subtree is accounted for**, either displayed or counted inside exactly one
@@ -54,14 +46,11 @@ Two leaf counts, and why they are different
 -------------------------------------------
 ``true_leaf_count`` is how many leaves a node has **in the full tree**, which is
 what sizes a collapsed wedge and tells the user how much is hidden. It is not
-the number of nodes returned beneath it. The library keeps the same distinction
-via ``origin`` (``clade_shape.ts:161``); here the true count is simply carried,
-since the server has it for free in the ``leaf_count`` column.
+the number of nodes returned beneath it. The server has it for free in the
+``leaf_count`` column.
 
-Implemented iteratively. The library recurses, which is fine in a browser on a
-prepared tree, but here the recursion would follow the real tree: these are 604
-levels deep, and a budget-driven descent down a caterpillar spine is bounded by
-the budget, not the depth.
+Implemented iteratively: real trees are hundreds of levels deep, too deep for
+Python recursion.
 """
 
 from __future__ import annotations
@@ -69,6 +58,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from .newick import NO_PARENT
 
 
 
@@ -108,15 +98,12 @@ class KeepTrace:
     ``keep`` is best-effort: it sends the branch containing the node first,
     which costs nothing while budget remains, but a clade still needs an
     allotment of 2 to be expanded rather than drawn as a wedge, and down a deep
-    path from a distant root it does not get one. On vibrio-nj from the tree's
-    own root, ``keep`` is honoured at a budget of 200 and not at 50.
+    path from a distant root it does not get one.
 
     So the caller needs to know not only *whether* the node was drawn but
     *which* returned node stands in for it when it was not. Only the server can
     answer the second question: a wedge's subtree is not in the slice at all, so
-    a client holding the response has no way to test containment. Without this
-    the frontend could name a marked leaf in its header and have nothing on
-    screen to point at (§33).
+    a client holding the response has no way to test containment.
     """
 
     #: The returned node standing in for ``keep``: the node itself where it was
@@ -200,12 +187,9 @@ class Summariser:
 
         It exists for cross-tree navigation. A leaf's counterpart is a leaf, and
         rooting a panel there shows one dot, so the view is widened to an
-        ancestor (§27) — but on a ladder the nearest ancestor worth drawing can
-        be thousands of leaves, at which point the budget summarises the very
-        node the user asked to see. Measured on vibrio-nj -> vibrio-upgma,
-        5.89% of leaves widened past a 60-leaf ceiling and 1.42% past a
-        thousand. Without ``keep``, those jumps answer "here is roughly where it
-        lives"; with it, they answer the question that was asked.
+        ancestor — but on a ladder the nearest ancestor worth drawing can be
+        thousands of leaves, at which point the budget would summarise the very
+        node the user asked to see.
         """
         if not 0 <= root < self.n:
             raise IndexError(f"node {root} is outside this tree (0..{self.n - 1})")
@@ -256,14 +240,11 @@ class Summariser:
                 siblings_left = len(frame.children) - frame.index
                 allotted = max(1, min(child_size, frame.remaining - siblings_left))
                 holds_keep = self._holds(child, frame.keep)
-                # Nothing is added to the allotment here, deliberately. Going
-                # first is the whole mechanism: `remaining` is still untouched,
-                # so `remaining - siblings_left` is at its largest and buys the
-                # expansion by itself. Topping it up beyond that spends the one
-                # unit held back for each sibling still to come — which stops
-                # the loop early, drops those siblings entirely rather than
-                # folding them into wedges, and loses their leaves. Caught by
-                # the conservation assertion, which is why that test exists.
+                # Nothing is added to the allotment for `keep`, deliberately.
+                # Going first is the whole mechanism: `remaining` is still
+                # untouched, so `remaining - siblings_left` is at its largest.
+                # Topping it up would spend the unit held back for each later
+                # sibling and drop those siblings' leaves.
                 if self.is_leaf(child):
                     completed = (self._terminal(child, truncated=False), 1)
                 elif allotted == 1:
@@ -410,40 +391,13 @@ def divergence_priority(
     reachable below here", which is the natural heuristic for a greedy descent.
     A node with no counterpart counts as fully diverged (1.0), since a leaf
     present in only one tree is a real difference rather than a missing
-    measurement.
-
-    Three measures were implemented and compared on the vibrio pair, scored by
-    how many of the 50 most-diverged substantial clades (>=20 leaves,
-    similarity 0.04-0.23) a slice actually contains:
-
-    ====================  ==========  ==========  ==========
-    priority              budget 100  budget 200  budget 500
-    ====================  ==========  ==========  ==========
-    size (the default)         2%         22%         22%
-    sum of 1 - similarity      2%         22%         22%
-    mean of 1 - similarity     0%         14%         24%
-    **max of 1 - similarity**  **14%**    **24%**     **24%**
-    ====================  ==========  ==========  ==========
-
-    The two rejected alternatives, and why they fail:
-
-    * **sum** -- scales with the number of nodes underneath, so it re-derives
-      subtree size (rank correlation with size 0.57) and behaves identically to
-      ``size``. This is the same trap as counting non-exact clades, which RF's
-      saturation (S2.7) makes useless for the same reason.
-    * **mean** -- dilutes: one badly diverged clade inside a large, otherwise
-      well-matched subtree is averaged away, so the descent never finds it.
-
-    ``max`` separates from ``size`` exactly where it matters, at tight budgets:
-    seven times the recall at 100 tips. The measures converge as the budget
-    grows, because a generous budget reaches most things whatever order it
-    visits them in.
+    measurement. ``max`` rather than sum (which re-derives subtree size) or
+    mean (which averages one badly diverged clade away).
 
     Computed by one reverse pass over pre-order: a node's children always follow
     it, so by the time the loop reaches a node its descendants are final.
     """
     diverged = np.where(np.isnan(similarity), 1.0, 1.0 - similarity.astype(np.float64))
-    from .newick import NO_PARENT
 
     for i in range(len(diverged) - 1, 0, -1):
         p = int(parent[i])

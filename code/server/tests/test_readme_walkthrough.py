@@ -1,10 +1,8 @@
 """The README's walkthrough must keep working.
 
-Documentation that is not executed drifts, and this README is the deliverable
-handed to whoever writes the frontend — a broken example there costs someone a
-morning. Rather than restate the URLs here, where they could drift from the
-README just as easily, the GET examples are **extracted from the README itself**
-and replayed.
+Documentation that is not executed drifts. Rather than restate the URLs here,
+where they could drift from the README just as easily, the GET examples are
+**extracted from the README itself** and replayed.
 """
 
 from __future__ import annotations
@@ -14,6 +12,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from phylodelta import config
+from phylodelta.api.app import create_app
 
 README = Path(__file__).resolve().parents[1] / "README.md"
 
@@ -37,8 +37,6 @@ def documented_paths() -> list[str]:
 
 @pytest.fixture(scope="module")
 def client():
-    from phylodelta import config
-    from phylodelta.api.app import create_app
 
     if not (config.TREES_DIR / "vibrio-upgma" / "meta.json").exists():
         pytest.skip("the real store is not built; run `phylodelta build-all`")

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createComparison, createFromConfig, createViewer } from "./config";
+import { binaryTree, namedTree } from "../presentation/operators/harness";
 
 /**
  * Sigma needs a GPU context, so the bootstrap is tested against a stub. What
@@ -8,9 +10,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * involves rendering.
  */
 vi.mock("sigma", async () => await import("../test_support/fake_sigma"));
-
-const { createComparison, createFromConfig, createViewer } = await import("./config");
-const { binaryTree, namedTree } = await import("../presentation/operators/harness");
 
 let containers: HTMLElement[];
 
@@ -35,8 +34,8 @@ describe("createViewer", () => {
   it("attaches bar charts only when the config names them", () => {
     // Inconsistent with the three operators above, which default to on: the
     // barcharts branch is `if (ops.barcharts)`, so an absent key means absent
-    // operator (not merely hidden). Documented here because it is load-bearing
-    // for any app that omits the key and then reads handle.operators.barcharts.
+    // operator (not merely hidden), which matters to any app that omits the
+    // key and then reads handle.operators.barcharts.
     const bare = createViewer(containers[0], {}, { tree: namedTree() });
     expect(bare.operators.barcharts).toBeUndefined();
 
@@ -196,8 +195,8 @@ describe("createComparison", () => {
   });
 
   it("hands a marked clade to its wedge rather than to the hidden marker", () => {
-    // The wiring the app relies on: without it a marked clade drew a magenta
-    // ball beside a black triangle (see clade_shape.test.ts for the drawing).
+    // The comparison's highlight must reach the clade-shape operator, so a
+    // collapsed marked clade is coloured on its wedge (see clade_shape.test.ts).
     const handle = createComparison(
       containers,
       { ...twoPanels, comparison: { enabled: true } },
@@ -220,7 +219,7 @@ describe("createComparison", () => {
   });
 
   it("shares one categorical color scale across panels", () => {
-    // So a category is the same color in both trees (README §10).
+    // So a category is the same color in both trees.
     const withBars = {
       panels: [
         { id: "left", operators: { barcharts: {} } },

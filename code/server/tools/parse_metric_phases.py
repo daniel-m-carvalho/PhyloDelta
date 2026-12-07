@@ -1,11 +1,7 @@
 """Split a build into shared work and per-metric work, from the worker's own log.
 
-Comparing whole-build wall clock across metric sets does not answer the question
-it looks like it answers. The three sets run in a fixed order, so the third is
-always last, and the first pass showed "+triplet" at 1.7-2x the others at every
-large rung — which is exactly the shape an ordering artefact has. That same trap
-had already produced a wrong answer once today, when cached and uncached
-navigation were measured in separate browsers (DECISIONS §34.14).
+Comparing whole-build wall clock across metric sets is confounded: the sets run
+in a fixed order, so the last one can look slower from ordering alone.
 
 The worker already logs what is needed, per pair and unconfounded:
 

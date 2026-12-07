@@ -1,4 +1,4 @@
-"""Re-rooting a comparison through the API, end to end (§56).
+"""Re-rooting a comparison through the API, end to end.
 
 Each test drives the real path — POST the re-root, run the worker, read the
 result — because the promises are about what the user sees afterwards: a new
@@ -20,6 +20,15 @@ from phylodelta.api.app import create_app
 from phylodelta.api.identity import AUTH_HEADER
 from phylodelta.precompute import jobs
 from phylodelta.trees.newick import NO_PARENT, parse_newick
+from phylodelta.isolates import registry as isolate_registry
+from phylodelta.metrics import registry_pairs
+from phylodelta.trees import registry
+from phylodelta import uploads
+from phylodelta.trees.normalise import RerootRefused
+from phylodelta.api.identity import SINGLE_OWNER
+from phylodelta.isolates.ingest import ingest_all
+from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
+from phylodelta.trees import store as tree_store
 
 ALICE = {AUTH_HEADER: "alice"}
 BOB = {AUTH_HEADER: "bob"}
@@ -69,9 +78,6 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(store):
-    from phylodelta.isolates import registry as isolate_registry
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.trees import registry
 
     registry.reset_cache()
     registry_pairs.reset_cache()
@@ -165,7 +171,7 @@ def test_replace_deletes_the_original_and_its_owner_is_told_where_it_went(client
     assert gone.json()["moved_to"] == new
     summary = client.get(f"/api/v1/comparisons/{original}", headers=ALICE)
     assert (summary.status_code, summary.json().get("moved_to")) == (410, new)
-    # Anyone else: the same 404 as for an id that never existed (§22).
+    # Anyone else: the same 404 as for an id that never existed.
     assert client.get(f"/api/v1/comparisons/{original}/status", headers=BOB).status_code == 404
     # Its stores went too: replaced means deleted.
     for tree in original.split("__"):
@@ -177,7 +183,7 @@ def test_replace_deletes_the_original_and_its_owner_is_told_where_it_went(client
 
 
 def test_an_original_deleted_by_hand_during_a_replace_stays_an_ordinary_404(client):
-    """Only a deletion the re-root made earns the 410 "moved" (audit, 2026-11-14)."""
+    """Only a deletion the re-root made earns the 410 "moved"."""
     original = _built(client, TREE, TREE)
     response = _reroot(client, original, side="left", node=_deep_node(TREE), replace=True)
     new = response.json()["id"]
@@ -190,17 +196,14 @@ def test_an_original_deleted_by_hand_during_a_replace_stays_an_ordinary_404(clie
 
 
 def test_the_request_reads_no_whole_tree_and_links_the_stores(client, monkeypatch):
-    """Nothing in the request grows with the tree (§23.1): the worker re-roots."""
-    from phylodelta import uploads
-    from phylodelta.trees import store
-
+    """Nothing in the request grows with the tree: the worker re-roots."""
     original = _built(client, TREE, TREE)
 
     def whole_tree(*_args, **_kwargs):
         raise AssertionError("the request read a whole tree")
 
     with monkeypatch.context() as patched:
-        patched.setattr(store.TreeReader, "to_arrays", whole_tree)
+        patched.setattr(tree_store.TreeReader, "to_arrays", whole_tree)
         response = _reroot(client, original, side="left", node=_deep_node(TREE))
     assert response.status_code == 202, response.text
     new = response.json()["id"]
@@ -217,7 +220,6 @@ def test_the_request_reads_no_whole_tree_and_links_the_stores(client, monkeypatc
 
 def test_a_refusal_only_the_worker_can_see_fails_the_build_by_name(client, monkeypatch):
     """Too deep is known only from the whole tree, so it is the worker's to say."""
-    from phylodelta.trees.normalise import RerootRefused
 
     original = _built(client, TREE, TREE)
     new = _reroot(client, original, side="left", node=_deep_node(TREE)).json()["id"]
@@ -329,12 +331,6 @@ def test_rerooting_the_demo_pair_keeps_its_typing_data(tmp_path, monkeypatch, da
     The re-rooted trees are uploads, read by tree id, so the species store has
     to be copied to each — or re-rooting the demo would draw it without bars.
     """
-    from phylodelta.api.identity import SINGLE_OWNER
-    from phylodelta.isolates import registry as isolate_registry
-    from phylodelta.isolates.ingest import ingest_all
-    from phylodelta.metrics import registry_pairs
-    from phylodelta.precompute.pipeline import compute_pairs, ingest_trees
-    from phylodelta.trees import registry
 
     for name, value in (("STORE_DIR", tmp_path), ("TREES_DIR", tmp_path / "trees"),
                         ("PAIRS_DIR", tmp_path / "pairs"), ("ISOLATES_DIR", tmp_path / "isolates")):

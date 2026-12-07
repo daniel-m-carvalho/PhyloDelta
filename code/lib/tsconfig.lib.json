@@ -1,5 +1,5 @@
 {
-  "//": "Type declarations for the published package (§48): only the two entry points and what they reach, so tests and test support are never emitted.",
+  "//": "Type declarations for the published package (§24.5): only the two entry points and what they reach, so tests and test support are never emitted.",
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
