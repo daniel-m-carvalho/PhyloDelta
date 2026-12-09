@@ -82,6 +82,21 @@ describe("SelectionOperator", () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
+  it("clears the selection, and says so, when the tree is replaced", () => {
+    const h = makeHarness(namedTree());
+    const sel = new SelectionOperator();
+    const onChange = vi.fn();
+    sel.attach(h.viewer);
+    sel.setOnChange(onChange);
+    h.render();
+
+    h.viewer.events.emit("clickNode", { node: "named_a" });
+    h.viewer.setTree(namedTree());
+
+    expect(sel.getSelected().size).toBe(0);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
   it("toggles drag-select mode", () => {
     const sel = new SelectionOperator();
     expect(sel.isDragSelectEnabled()).toBe(false); // default

@@ -732,11 +732,14 @@ export function ComparisonView({
   }, [bothLoaded]);
 
   // --- replace contents on navigation -----------------------------------
+  // A new slice ends the selection: the viewer drops it, and the menu must not fall back to it.
   useEffect(() => {
+    lastSelected.current[0] = null;
     if (left.tree) handle.current?.panels[0]?.viewer.setTree(left.tree.root);
   }, [left.tree]);
 
   useEffect(() => {
+    lastSelected.current[1] = null;
     if (right.tree) handle.current?.panels[1]?.viewer.setTree(right.tree.root);
   }, [right.tree]);
 
