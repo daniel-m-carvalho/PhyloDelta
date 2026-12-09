@@ -18,6 +18,7 @@
       "name": "branches",
       "label": "Triplets grouped alike",
       "kind": "gradient",
+      "legend": ["All alike", "None alike"],
       "description": "Branches: blue where every three leaves inside the clade are grouped the same way in both trees, yellow where none are, grey where the clade has fewer than three leaves",
       "min_leaves": 3
     }

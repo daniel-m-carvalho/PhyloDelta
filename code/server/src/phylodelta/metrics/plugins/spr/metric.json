@@ -26,6 +26,7 @@
       "label": "How intact each clade is",
       "kind": "gradient",
       "min_leaves": 2,
+      "legend": ["Intact", "Fragmented"],
       "description": "Branches: blue where the clade moved as one piece, yellow where it broke apart, grey on a leaf"
     },
     {
