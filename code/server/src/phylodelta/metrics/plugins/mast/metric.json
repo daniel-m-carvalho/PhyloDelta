@@ -22,6 +22,7 @@
       "name": "branches",
       "label": "Share of each clade kept",
       "kind": "gradient",
+      "legend": ["All kept", "All moved"],
       "description": "Branches: blue where none of the clade's leaves moved, yellow where all did"
     },
     {
