@@ -63,6 +63,10 @@ export class SelectionOperator implements TreeOperator {
     this.unsubscribe.push(
       viewer.events.on("clickNode", ({ node }) => this.onClickNode(node)),
       viewer.events.on("clickStage", (p) => this.onClickStage(p)),
+      // A new tree hands the graph keys out again, so a kept key would name some other node.
+      viewer.events.on("treeChanged", () => {
+        if (this.selected.size > 0) this.clearSelection();
+      }),
       viewer.events.on("render", () => this.onRender())
     );
   }
