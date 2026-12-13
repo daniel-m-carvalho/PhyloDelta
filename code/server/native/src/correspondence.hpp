@@ -1,8 +1,9 @@
 // Best corresponding clade, by maximum Jaccard overlap of leaf sets.
 //
-// The measure is Phylo.io's; here it is exact and computed offline rather than
-// approximated with MinHash/LSH in a browser. This is the expensive half of a
-// comparison and it is shared by every metric, so it is worth making fast.
+// The measure was introduced by TreeJuxtaposer and is used by Phylo.io; here it
+// is exact and computed offline rather than approximated with MinHash/LSH in a
+// browser. This is the expensive half of a comparison and it is shared by every
+// metric, so it is worth making fast.
 //
 // The pruning bound
 // -----------------
