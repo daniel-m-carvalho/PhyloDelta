@@ -13,11 +13,12 @@ these.
 
 Provenance
 ----------
-The measure is **adopted from Phylo.io** (`phylo-io/src/worker_bcn.js`): score a
-clade by the maximum Jaccard overlap of its leaf set against clades of the other
-tree, and colour by that. What differs here is exactness and placement — Phylo.io
-retrieves ten candidates with MinHash/LSH in the browser while the user waits;
-this evaluates every clade, once, offline.
+The measure was **introduced by TreeJuxtaposer** and is used by Phylo.io
+(`phylo-io/src/worker_bcn.js`): score a clade by the maximum Jaccard overlap of
+its leaf set against clades of the other tree, and colour by that. What differs
+here is exactness and placement — Phylo.io retrieves ten candidates with
+MinHash/LSH in the browser while the user waits; this evaluates every clade,
+once, offline.
 
 The best-match search is most of the time a pair takes, which is why it has a
 native implementation.

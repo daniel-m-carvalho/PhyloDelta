@@ -1762,8 +1762,8 @@ every setting reads as unset.
 
 * `PHYLODELTA_THREADS` is **2** in the deployment. The code's default is one per core, because a
   single researcher waiting on one upload is the common case; a shared server queues builds, where
-  fewer threads per build is the efficient trade (two threads give 1.95× at 98% efficiency on the
-  largest pair, ten give 3.98× at 40%). Memory barely depends on the thread count.
+  fewer threads per build is the efficient trade (two threads give 1.92× at 96% efficiency on the
+  largest pair, ten give 4.00× at 40%). Memory barely depends on the thread count.
 * `PHYLODELTA_METRIC_MEMORY` has no default and is set per machine (§8.5).
 
 ---
