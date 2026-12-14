@@ -112,11 +112,11 @@ services:
       PHYLODELTA_STORE: /data/store
       PHYLODELTA_DATASETS: /data/datasets
       # Two, not one per core. This is the service that runs the correspondence
-      # search, so this is the setting every measured build time describes: two
-      # threads give ~2x at 94% efficiency where ten give ~4.7x at 57%, so the
-      # further eight cores buy the last 2.3x at a steeply falling rate
-      # (DECISIONS §29.3, Table 9). It also leaves the machine usable, which
-      # matters when the API and the web container share it.
+      # search, so this is the setting every measured build time describes. At
+      # 564,640 leaves two threads give 1.92x at 96% efficiency where ten give
+      # 4.00x at 40%, so the further eight cores buy the last 2.08x at a steeply
+      # falling rate. It also leaves the machine usable, which matters when the
+      # API and the web container share it.
       PHYLODELTA_THREADS: "2"
       # How much memory one metric run may take, e.g. 4G (DECISIONS §8.5). No
       # default: it depends on this machine, so set it in .env (.env.example). MAST's
