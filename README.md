@@ -95,6 +95,10 @@ before each push, install the hooks once per clone:
 uvx pre-commit install
 ```
 
+## Affiliation
+
+Developed by Daniel Martinho de Carvalho at **ISEL – Instituto Superior de Engenharia de Lisboa, Universidade Politécnica de Lisboa**, as part of the MSc in Computer Science and Computer Engineering, supervised by Cátia Vaz (ISEL) and Alexandre Francisco (Instituto Superior Técnico).
+
 ## License
 
 [MIT](LICENSE).
