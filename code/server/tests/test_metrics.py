@@ -81,8 +81,36 @@ def test_the_verdict_is_derived_from_correspondence():
     c = compute_correspondence(a, b)
     r = compute(a, b, c)
     np.testing.assert_array_equal(
-        r.left.columns["exact"], np.isclose(c.left.similarity, 1.0)
+        r.left.columns["exact"], c.left.similarity == 1.0
     )
+
+
+def _balanced(names: list[str]) -> str:
+    """A balanced binary subtree over ``names``, as Newick without the ``;``."""
+    level = names
+    while len(level) > 1:
+        paired = [f"({a},{b})" for a, b in zip(level[::2], level[1::2], strict=False)]
+        level = paired + level[len(paired) * 2:]
+    return level[0]
+
+
+def test_a_large_clade_missing_one_leaf_is_not_exact():
+    """One leaf moved out of a clade of 110,000: RF is 2, not an error.
+
+    The clade's similarity is (n - 1) / n, within 1e-5 of 1 at this size. A
+    tolerant comparison calls it exact on one side only, and RF then fails its
+    own symmetry check. The LCA estimate gives the same value here and needs no
+    native extension.
+    """
+    n = 110_000
+    first = _balanced([f"a{i}" for i in range(n // 2)])
+    second = _balanced([f"b{i}" for i in range(n // 2 - 1)])
+    a = parse_newick(f"((({first},{second}),x),y);")
+    b = parse_newick(f"((({first},x),{second}),y);")
+    r = rf(a, b, best_match=False)
+    assert r.summary["rf"] == 2
+    # Pre-order: root, the n-leaf clade, then the clade that lost `x`.
+    assert list(np.flatnonzero(internal_mask(a) & ~r.left.columns["exact"])) == [2]
 
 
 def test_rf_does_not_depend_on_which_estimator_produced_similarity():
