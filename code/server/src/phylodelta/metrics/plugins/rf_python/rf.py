@@ -69,8 +69,12 @@ def compute(
     left_internal = _internal_mask(left)
     right_internal = _internal_mask(right)
 
-    left_exact = np.isclose(correspondence.left.similarity, 1.0)
-    right_exact = np.isclose(correspondence.right.similarity, 1.0)
+    # Compared exactly, not with `np.isclose`: its default tolerance is 1e-5, so
+    # a clade of more than ~100,000 leaves differing by one leaf, at
+    # (n - 1) / n, would pass for identical. Equal sets give exactly 1.0, and
+    # float32 keeps (n - 1) / n below it up to tens of millions of leaves.
+    left_exact = correspondence.left.similarity == 1.0
+    right_exact = correspondence.right.similarity == 1.0
 
     shared_left = int(left_exact[left_internal].sum())
     shared_right = int(right_exact[right_internal].sum())
