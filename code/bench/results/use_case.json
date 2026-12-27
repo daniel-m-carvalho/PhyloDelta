@@ -1,0 +1,171 @@
+{
+ "shared_sts": 17645,
+ "sts_with_isolates": 16959,
+ "species_ties": 42,
+ "sts": {
+  "Vibrio parahaemolyticus": 4727,
+  "Vibrio cholerae": 7638
+ },
+ "sts_recorded_species_only": {
+  "Vibrio parahaemolyticus": 4728,
+  "Vibrio cholerae": 7656
+ },
+ "best_matches": {
+  "Vibrio parahaemolyticus": {
+   "sts": 4727,
+   "clade": 4786,
+   "jaccard_nj": 0.981,
+   "jaccard_upgma": 0.981,
+   "same_clade_in_both": true
+  },
+  "Vibrio vulnificus": {
+   "sts": 1232,
+   "clade": 1329,
+   "jaccard_nj": 0.9241,
+   "jaccard_upgma": 0.9241,
+   "same_clade_in_both": true
+  },
+  "Vibrio fluvialis": {
+   "sts": 457,
+   "clade": 460,
+   "jaccard_nj": 0.9763,
+   "jaccard_upgma": 0.9763,
+   "same_clade_in_both": true
+  },
+  "Vibrio anguillarum": {
+   "sts": 163,
+   "clade": 176,
+   "jaccard_nj": 0.9261,
+   "jaccard_upgma": 0.9261,
+   "same_clade_in_both": true
+  },
+  "Vibrio mimicus": {
+   "sts": 109,
+   "clade": 109,
+   "jaccard_nj": 0.964,
+   "jaccard_upgma": 0.964,
+   "same_clade_in_both": true
+  }
+ },
+ "parahaemolyticus_clade": {
+  "Vibrio parahaemolyticus": 4711,
+  "(no species)": 39,
+  "Vibrio sp. 343": 14,
+  "(no isolates)": 8,
+  "Vibrio vulnificus": 2,
+  "Vibrio alginolyticus": 1,
+  "Vibrio azureus": 1,
+  "Vibrio fluvialis": 1,
+  "Vibrio natriegens": 1,
+  "Vibrio sp. FYR_4": 1,
+  "Vibrio sp. GLN_1": 1,
+  "Vibrio sp. GLN_5": 1,
+  "Vibrio sp. TYF_9": 1,
+  "Vibrio sp. YQ_10": 1,
+  "Vibrio sp. YQ_11": 1,
+  "Vibrio sp. zbq_1": 1,
+  "Vibrio sp. zbq_2": 1
+ },
+ "cholerae": {
+  "isolates": 12280,
+  "upgma_clade": 8441,
+  "upgma_clade_holds": {
+   "Vibrio cholerae": 7638,
+   "(no isolates)": 503,
+   "(no species)": 225,
+   "Vibrio sp. 343": 55,
+   "Vibrio paracholerae": 7,
+   "Vibrio parahaemolyticus": 4,
+   "Vibrio tarriae": 4,
+   "PNS (Vibrio cholerae ATCC 14035)": 1,
+   "Vibrio Cholerae": 1,
+   "Vibrio metoecus": 1,
+   "Vibrio mimicus": 1,
+   "Vibrio sp.": 1
+  },
+  "smallest_nj_clade_holding_it": 17645,
+  "best_nj_similarity": 0.4784,
+  "nj_clades": 67,
+  "nj_largest_clade": 1442,
+  "nj_single_sts": 37,
+  "same_bipartition_in_nj": true,
+  "outermost_nj_leaves": {
+   "6765": "Vibrio cholerae",
+   "9102": "(no isolates)",
+   "4996": "Vibrio cholerae",
+   "5412": "Vibrio cholerae",
+   "6633": "Vibrio cholerae"
+  }
+ },
+ "hiercc": {
+  "HC1090 (species)": {
+   "groups": 47,
+   "nj": 23,
+   "upgma": 23,
+   "both": 23
+  },
+  "HC900": {
+   "groups": 460,
+   "nj": 412,
+   "upgma": 419,
+   "both": 409
+  },
+  "HC800 (ceBG)": {
+   "groups": 466,
+   "nj": 434,
+   "upgma": 433,
+   "both": 431
+  },
+  "HC400": {
+   "groups": 423,
+   "nj": 397,
+   "upgma": 395,
+   "both": 395
+  },
+  "HC200": {
+   "groups": 378,
+   "nj": 354,
+   "upgma": 357,
+   "both": 354
+  },
+  "HC90": {
+   "groups": 310,
+   "nj": 277,
+   "upgma": 278,
+   "both": 277
+  }
+ },
+ "agreement_forest": {
+  "components": 5654,
+  "single_leaves": 3420,
+  "of_ten_or_more": 356,
+  "leaves_in_those": 7944,
+  "largest": 448,
+  "described": [
+   {
+    "leaves": 448,
+    "species": {
+     "Vibrio crassostreae": 118,
+     "(no isolates)": 47,
+     "Vibrio cyclitrophicus": 47,
+     "Vibrio splendidus": 47
+    }
+   },
+   {
+    "leaves": 76,
+    "species": {
+     "Vibrio parahaemolyticus": 76
+    }
+   },
+   {
+    "leaves": 74,
+    "species": {
+     "Vibrio parahaemolyticus": 73,
+     "Vibrio sp. 343": 1
+    }
+   }
+  ]
+ },
+ "rf": 13650,
+ "mast_size": 2909
+}
