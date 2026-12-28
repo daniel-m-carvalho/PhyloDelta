@@ -22,7 +22,7 @@ from __future__ import annotations
 import enum
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -148,6 +148,14 @@ class Comparison(Base):
     #: table that matched nothing does not fail the comparison, so this is
     #: where saying so goes.
     isolate_report: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    #: Resolve polytomies at ingest rather than refuse them. Asked for at
+    #: upload, or by the uploader after a refusal (``request_resolution``).
+    resolve_polytomies: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Why a comparison was refused for polytomies, as JSON
+    #: ``{"left": {"count", "largest", "added"}, ...}`` with only the sides
+    #: that have them; what lets a client offer to resolve them. Null otherwise.
+    polytomies: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     store_path: Mapped[str] = mapped_column(String(512), default="")
 

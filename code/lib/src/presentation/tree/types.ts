@@ -42,6 +42,13 @@ export interface NewickNode {
    */
   collapsed?: boolean;
   /**
+   * Not in the source tree: added to make it binary, e.g. one of the nodes a
+   * polytomy was resolved into. Its branches are drawn in {@link ADDED_COLOR}
+   * and are not coloured by a comparison, whose value there would be arbitrary.
+   * Read through {@link isAdded}, which follows `origin` on prepared clones.
+   */
+  added?: boolean;
+  /**
    * Back-reference set by {@link prepareTree}: the original tree node this
    * (pruned/cloned) node was produced from. Pruning clones the tree, so a
    * displayed node is not identity-equal to the node in the source tree; this

@@ -24,7 +24,7 @@ together are under 1.5 MB. Storage is not the constraint here; computation is.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -48,6 +48,8 @@ COLUMNS: dict[str, np.dtype] = {
 _LABELS_BIN = "labels.bin"
 _LABEL_OFFSETS = "label_offsets.u32"
 _META = "meta.json"
+#: Optional: one byte per node, 1 where `TreeArrays.added`. Absent when none are.
+_ADDED = "added.u8"
 
 
 def _column_path(directory: Path, name: str) -> Path:
@@ -73,6 +75,11 @@ class TreeMeta:
     #: tools write it -- and one clade was added to make it binary. See
     #: trees/normalise.py.
     resolved_root: bool = False
+    #: Polytomies resolved at ingest, with the uploader's agreement: how many,
+    #: the most children any had, and the nodes added. See trees/normalise.py.
+    polytomies: int = 0
+    largest_polytomy: int = 0
+    added_nodes: int = 0
     format_version: int = FORMAT_VERSION
     created: str = ""
 
@@ -87,6 +94,9 @@ class TreeMeta:
             "max_depth": self.max_depth,
             "suppressed_unary": self.suppressed_unary,
             "resolved_root": self.resolved_root,
+            "polytomies": self.polytomies,
+            "largest_polytomy": self.largest_polytomy,
+            "added_nodes": self.added_nodes,
             "format_version": self.format_version,
             "created": self.created,
         }
@@ -103,6 +113,9 @@ class TreeMeta:
             max_depth=raw["max_depth"],
             suppressed_unary=raw.get("suppressed_unary", 0),
             resolved_root=raw.get("resolved_root", False),
+            polytomies=raw.get("polytomies", 0),
+            largest_polytomy=raw.get("largest_polytomy", 0),
+            added_nodes=raw.get("added_nodes", 0),
             format_version=raw.get("format_version", 0),
             created=raw.get("created", ""),
         )
@@ -219,6 +232,13 @@ class TreeReader:
     def is_leaf(self, i: int) -> bool:
         return bool(self.subtree_end[i] == i + 1)
 
+    def added(self) -> np.ndarray | None:
+        """Per node, whether this server added it; None when it added none."""
+        path = self.directory / _ADDED
+        if not path.exists():
+            return None
+        return np.memmap(path, dtype=np.uint8, mode="r", shape=(self.meta.n_nodes,))
+
     def to_arrays(self) -> TreeArrays:
         """Materialise everything. For tests and offline work, not for requests."""
         return TreeArrays(
@@ -228,6 +248,7 @@ class TreeReader:
             leaf_count=np.asarray(self.leaf_count),
             branch_len=np.asarray(self.branch_len),
             labels=self.labels(),
+            added=None if (mask := self.added()) is None else np.asarray(mask, dtype=bool),
         )
 
 
@@ -251,16 +272,17 @@ def write_tree(directory: Path, arrays: TreeArrays, meta: TreeMeta) -> TreeMeta:
     (directory / _LABELS_BIN).write_bytes(b"".join(encoded))
     offsets.tofile(directory / _LABEL_OFFSETS)
 
-    stamped = TreeMeta(
-        id=meta.id,
-        species=meta.species,
-        method=meta.method,
-        source=meta.source,
+    added = directory / _ADDED
+    if arrays.added is not None and np.any(arrays.added):
+        np.asarray(arrays.added, dtype=np.uint8).tofile(added)
+    else:
+        added.unlink(missing_ok=True)  # overwriting a tree that had some
+
+    stamped = replace(
+        meta,
         n_nodes=arrays.n_nodes,
         n_leaves=arrays.n_leaves,
         max_depth=arrays.max_depth,
-        suppressed_unary=meta.suppressed_unary,
-        resolved_root=meta.resolved_root,
         format_version=FORMAT_VERSION,
         created=meta.created or datetime.now(UTC).isoformat(timespec="seconds"),
     )

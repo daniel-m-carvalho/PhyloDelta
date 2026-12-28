@@ -402,6 +402,7 @@ export function ComparisonView({
   onExportClose,
   reroot,
   blocked,
+  notes = [],
 }: {
   pair: PairSummary;
   initial?: { left: number[]; right: number[] };
@@ -427,6 +428,8 @@ export function ComparisonView({
   reroot?: RerootMenu;
   /** Set while a re-root builds: said over the panels, and nothing here can be used. */
   blocked?: string;
+  /** What was added to make either tree binary, for the report's footnotes. */
+  notes?: string[];
 }) {
   // Both panels are the same height, so one measurement serves both — and
   // both must ask for the same detail to stay comparable by eye.
@@ -1090,6 +1093,7 @@ export function ComparisonView({
             pair,
             names: names ? { left: names.left, right: names.right } : undefined,
             summary,
+            notes,
             title: choices.title,
             images,
             showing: { left: showing(left), right: showing(right) },

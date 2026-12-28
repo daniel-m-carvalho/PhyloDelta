@@ -51,7 +51,9 @@ def tree_detail(
         id=meta.id, species=meta.species, method=meta.method,
         n_nodes=meta.n_nodes, n_leaves=meta.n_leaves, max_depth=meta.max_depth,
         source=meta.source, suppressed_unary=meta.suppressed_unary,
-        resolved_root=meta.resolved_root, created=meta.created,
+        resolved_root=meta.resolved_root, polytomies=meta.polytomies,
+        largest_polytomy=meta.largest_polytomy, added_nodes=meta.added_nodes,
+        created=meta.created,
     )
 
 
@@ -313,6 +315,9 @@ def tree_slice(
         displayed_leaves=displayed,
         hidden_leaves=hidden,
         total_leaves=int(reader.leaf_count[root]),
-        nodes=SliceNodes(**flat),
+        nodes=SliceNodes(
+            **flat,
+            added=None if (mask := reader.added()) is None else [bool(mask[i]) for i in flat["id"]],
+        ),
         comparison=comparison,
     )

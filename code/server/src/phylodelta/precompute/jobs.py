@@ -20,7 +20,7 @@ import threading
 import time
 import traceback
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .. import config, db, rerooting, retention, uploads
@@ -28,7 +28,7 @@ from ..db import jobs as queue
 from ..isolates.ingest import JoinReport, ingest_table
 from ..isolates.schema import DEFAULT_KEY_COLUMN
 from ..isolates.table import TableRejected
-from ..trees.normalise import NotRootedBinary, RerootRefused, reroot
+from ..trees.normalise import NotRootedBinary, Polytomies, RerootRefused, reroot
 from ..trees.store import TreeReader
 from .pipeline import NotComparable, compute_pair, ingest_tree_arrays, ingest_tree_file, load_metrics
 
@@ -57,8 +57,28 @@ class TreeRejected(Exception):
     """An uploaded tree the store cannot take, named the way the user knows it.
 
     The message names the side and file, e.g. "the left tree (aureus.nwk)", and
-    what to do, rather than a pre-order index.
+    what to do, rather than a pre-order index. ``polytomies`` is set when
+    resolving them would let it through: per side, what that tree has.
     """
+
+    def __init__(self, message: str, polytomies: dict[str, dict] | None = None) -> None:
+        super().__init__(message)
+        self.polytomies = polytomies
+
+
+def polytomy_message(found: dict[str, tuple[str, dict]]) -> str:
+    """What the uploader is asked before polytomies are resolved: ``{side: (file, report)}``."""
+    trees = " ".join(
+        f"The {side} tree ({name}) has {report['count']} "
+        f"{'polytomy' if report['count'] == 1 else 'polytomies'} "
+        f"(the largest with {report['largest']} children)."
+        for side, (name, report) in found.items()
+    )
+    return (
+        f"{trees} PhyloDelta compares rooted binary trees. We can resolve them with "
+        "zero-length branches, but differences inside them are then arbitrary, and "
+        "RF, SPR, MAST and triplet distances will be inflated."
+    )
 
 
 @contextmanager
@@ -118,6 +138,9 @@ def run_comparison(
     # --- trees ---------------------------------------------------------
     leaves: dict[str, tuple[str, ...]] = {}
     derived = manifest.get("derived")
+    # Both trees are read before refusing for polytomies, so the uploader is
+    # asked once about everything there is to resolve.
+    refused: dict[str, tuple[str, dict]] = {}
     for role, dataset_id, species in (
         ("left_tree", record.left_id, manifest.get("left_species", "")),
         ("right_tree", record.right_id, manifest.get("right_species", "")),
@@ -139,12 +162,26 @@ def run_comparison(
                 # back, re-rooted if it is the side asked for, and stored as
                 # arrays. A refusal only the whole tree can see — too deep —
                 # is a definite answer, like a tree that is not binary.
-                arrays = TreeReader(path).to_arrays()
+                stored = TreeReader(path)
+                arrays = stored.to_arrays()
+                carried = stored.meta
                 if derived and role == f"{derived['side']}_tree":
                     arrays = reroot(arrays, derived["node"])
-                ingested = ingest_tree_arrays(arrays, **common)
+                    # The root is now the user's, and the grey is what the
+                    # re-root left of it; what the file had stays as it was.
+                    carried = replace(
+                        carried,
+                        resolved_root=False,
+                        added_nodes=0 if arrays.added is None else int(arrays.added.sum()),
+                    )
+                ingested = ingest_tree_arrays(arrays, carried=carried, **common)
             else:
-                ingested = ingest_tree_file(path=path, **common)
+                ingested = ingest_tree_file(
+                    path=path, resolve_polytomies=record.resolve_polytomies, **common
+                )
+        except Polytomies as exc:
+            refused[role.split("_")[0]] = (files[role]["original_name"], exc.report.as_json())
+            continue
         except RerootRefused as exc:
             raise TreeRejected(f"The re-root was not possible: {exc}") from exc
         except NotRootedBinary as exc:
@@ -153,6 +190,11 @@ def run_comparison(
                 f"The {side} tree ({files[role]['original_name']}) was not accepted: {exc}"
             ) from exc
         leaves[role.split("_")[0]] = ingested.leaf_labels
+    if refused:
+        raise TreeRejected(
+            polytomy_message(refused),
+            polytomies={side: report for side, (_, report) in refused.items()},
+        )
 
     # --- typing data ---------------------------------------------------
     # Keyed by the tree's dataset id, not by species. A species is a global
@@ -244,8 +286,9 @@ def process_next(worker: str | None = None, metrics: list[str] | None = None) ->
         with _heartbeat(comparison_id, who):
             built = run_comparison(comparison_id, metrics)
     except TreeRejected as exc:
-        # Also a definite answer: the file itself has to change.
-        queue.finish(comparison_id, error=str(exc))
+        # Also a definite answer: the file itself has to change, or, for
+        # polytomies, the uploader has to agree to resolving them.
+        queue.finish(comparison_id, error=str(exc), polytomies=exc.polytomies)
         print(f"--- {comparison_id} failed: {exc}", flush=True)
         return True
     except NotComparable as exc:

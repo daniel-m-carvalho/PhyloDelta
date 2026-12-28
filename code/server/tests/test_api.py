@@ -185,7 +185,9 @@ def test_slice_respects_the_budget_and_loses_nothing(client):
 
 def test_slice_arrays_are_all_the_same_length(client):
     n = client.get("/api/v1/trees/vibrio-upgma/slice", params={"budget": 100}).json()["nodes"]
-    lengths = {k: len(v) for k, v in n.items()}
+    # `added` is null for a tree with no added nodes, which this one is.
+    assert n["added"] is None
+    lengths = {k: len(v) for k, v in n.items() if v is not None}
     assert len(set(lengths.values())) == 1, lengths
 
 

@@ -35,7 +35,7 @@ export { leafNamesOf, mrcaId } from "./presentation/tree/navigation";
 
 // --- Layout (extend via new LayoutEngine + LAYOUT_ENGINES registry) ---
 export type { LayoutNode, LayoutEngine, LayoutContext, BuiltGraph } from "./presentation/tree/layout";
-export { buildGraph, LAYOUT_ENGINES, BRANCH_COLOR } from "./presentation/tree/layout";
+export { buildGraph, LAYOUT_ENGINES, BRANCH_COLOR, ADDED_COLOR, isAdded } from "./presentation/tree/layout";
 
 // --- Viewer core ---
 export { TreeViewer, FILTER_DIM_COLOR, isSameView } from "./presentation/viewer/tree_viewer";

@@ -265,21 +265,73 @@ def test_an_unparseable_tree_fails_the_job_rather_than_the_worker(client, store)
     """The upload's check is deliberately cheap, so a file that looks like
     Newick and is not gets here. It must become a recorded status."""
 
-    # Passes the structural check -- starts '(', ends ';' -- but is not a
-    # rooted binary tree. Four at the root: three would be resolved (NJ's
-    # unrooted form, trees/normalise.py), four is a polytomy.
-    comparison_id = upload(client, left=b"(A,B,C,D);")
+    # Passes the structural check -- starts '(', ends ';' -- but is not
+    # Newick a parser can read.
+    comparison_id = upload(client, left=b"(A,B,(C;")
     assert process_next("w1") is True
 
     record = db.comparison_for("alice", comparison_id)
     assert record.status is ComparisonStatus.FAILED
-    # Named the way the user knows it: which side, and no exception class or
-    # pre-order index.
-    assert record.error.startswith("The left tree (")
-    assert "root has 4 children" in record.error
-    assert "pre-order" not in record.error and "ValueError" not in record.error
+    assert record.polytomies is None
     # The worker is still alive and still working.
     assert process_next("w1") is False
+
+
+def test_polytomies_are_refused_until_the_uploader_agrees(client, store):
+    """Both trees are read before refusing, the refusal says what each has,
+    and agreeing builds the same comparison from the upload it kept."""
+
+    comparison_id = upload(client, left=b"(A,B,C,D);", right=b"((A,B,C),D);")
+    assert process_next("w1") is True
+
+    status = client.get(
+        f"/api/v1/comparisons/{comparison_id}/status", headers={AUTH_HEADER: "alice"}
+    ).json()
+    assert status["status"] == "failed"
+    # Named the way the user knows it: which side and file, no pre-order index.
+    assert status["error"].startswith("The left tree (nj.nwk) has 1 polytomy (the largest with 4")
+    assert "The right tree (upgma.nwk) has 1 polytomy" in status["error"]
+    assert "RF, SPR, MAST and triplet" in status["error"]
+    assert status["polytomies"] == {
+        "left": {"count": 1, "largest": 4, "added": 2},
+        "right": {"count": 1, "largest": 3, "added": 1},
+    }
+
+    # Only the owner can agree.
+    refused = client.post(
+        f"/api/v1/comparisons/{comparison_id}/resolve-polytomies", headers={AUTH_HEADER: "bob"}
+    )
+    assert refused.status_code == 404
+    accepted = client.post(
+        f"/api/v1/comparisons/{comparison_id}/resolve-polytomies", headers={AUTH_HEADER: "alice"}
+    )
+    assert accepted.status_code == 202, accepted.text
+    assert process_next("w1") is True
+
+    record = db.comparison_for("alice", comparison_id)
+    assert record.status is ComparisonStatus.READY, record.error
+    left = client.get(f"/api/v1/trees/{record.left_id}", headers={AUTH_HEADER: "alice"}).json()
+    assert (left["polytomies"], left["largest_polytomy"], left["added_nodes"]) == (1, 4, 2)
+    sliced = client.get(
+        f"/api/v1/trees/{record.left_id}/slice", headers={AUTH_HEADER: "alice"}
+    ).json()["nodes"]
+    assert sum(sliced["added"]) == 2
+
+    # A second agreement has nothing to resolve.
+    again = client.post(
+        f"/api/v1/comparisons/{comparison_id}/resolve-polytomies", headers={AUTH_HEADER: "alice"}
+    )
+    assert again.status_code == 409
+
+
+def test_an_upload_can_agree_in_advance(client, store):
+    comparison_id = upload(
+        client, left=b"(A,B,C,D);", right=b"((A,B),(C,D));",
+        resolve_polytomies=(None, "true"),
+    )
+    assert process_next("w1") is True
+    record = db.comparison_for("alice", comparison_id)
+    assert record.status is ComparisonStatus.READY, record.error
 
 
 def test_an_unrooted_nj_tree_is_resolved_rather_than_refused(client, store):
@@ -531,3 +583,37 @@ def test_the_recorded_thread_count_follows_the_setting(client, store, monkeypatc
         f"/api/v1/comparisons/{comparison_id}?metric=rf", headers={AUTH_HEADER: "alice"}
     ).json()
     assert body["build"]["threads"] == 3
+
+
+def test_a_re_root_keeps_what_the_resolution_did(client, store):
+    """The re-rooted tree is read back already binary, so its counts and
+    grey nodes come from the original, not from resolving again."""
+
+    comparison_id = upload(
+        client, left=b"((A,B),C,D,E);", right=b"(((A,B),C),(D,E));",
+        resolve_polytomies=(None, "true"),
+    )
+    assert process_next("w1") is True
+    record = db.comparison_for("alice", comparison_id)
+    left = client.get(
+        f"/api/v1/trees/{record.left_id}/slice", headers={AUTH_HEADER: "alice"}
+    ).json()["nodes"]
+    leaf_a = left["id"][left["label"].index("A")]
+
+    response = client.post(
+        f"/api/v1/comparisons/{comparison_id}/reroot",
+        json={"side": "left", "node": leaf_a}, headers={AUTH_HEADER: "alice"},
+    )
+    assert response.status_code == 202, response.text
+    assert process_next("w1") is True
+    rerooted = db.comparison_for("alice", response.json()["id"])
+    assert rerooted.status is ComparisonStatus.READY, rerooted.error
+    tree = client.get(f"/api/v1/trees/{rerooted.left_id}", headers={AUTH_HEADER: "alice"}).json()
+    # What the file had is carried; what is drawn is counted again, because a
+    # re-root can turn an invented clade into the complement of a real one.
+    assert (tree["polytomies"], tree["largest_polytomy"], tree["added_nodes"]) == (1, 4, 1)
+    assert tree["resolved_root"] is False
+    sliced = client.get(
+        f"/api/v1/trees/{rerooted.left_id}/slice", headers={AUTH_HEADER: "alice"}
+    ).json()["nodes"]
+    assert sum(sliced["added"]) == 1
