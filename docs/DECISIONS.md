@@ -1834,6 +1834,7 @@ CI pins actions to commit SHAs, checks out without a token, and gives every job 
 | tool | what it checks |
 |---|---|
 | `server/tools/validate_navigation.py` | every wedge expanded and every leaf jumped both ways, against the real route functions (§14.3) |
+| `server/tools/use_case.py` | every number of the paper's *Vibrio* use case (Supplementary Section S7), from the trees and the export in `datasets/`; its output is `code/bench/results/use_case.json` |
 | `server/tools/simulate_usage.py` | the API over HTTP as the frontend uses it, mostly what a client can get wrong: budget and root boundaries, refusals including path traversal in a tree id, an upload through to *ready* and sliceable, bad uploads (a non-binary tree among them), delete and double delete, concurrent slices |
 | `bench/harness/check_marks.mjs` | the mark invariant over a random walk (§26.3) |
 | `bench/harness/check_layout_stability.mjs` | no layout flip and no page scrollbar with real scrollbars (§28.3) |
