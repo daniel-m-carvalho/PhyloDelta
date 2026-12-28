@@ -34,7 +34,7 @@ import {
 } from "./comparison/metric";
 import { pairName, treeName } from "./names";
 import { describeKey, unusedTables } from "./upload/isolateReport";
-import { resolutionNotes } from "./comparison/resolution";
+import { hasAdded, resolutionNotes } from "./comparison/resolution";
 
 declare global {
   interface Window {
@@ -660,6 +660,7 @@ export function App() {
             onNavigate={(l, r) => setView({ comparison: chosen.id, left: l, right: r })}
             isolateSets={isolateSetsFor(chosen, datasets)}
             notes={notes}
+            added={{ left: hasAdded(chosen.left, datasets), right: hasAdded(chosen.right, datasets) }}
             names={{
               pair: pairName(chosen, datasets),
               left: treeName(chosen.left, datasets),

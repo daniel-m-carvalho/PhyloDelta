@@ -83,6 +83,8 @@ export interface ComparisonView {
    * which always matches itself — when the view drew them apart from the ramp.
    */
   unmeasured?: { label: string; color: string };
+  /** Label and colour for branches added to make a tree binary, when either has any. */
+  added?: { label: string; color: string };
   /**
    * Leaves painted by category instead of the gradient — moved leaves, say.
    * What the colours mean and their key; when set it is what the
@@ -232,6 +234,15 @@ function viewSetup(view: ComparisonView): Report["sections"][number] {
     }
   } else {
     body.push("Divergence colouring was off: branch colour carries no meaning here.");
+  }
+
+  if (view.added) {
+    // Whatever the colouring: these branches are drawn grey in all of them.
+    body.push(
+      "Branches added to make a tree binary are drawn in their own grey. They are " +
+        "not in the source file, so they carry no value.",
+    );
+    swatches.push({ label: view.added.label, color: view.added.color });
   }
 
   if (view.typing?.columns.length) {

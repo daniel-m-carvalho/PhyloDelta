@@ -291,7 +291,7 @@ def test_polytomies_are_refused_until_the_uploader_agrees(client, store):
     # Named the way the user knows it: which side and file, no pre-order index.
     assert status["error"].startswith("The left tree (nj.nwk) has 1 polytomy (the largest with 4")
     assert "The right tree (upgma.nwk) has 1 polytomy" in status["error"]
-    assert "RF, SPR, MAST and triplet" in status["error"]
+    assert "SPR, MAST and triplet" in status["error"]
     assert status["polytomies"] == {
         "left": {"count": 1, "largest": 4, "added": 2},
         "right": {"count": 1, "largest": 3, "added": 1},
@@ -316,6 +316,12 @@ def test_polytomies_are_refused_until_the_uploader_agrees(client, store):
         f"/api/v1/trees/{record.left_id}/slice", headers={AUTH_HEADER: "alice"}
     ).json()["nodes"]
     assert sum(sliced["added"]) == 2
+    # {A,B} and {C,D} on the left and {A,B} on the right were invented; the
+    # right file's {A,B,C} is the one clade only one file states.
+    scores = client.get(
+        f"/api/v1/comparisons/{comparison_id}?metric=rf", headers={AUTH_HEADER: "alice"}
+    ).json()["summary"]
+    assert (scores["rf"], scores["rf_in_files"]) == (2, 1)
 
     # A second agreement has nothing to resolve.
     again = client.post(

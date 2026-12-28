@@ -109,5 +109,6 @@ def summariser_for(
     priority = registry_pairs.divergence_priority_for(
         pair.meta.pair_id, side_of(pair, tree_id), np.asarray(tree_reader.parent),
         registry_pairs.correspondence_for(pair.meta.pair_id, pair, source),
+        added=tree_reader.added(),
     )
     return Summariser(tree_reader, priority=priority)

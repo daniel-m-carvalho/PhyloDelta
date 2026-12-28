@@ -77,7 +77,8 @@ def polytomy_message(found: dict[str, tuple[str, dict]]) -> str:
     return (
         f"{trees} PhyloDelta compares rooted binary trees. We can resolve them with "
         "zero-length branches, but differences inside them are then arbitrary, and "
-        "RF, SPR, MAST and triplet distances will be inflated."
+        "SPR, MAST and triplet distances will be inflated. The RF shown leaves the "
+        "added clades out."
     )
 
 

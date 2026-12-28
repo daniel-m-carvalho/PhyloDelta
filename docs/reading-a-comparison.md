@@ -35,7 +35,7 @@ it for its definition.
 
 | Metric | Meaning |
 |---|---|
-| **RF** (Robinson-Foulds) | Number of clades in one tree with no identical clade in the other, counted in both directions. **0 = the trees have the same shape.** *Normalised* divides by the largest possible value: 0 identical, 1 nothing shared. |
+| **RF** (Robinson-Foulds) | Number of clades in one tree with no identical clade in the other, counted in both directions. **0 = the trees have the same shape.** *Normalised* divides by the largest possible value: 0 identical, 1 nothing shared. Clades PhyloDelta added to make a tree binary are left out. |
 | **Triplet** | Number of groups of three leaves that the two trees relate differently. Finer-grained than RF: it does not jump to "different" for a whole large clade because one leaf moved. |
 
 A **yellow banner** under the top bar appears when the two trees' species were not declared, or

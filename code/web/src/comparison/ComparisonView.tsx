@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ADDED_COLOR,
   createComparison,
   DIFF_PALETTE,
   snapshotViewer,
@@ -43,6 +44,7 @@ import { markAction, type Placed } from "./markPlacement";
 import { PanelNotice } from "./PanelNotice";
 import { siblingOrders } from "./siblingOrder";
 import { absentFrom, type SearchResult, type SearchRow } from "./search";
+import { ADDED_LABEL } from "./resolution";
 import { DEFAULT_LEGEND, gradientLegend, unmeasuredBy, unmeasuredLabel } from "./metric";
 
 /**
@@ -403,6 +405,7 @@ export function ComparisonView({
   reroot,
   blocked,
   notes = [],
+  added,
 }: {
   pair: PairSummary;
   initial?: { left: number[]; right: number[] };
@@ -430,6 +433,8 @@ export function ComparisonView({
   blocked?: string;
   /** What was added to make either tree binary, for the report's footnotes. */
   notes?: string[];
+  /** Which trees have branches added to make them binary, for the legends. */
+  added?: { left: boolean; right: boolean };
 }) {
   // Both panels are the same height, so one measurement serves both — and
   // both must ask for the same detail to stay comparable by eye.
@@ -1002,6 +1007,15 @@ export function ComparisonView({
     });
   }, [gradientOn, options.colorTarget, movedOn, shown, bothLoaded]);
 
+  const addedLeft = added?.left ?? false;
+  const addedRight = added?.right ?? false;
+  useEffect(() => {
+    handle.current?.panels.forEach((panel, index) => {
+      const has = index === 0 ? addedLeft : addedRight;
+      panel.operators.comparison?.setAddedLabel(has ? ADDED_LABEL : undefined);
+    });
+  }, [addedLeft, addedRight, bothLoaded]);
+
   const colorsKey = JSON.stringify(
     Object.entries(options.colors).sort(([a], [b]) => a.localeCompare(b)),
   );
@@ -1117,6 +1131,8 @@ export function ComparisonView({
               gradientOn && shown && unmeasuredBy(shown)
                 ? { label: unmeasuredLabel(shown), color: UNMEASURED_COLOR }
                 : undefined,
+            added:
+              addedLeft || addedRight ? { label: ADDED_LABEL, color: ADDED_COLOR } : undefined,
             leafCategories:
               movedOn && shown ? categoriesReportKey(handle.current?.diffScale, shown) : null,
           },
@@ -1145,6 +1161,8 @@ export function ComparisonView({
       shown,
       swatches,
       onExportClose,
+      addedLeft,
+      addedRight,
     ],
   );
 

@@ -141,7 +141,9 @@ curl -X POST $BASE/comparisons/$ID/resolve-polytomies
 
 Any other comparison is refused with **409** `nothing_to_resolve`. Each polytomy's children are
 paired in file order, round by round, under zero-length branches: differences inside a polytomy are
-then arbitrary, and RF, SPR, MAST and triplet distances are inflated by them. The tree records
+then arbitrary, and `rf`, SPR, MAST and triplet distances are inflated by them. The RF summary then
+also has `rf_in_files` (and `rf_in_files_normalised`), which leaves the added clades out and is the
+number the web app shows. The tree records
 `polytomies`, `largest_polytomy` and `added_nodes`, and a slice marks every node that is not in the
 file in `added`, which the web app draws grey.
 

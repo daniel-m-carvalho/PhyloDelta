@@ -21,7 +21,11 @@
       {"key": "shared_clusters", "label": "Shared clades"},
       {"key": "clusters_left", "label": "Clades in the left tree"},
       {"key": "clusters_right", "label": "Clades in the right tree"},
-      {"key": "n_leaves", "label": "Leaves compared"}
+      {"key": "n_leaves", "label": "Leaves compared"},
+      {"key": "rf_in_files", "label": "RF without added clades",
+       "description": "Robinson-Foulds distance over the clades the two files state, leaving out those added to make a tree binary. Reported only when some were added. It does not depend on how a polytomy was resolved."},
+      {"key": "rf_in_files_normalised", "label": "Normalised RF without added clades",
+       "description": "The above divided by the largest value it could take for these two trees, excluding each root."}
     ],
     "columns": [
       {"name": "exact", "dtype": "uint8", "semantics": "boolean",

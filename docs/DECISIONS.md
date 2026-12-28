@@ -216,8 +216,8 @@ asserted at ingest by `assert_rooted_binary`. Four rules get real files there:
   that has them fails first, after both trees are read, with the figures per side in `polytomies` on
   the status and the question in `error`: "The left tree (a.nwk) has 9 polytomies (the largest with
   12 children). PhyloDelta compares rooted binary trees. We can resolve them with zero-length
-  branches, but differences inside them are then arbitrary, and RF, SPR, MAST and triplet distances
-  will be inflated." `POST /comparisons/{id}/resolve-polytomies` (or `resolve_polytomies` on the
+  branches, but differences inside them are then arbitrary, and SPR, MAST and triplet distances will
+  be inflated. The RF shown leaves the added clades out." `POST /comparisons/{id}/resolve-polytomies` (or `resolve_polytomies` on the
   upload) queues the same comparison again from the bundle a failed job keeps, so nothing is sent
   twice. Each polytomy's children are paired in file order, round by round, an odd one passing to the
   next round, under new nodes with zero-length branches (NaN in a tree without lengths): `k − 2`
@@ -233,6 +233,13 @@ asserted at ingest by `assert_rooted_binary`. Four rules get real files there:
   invented only if both were. A re-rooted tree is read back already binary, so what the file had is
   carried from the stored original; on the re-rooted side `resolved_root` is cleared and
   `added_nodes` counted again from what is drawn.
+* **What was added is not counted as a difference.** `rf` stays the distance between the two binary
+  trees, as TreeDiff computes it. When a tree has added nodes the RF metric also reports
+  `rf_in_files`, over the clades the two files state, and the header shows that one: it is the RF of
+  the trees as written, so it does not change with the order of a polytomy's children. A clade that
+  matches only an added node is not shared. Added nodes score nothing in `order=difference` (§13), or
+  a large polytomy would take the whole budget. SPR, MAST and triplet are computed on the binary
+  trees and have no such correction.
 
 The stored pre-order indices are therefore **this store's canonical form, not offsets into the
 source file**, which is coherent because identity is defined in the store (§3.1).
