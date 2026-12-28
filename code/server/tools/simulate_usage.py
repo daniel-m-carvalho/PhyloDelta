@@ -218,7 +218,8 @@ bad = [
     (
         {
             # Four children at the root. Three is the unrooted form NJ tools
-            # write and is resolved at ingest; four is a real polytomy.
+            # write and is resolved at ingest; four is a polytomy, refused
+            # until the uploader agrees to have it resolved.
             "left_tree": ("a.nwk", b"((a:0.1,b:0.1),(c:0.1,d:0.1),e:0.1,f:0.1);"),
             "right_tree": ("b.nwk", newick_b),
         },

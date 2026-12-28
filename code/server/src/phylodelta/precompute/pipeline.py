@@ -33,10 +33,14 @@ from ..trees.correspondence import compute_correspondence
 from ..trees.materialise import MaterialisedPair
 from ..trees.newick import TreeArrays, parse_newick_file
 from ..trees.normalise import (
+    Polytomies,
+    PolytomyReport,
     assert_rooted_binary,
+    find_polytomies,
     resolve_trifurcating_root,
     suppress_unary,
 )
+from ..trees.normalise import resolve_polytomies as resolve_polytomies_of
 from ..trees.reconcile import leaf_labels, reconcile
 from ..trees.store import TreeMeta, read_tree, store_bytes, write_tree
 from ..trees import native
@@ -86,6 +90,7 @@ def ingest_tree_file(
     method: str,
     display_name: str = "",
     source_name: str = "",
+    resolve_polytomies: bool = True,
 ) -> IngestedTree:
     """Parse one Newick file into a tree store and record who owns it.
 
@@ -104,6 +109,7 @@ def ingest_tree_file(
         display_name=display_name,
         source_name=source_name or path.name,
         started=started,
+        resolve_polytomies=resolve_polytomies,
     )
 
 
@@ -117,11 +123,18 @@ def ingest_tree_arrays(
     display_name: str = "",
     source_name: str = "",
     started: float | None = None,
+    resolve_polytomies: bool = True,
+    carried: TreeMeta | None = None,
 ) -> IngestedTree:
     """Store a tree already in memory, through the same canonical checks as a file.
 
     Used by re-rooting, which already has its tree as arrays; a Newick round
     trip would cost seconds at 500k leaves.
+
+    Polytomies are resolved unless ``resolve_polytomies`` is false, when they
+    are refused with ``Polytomies`` and its figures, so the uploader can be
+    asked first. ``carried`` is the stored tree these arrays were read from:
+    already binary, so what its ingest resolved is carried over, not recounted.
     """
     started = time.perf_counter() if started is None else started
     # Canonicalise before storing: the store promises a rooted binary tree,
@@ -132,6 +145,17 @@ def ingest_tree_arrays(
     # And NJ tools write an unrooted tree with three children at the root.
     # After unary suppression, so a `((A,B,C));` is seen for what it is.
     arrays, resolved_root = resolve_trifurcating_root(arrays)
+    if resolve_polytomies:
+        arrays, polytomies = resolve_polytomies_of(arrays)
+    else:
+        polytomies = find_polytomies(arrays)
+        if polytomies.count:
+            raise Polytomies(polytomies)
+    if carried is not None:
+        resolved_root = carried.resolved_root
+        polytomies = PolytomyReport(
+            carried.polytomies, carried.largest_polytomy, carried.added_nodes
+        )
     assert_rooted_binary(arrays)
     parsed_ms = (time.perf_counter() - started) * 1000
 
@@ -149,6 +173,9 @@ def ingest_tree_arrays(
             max_depth=arrays.max_depth,
             suppressed_unary=suppressed,
             resolved_root=resolved_root,
+            polytomies=polytomies.count,
+            largest_polytomy=polytomies.largest,
+            added_nodes=polytomies.added,
         ),
     )
     # Ownership lives in the database; the store path does not name an
@@ -183,6 +210,12 @@ def _ingest_into(sources, trees_dir: Path) -> int:
             f"{done.size_bytes / meta.n_nodes:>5.1f} B/node  in {done.parsed_ms:,.0f} ms"
             + (f"  ({done.suppressed} unary node(s) suppressed)" if done.suppressed else "")
             + ("  (trifurcating root resolved)" if meta.resolved_root else "")
+            + (
+                f"  ({meta.polytomies} polytomies resolved, the largest with "
+                f"{meta.largest_polytomy} children; {meta.added_nodes} nodes added)"
+                if meta.polytomies
+                else ""
+            )
         )
     return 0
 

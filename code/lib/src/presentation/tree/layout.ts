@@ -28,6 +28,18 @@ export const BRANCH_COLOR = "#000000";
 export const LEADER_COLOR = "#d4d4d4";
 
 /**
+ * The colour of a branch that is not in the source tree (see
+ * `NewickNode.added`). Darker than {@link LEADER_COLOR}, which is layout, and
+ * than a comparison's "unmeasured" grey, so neither reads as the other.
+ */
+export const ADDED_COLOR = "#868e96";
+
+/** Whether a node, or the source node a prepared clone was made from, was added. */
+export function isAdded(node: NewickNode): boolean {
+  return (node.origin ?? node).added === true;
+}
+
+/**
  * Turns a {@link NewickNode} tree into a renderable graphology Graph plus a
  * lookup from real graph-node IDs to their {@link LayoutNode}. This is the
  * shared substrate the viewer renders and every operator reads from — it does
@@ -283,7 +295,7 @@ function makeRectEngine(mode: LayoutMode): LayoutEngine {
           const vBot = `v_${connSeq++}`;
           graph.addNode(vTop, { label: "", x: n.x, y: Math.max(...ys), size: 0, color: "rgba(0,0,0,0)" });
           graph.addNode(vBot, { label: "", x: n.x, y: Math.min(...ys), size: 0, color: "rgba(0,0,0,0)" });
-          graph.addEdge(vTop, vBot, { color: BRANCH_COLOR, size: 1, nodeId: n.id });
+          graph.addEdge(vTop, vBot, { color: isAdded(n.source) ? ADDED_COLOR : BRANCH_COLOR, size: 1, nodeId: n.id });
         }
 
         for (const child of n.children) {
@@ -292,6 +304,7 @@ function makeRectEngine(mode: LayoutMode): LayoutEngine {
           // the branch — what BranchLengthPresenter writes beside it.
           const length = child.source.length;
           const branchLength = typeof length === "number" && Number.isFinite(length) ? length : undefined;
+          const color = isAdded(child.source) ? ADDED_COLOR : BRANCH_COLOR;
           const hStart = `h_${connSeq++}`;
           graph.addNode(hStart, { label: "", x: n.x, y: child.y, size: 0, color: "rgba(0,0,0,0)" });
           if (child.branchX !== undefined && child.branchX !== child.x) {
@@ -300,10 +313,10 @@ function makeRectEngine(mode: LayoutMode): LayoutEngine {
             // operator leaves it alone rather than painting layout as data.
             const hEnd = `t_${connSeq++}`;
             graph.addNode(hEnd, { label: "", x: child.branchX, y: child.y, size: 0, color: "rgba(0,0,0,0)" });
-            graph.addEdge(hStart, hEnd, { color: BRANCH_COLOR, size: 1, nodeId: child.id, branchLength });
+            graph.addEdge(hStart, hEnd, { color, size: 1, nodeId: child.id, branchLength });
             graph.addEdge(hEnd, child.id, { color: LEADER_COLOR, size: 1, leader: true });
           } else {
-            graph.addEdge(hStart, child.id, { color: BRANCH_COLOR, size: 1, nodeId: child.id, branchLength });
+            graph.addEdge(hStart, child.id, { color, size: 1, nodeId: child.id, branchLength });
           }
         }
       }

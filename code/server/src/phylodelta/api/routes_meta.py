@@ -233,6 +233,10 @@ def datasets(owner: str = Depends(current_owner)) -> DatasetsResponse:
                 n_nodes=reader.meta.n_nodes,
                 n_leaves=reader.meta.n_leaves,
                 max_depth=reader.meta.max_depth,
+                resolved_root=reader.meta.resolved_root,
+                polytomies=reader.meta.polytomies,
+                largest_polytomy=reader.meta.largest_polytomy,
+                added_nodes=reader.meta.added_nodes,
             )
         )
     return DatasetsResponse(

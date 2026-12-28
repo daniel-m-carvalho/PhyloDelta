@@ -96,6 +96,17 @@ export const api = {
     ),
 
   /**
+   * Agree to have a comparison refused for polytomies built again with them
+   * resolved. The server keeps the upload, so nothing is sent twice; poll
+   * `status` as after an upload.
+   */
+  resolvePolytomies: (comparisonId: string) =>
+    request<UploadAccepted>(
+      `/comparisons/${encodeURIComponent(comparisonId)}/resolve-polytomies`,
+      { method: "POST" },
+    ),
+
+  /**
    * Re-root one tree, as a new comparison the worker builds like an upload.
    * Returns at once with the new id to poll; the original is kept,
    * marked superseded, unless `replace` asks for it to be deleted once the new

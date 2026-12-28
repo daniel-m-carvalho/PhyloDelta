@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NewickNode } from "./types";
-import { buildGraph, BRANCH_COLOR, LEADER_COLOR, type LayoutNode } from "./layout";
+import { ADDED_COLOR, buildGraph, BRANCH_COLOR, LEADER_COLOR, type LayoutNode } from "./layout";
 import { orderByName } from "./model";
 
 /** root(a, b(c, d)) — asymmetric, so depth and distance differ per tip. */
@@ -335,5 +335,24 @@ describe("buildGraph's cost grows with the tree, not with its depth", () => {
     // 8x deeper, the same reads per node (within 10%; it is 5.98 vs 6.00).
     expect(perNode[1]).toBeLessThan(perNode[0] * 1.1);
     expect(perNode[1]).toBeLessThan(20);
+  });
+});
+
+describe("buildGraph — nodes not in the source tree", () => {
+  it("draws an added node's branch and fork grey, and nothing else", () => {
+    const source = tree();
+    source.branchset![1].added = true; // b, as if a polytomy had been resolved into it
+    const { graph, nodeMap } = buildGraph(source, never, 100, "cladogram");
+    const b = [...nodeMap.values()].find((n) => n.label === "b")!;
+    const colours = new Map<string, string[]>();
+    graph.forEachEdge((_edge, attrs) => {
+      const owner = attrs.nodeId as string | undefined;
+      if (owner) colours.set(owner, [...(colours.get(owner) ?? []), attrs.color as string]);
+    });
+    // The branch into b and b's own fork.
+    expect(colours.get(b.id)).toEqual([ADDED_COLOR, ADDED_COLOR]);
+    for (const [owner, list] of colours) {
+      if (owner !== b.id) expect(list.every((c) => c === BRANCH_COLOR)).toBe(true);
+    }
   });
 });

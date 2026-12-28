@@ -10,7 +10,7 @@ import {
   type NodeKeyOf,
   keyByClade,
 } from "../data/comparison";
-import { BRANCH_COLOR } from "../tree/layout";
+import { BRANCH_COLOR, isAdded } from "../tree/layout";
 import type { TreeOperator } from "./operator";
 
 /**
@@ -514,6 +514,9 @@ export class ComparisonOperator implements TreeOperator {
     if (!nodeId) return data;
     const layoutNode = this.viewer.getNodeMap().get(nodeId);
     if (!layoutNode) return data;
+    // A node added to make the tree binary keeps its own grey: a value there
+    // would describe a clade the source never stated.
+    if (isAdded(layoutNode.source)) return data;
     // Color every branch by its node's value, terminal leaf branches included,
     // so the colored path continues all the way to the tips. (Only the leaf
     // *marker* stays neutral — see nodeStyle.)
