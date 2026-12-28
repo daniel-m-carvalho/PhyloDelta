@@ -140,8 +140,7 @@ class TreeReader:
                 f"this build reads {FORMAT_VERSION}; re-run ingestion"
             )
         self._columns: dict[str, np.ndarray] = {}
-        self._label_bytes: np.ndarray | None = None
-        self._label_offsets: np.ndarray | None = None
+        self._labels: tuple[np.ndarray, np.ndarray] | None = None
 
     def column(self, name: str) -> np.ndarray:
         cached = self._columns.get(name)
@@ -176,18 +175,19 @@ class TreeReader:
         return self.column("branch_len")
 
     def _labels_mapped(self) -> tuple[np.ndarray, np.ndarray]:
-        if self._label_bytes is None:
-            self._label_bytes = np.memmap(
-                self.directory / _LABELS_BIN, dtype=np.uint8, mode="r"
+        # Readers are shared between request threads, so the pair is published in
+        # one assignment: no thread can see the bytes without the offsets.
+        if self._labels is None:
+            self._labels = (
+                np.memmap(self.directory / _LABELS_BIN, dtype=np.uint8, mode="r"),
+                np.memmap(
+                    self.directory / _LABEL_OFFSETS,
+                    dtype=np.uint32,
+                    mode="r",
+                    shape=(self.meta.n_nodes + 1,),
+                ),
             )
-            self._label_offsets = np.memmap(
-                self.directory / _LABEL_OFFSETS,
-                dtype=np.uint32,
-                mode="r",
-                shape=(self.meta.n_nodes + 1,),
-            )
-        assert self._label_offsets is not None
-        return self._label_bytes, self._label_offsets
+        return self._labels
 
     def label(self, i: int) -> str:
         """One label, without materialising the rest.
