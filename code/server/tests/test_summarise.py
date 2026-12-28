@@ -7,11 +7,12 @@ inside exactly one wedge.
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
-from phylodelta.trees.newick import parse_newick
+from phylodelta.trees.newick import NO_PARENT, parse_newick
 from phylodelta.trees.store import TreeMeta, read_tree, write_tree
-from phylodelta.trees.summarise import Summariser, count_leaves, flatten
+from phylodelta.trees.summarise import Summariser, count_leaves, divergence_priority, flatten
 
 
 def make(tmp_path, newick: str) -> Summariser:
@@ -148,3 +149,14 @@ def test_deep_tree_does_not_recurse(tmp_path):
     node = s.summarise(0, 100)
     assert count_leaves(node) <= 100
     assert accounted(node) == depth + 1
+
+
+def test_an_added_node_has_no_disagreement_of_its_own():
+    """0 -> (1 -> (2, 3 -> (4, 5)), 6). Node 1 was added and matches nothing;
+    node 3, below it, is in the file and does differ."""
+    parent = np.array([NO_PARENT, 0, 1, 1, 3, 3, 0], dtype=np.uint32)
+    similarity = np.array([1.0, 0.1, 1.0, 0.7, 1.0, 1.0, 1.0], dtype=np.float32)
+    added = np.array([0, 1, 0, 0, 0, 0, 0], dtype=np.uint8)
+    assert divergence_priority(similarity, parent)[1] == pytest.approx(0.9)
+    scored = divergence_priority(similarity, parent, added)
+    assert scored[1] == pytest.approx(0.3) and scored[0] == pytest.approx(0.3)

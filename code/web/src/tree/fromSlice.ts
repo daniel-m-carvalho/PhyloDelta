@@ -134,6 +134,8 @@ export function treeFromSlice(
     };
     const length = branch_len[k];
     if (length !== null && length !== undefined) node.length = length;
+    // Added by the server to make the tree binary: the library draws it grey.
+    if (slice.nodes.added?.[k]) node.added = true;
     // A truncated tip stands for a clade nobody asked to expand. Marking it
     // collapsed is what makes the library draw a wedge rather than a leaf.
     if (truncated[k]) {

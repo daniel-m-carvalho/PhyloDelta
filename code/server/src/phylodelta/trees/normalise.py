@@ -23,9 +23,17 @@ This is recorded in ``meta.json`` as ``suppressed_unary``, because it means the
 stored node indices are *our canonical form* and not offsets into the source
 file. Since node identity is defined as the pre-order index in this store, that
 is the intended reading -- but it has to be stated, not assumed.
+
+Two further steps add nodes rather than remove them: a root with three
+children (the unrooted form NJ tools write) is rooted on its longest branch,
+and polytomies are resolved by balanced pairing when the uploader agrees.
+Every node either adds is marked in ``TreeArrays.added``, because it is a
+clade the source file never stated.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -114,6 +122,15 @@ def suppress_unary_with_map(arrays: TreeArrays) -> tuple[TreeArrays, int, np.nda
     for i in range(1, new_n):
         new_depth[i] = new_depth[new_parent[i]] + 1
 
+    # A suppressed node has its child's clade, so the clade is invented only
+    # if every node of the chain was: one the file states is enough.
+    added = _added_or_none(arrays)
+    if added is not None:
+        added = added.copy()
+        for i in range(1, n):
+            if not keep[parent[i]]:
+                added[i] &= added[parent[i]]
+
     result = TreeArrays(
         parent=new_parent,
         subtree_end=new_end.astype(np.uint32),
@@ -121,6 +138,7 @@ def suppress_unary_with_map(arrays: TreeArrays) -> tuple[TreeArrays, int, np.nda
         leaf_count=np.asarray(arrays.leaf_count)[kept_idx].astype(np.uint32),
         branch_len=new_branch[kept_idx].astype(np.float32),
         labels=[arrays.labels[i] for i in kept_idx],
+        added=None if added is None else added[kept_idx],
     )
     return result, removed, kept_idx.astype(np.int64)
 
@@ -146,9 +164,10 @@ def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
     **This adds one clade the source did not assert** (the two joined
     children), so a rooted metric can differ by one from a comparison against
     some other rooting. It is recorded as ``resolved_root`` in ``meta.json``
-    for that reason. Only a root of degree three is resolved: four or more
-    children, or a multifurcation below the root, is a real polytomy and not a
-    convention, and ``assert_rooted_binary`` refuses it.
+    for that reason, and the new node is marked in ``added``. Only a root of
+    degree three is resolved here: four or more children, or a multifurcation
+    below the root, is a real polytomy, which ``resolve_polytomies`` resolves
+    when the uploader agrees to it.
     """
     n = arrays.n_nodes
     if n == 0:
@@ -192,9 +211,12 @@ def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
     new_depth = np.empty(n + 1, dtype=np.uint16)
     new_leaf = np.empty(n + 1, dtype=np.uint32)
     new_branch = np.empty(n + 1, dtype=np.float32)
+    was_added = _added_or_none(arrays)
+    new_added = np.zeros(n + 1, dtype=bool)
 
     for k, i in enumerate(source):
         if i == -1:
+            new_added[k] = True
             new_parent[k] = 0
             new_end[k] = k + 1 + sum(int(end[c] - c) for c in joined)
             new_depth[k] = 1
@@ -212,6 +234,7 @@ def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
         new_depth[k] = int(arrays.depth[i]) + (1 if in_joined[i] else 0)
         new_leaf[k] = arrays.leaf_count[i]
         new_branch[k] = branch[i]
+        new_added[k] = was_added is not None and bool(was_added[i])
 
     labels = [arrays.labels[i] if i != -1 else "" for i in source]
     return (
@@ -222,6 +245,7 @@ def resolve_trifurcating_root(arrays: TreeArrays) -> tuple[TreeArrays, bool]:
             leaf_count=new_leaf,
             branch_len=new_branch,
             labels=labels,
+            added=new_added,
         ),
         True,
     )
@@ -242,27 +266,144 @@ def assert_rooted_binary(arrays: TreeArrays) -> None:
     internal = np.asarray(arrays.subtree_end) != index + 1
     bad = np.flatnonzero(internal & (counts != 2))
     if bad.size:
-        below_root = int((bad != 0).sum())
-        parts = []
-        if bad[0] == 0:
-            parts.append(
-                f"its root has {int(counts[0])} children (3 is the unrooted form "
-                "and is accepted; more than that needs a rooting only you can choose)"
-            )
-        if below_root:
-            parts.append(
-                f"{below_root} node(s) below the root have more than two children "
-                "(polytomies)"
-            )
         raise NotRootedBinary(
-            "it is not a binary tree: " + "; ".join(parts)
-            + ". Resolve or root it before uploading."
+            f"it is not a binary tree: {bad.size} node(s) have more than two "
+            f"children (polytomies), the largest with {int(counts[bad].max())}"
         )
     if arrays.n_nodes != 2 * arrays.n_leaves - 1:
         raise NotRootedBinary(
             f"{arrays.n_nodes} nodes for {arrays.n_leaves} leaves; "
             f"a rooted binary tree has {2 * arrays.n_leaves - 1}"
         )
+
+
+# --- polytomies ---------------------------------------------------------------
+#
+# A node with more than two children is a statement that the method could not
+# decide the order of those splits. The store needs a binary tree, so with the
+# uploader's agreement each polytomy is resolved arbitrarily: its children are
+# paired in file order, round by round, under new zero-length nodes, which
+# keeps the added depth to about log2 of its size. The new clades are not in
+# the source, so they are marked in ``added`` (drawn grey) and counted in
+# ``meta.json``; every metric that compares clades is inflated by them.
+
+
+@dataclass(frozen=True, slots=True)
+class PolytomyReport:
+    """How many polytomies a tree has, the largest, and the nodes resolving them adds."""
+
+    count: int = 0
+    largest: int = 0
+    added: int = 0
+
+    def as_json(self) -> dict:
+        return {"count": self.count, "largest": self.largest, "added": self.added}
+
+
+class Polytomies(NotRootedBinary):
+    """A tree with polytomies, uploaded without agreeing to have them resolved."""
+
+    def __init__(self, report: PolytomyReport) -> None:
+        super().__init__(
+            f"it has {report.count} polytomies (the largest with {report.largest} children)"
+        )
+        self.report = report
+
+
+def find_polytomies(arrays: TreeArrays) -> PolytomyReport:
+    """The polytomies ``resolve_polytomies`` would resolve, without resolving them.
+
+    Run after ``resolve_trifurcating_root``: a root of exactly three children
+    is the unrooted form, not a polytomy, and must be gone by then.
+    """
+    counts = child_counts(arrays)
+    wide = counts[counts > 2]
+    if not wide.size:
+        return PolytomyReport()
+    return PolytomyReport(int(wide.size), int(wide.max()), int((wide - 2).sum()))
+
+
+def resolve_polytomies(arrays: TreeArrays) -> tuple[TreeArrays, PolytomyReport]:
+    """Make every node binary by balanced pairing. Returns the tree and what was done.
+
+    Children are paired in file order, ``(c0,c1), (c2,c3), ...``; an odd one
+    out passes to the next round unchanged, until two remain. A polytomy of
+    ``k`` children gains ``k - 2`` nodes, each with a zero-length branch (NaN
+    in a tree given without lengths, which must not acquire them), so every
+    root-to-leaf distance is unchanged. Leaf order is unchanged too.
+    """
+    report = find_polytomies(arrays)
+    if not report.count:
+        return arrays, report
+    n = arrays.n_nodes
+    parent = np.asarray(arrays.parent)
+    non_root = np.flatnonzero(parent != NO_PARENT)
+    by_parent = non_root[np.argsort(parent[non_root], kind="stable")]
+    starts = np.zeros(n + 1, dtype=np.int64)
+    np.add.at(starts, parent[non_root].astype(np.int64) + 1, 1)
+    np.cumsum(starts, out=starts)
+
+    # New nodes get ids from n up, with their children here.
+    made: list[list[int]] = []
+    replaced: dict[int, list[int]] = {}
+    for v in np.flatnonzero(np.diff(starts) > 2):
+        level = [int(c) for c in by_parent[starts[v]:starts[v + 1]]]
+        while len(level) > 2:
+            paired = []
+            for i in range(0, len(level) - 1, 2):
+                made.append([level[i], level[i + 1]])
+                paired.append(n + len(made) - 1)
+            if len(level) % 2:
+                paired.append(level[-1])
+            level = paired
+        replaced[int(v)] = level
+
+    def children(v: int) -> list[int]:
+        if v >= n:
+            return made[v - n]
+        if v in replaced:
+            return replaced[v]
+        return [int(c) for c in by_parent[starts[v]:starts[v + 1]]]
+
+    lengths = np.asarray(arrays.branch_len, dtype=np.float64)
+    zero = np.nan if np.isnan(lengths).all() else 0.0
+    was_added = _added_or_none(arrays)
+    order: list[int] = []
+    new_parent: list[int] = []
+    stack: list[tuple[int, int]] = [(0, -1)]
+    while stack:
+        v, up = stack.pop()
+        position = len(order)
+        order.append(v)
+        new_parent.append(up)
+        for child in reversed(children(v)):
+            stack.append((child, position))
+
+    m = len(order)
+    out_len = np.empty(m, dtype=np.float64)
+    out_added = np.zeros(m, dtype=bool)
+    labels: list[str] = []
+    for i, v in enumerate(order):
+        if v >= n:
+            out_len[i] = zero
+            out_added[i] = True
+            labels.append("")
+        else:
+            out_len[i] = lengths[v]
+            out_added[i] = was_added is not None and bool(was_added[v])
+            labels.append(arrays.labels[v])
+    out_parent = np.array([NO_PARENT if p < 0 else p for p in new_parent], dtype=np.uint32)
+    try:
+        resolved = _from_preorder_parents(out_parent, out_len, labels, out_added)
+    except RerootRefused:
+        raise NotRootedBinary(
+            f"resolving its polytomies would make it deeper than {0xFFFF} levels"
+        ) from None
+    return resolved, report
+
+
+def _added_or_none(arrays: TreeArrays) -> np.ndarray | None:
+    return None if arrays.added is None else np.asarray(arrays.added, dtype=bool)
 
 
 class RerootRefused(ValueError):
@@ -375,6 +516,21 @@ def reroot(arrays: TreeArrays, node: int) -> TreeArrays:
     m = len(order)
     out_parent = np.array([NO_PARENT if p < 0 else p for p in new_parent], dtype=np.uint32)
     out_len = np.empty(m, dtype=np.float64)
+    # `added` marks the branch above a node, the clade it makes, so it moves
+    # with the lengths: the two halves of the split branch keep its mark, and
+    # each node on the path takes the mark of the edge it now hangs from. The
+    # old root's two edges are one branch once it is suppressed, invented only
+    # if both halves were, and that joined branch is its other child's.
+    was_added = _added_or_none(arrays)
+    edge_added: dict[int, bool] = {}
+    if was_added is not None:
+        edge_added = {path[i + 1]: bool(was_added[path[i]]) for i in range(1, len(path) - 1)}
+        edge_added[node] = edge_added[path[1]] = bool(was_added[node])
+        old_root = path[-1]
+        for c in by_parent[starts[old_root]:starts[old_root + 1]]:
+            if int(c) != path[-2]:
+                edge_added[int(c)] = bool(was_added[c]) and bool(was_added[path[-2]])
+    out_added = None if was_added is None else np.zeros(m, dtype=bool)
     labels: list[str] = []
     for i, v in enumerate(order):
         if v == root:
@@ -383,14 +539,18 @@ def reroot(arrays: TreeArrays, node: int) -> TreeArrays:
         else:
             out_len[i] = new_length.get(v, float(lengths[v]))
             labels.append(arrays.labels[v])
+            if out_added is not None:
+                out_added[i] = edge_added.get(v, bool(was_added[v]))
 
-    rebuilt = _from_preorder_parents(out_parent, out_len, labels)
+    rebuilt = _from_preorder_parents(out_parent, out_len, labels, out_added)
     # The old root now has one child; remove it and join its two edges.
     rebuilt, _ = suppress_unary(rebuilt)
     return rebuilt
 
 
-def _from_preorder_parents(parent: np.ndarray, lengths: np.ndarray, labels: list[str]) -> TreeArrays:
+def _from_preorder_parents(
+    parent: np.ndarray, lengths: np.ndarray, labels: list[str], added: np.ndarray | None = None
+) -> TreeArrays:
     """Rebuild every derived column from parents given in pre-order. Linear."""
     m = parent.shape[0]
     depth = np.zeros(m, dtype=np.uint16)
@@ -420,4 +580,5 @@ def _from_preorder_parents(parent: np.ndarray, lengths: np.ndarray, labels: list
         leaf_count=leaf_count.astype(np.uint32),
         branch_len=lengths.astype(np.float32),
         labels=labels,
+        added=added,
     )

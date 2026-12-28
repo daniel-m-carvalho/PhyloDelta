@@ -143,8 +143,22 @@ export function UploadPanel({
     if (rightSpecies.trim()) form.append("right_species", rightSpecies.trim());
     if (chosen) form.append("metrics", chosen);
 
+    await build(() => api.upload(form));
+  }
+
+  /** Agreed to: the server builds the same comparison again from the upload it kept. */
+  async function resolvePolytomies() {
+    if (!status || busy) return;
+    const id = status.id;
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    await build(() => api.resolvePolytomies(id));
+  }
+
+  async function build(start: () => Promise<{ id: string }>) {
     try {
-      const accepted = await api.upload(form);
+      const accepted = await start();
       // The server computes off the request path, so the only honest thing to
       // do here is poll — a comparison of two 500k-node trees is minutes.
       await poll(accepted.id, setStatus);
@@ -290,6 +304,23 @@ export function UploadPanel({
         <p className="upload-status working" role="status">
           <span className="spinner" aria-hidden="true" /> {uploadStage(status)}
         </p>
+      ) : status?.polytomies ? (
+        // Refused only for polytomies: the one failure the uploader can agree away.
+        <div className="upload-status partial" role="alertdialog" aria-label="Polytomies">
+          <p>{status.error} Do you want to continue?</p>
+          <button type="button" className="primary" onClick={resolvePolytomies}>
+            Resolve and continue
+          </button>{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setStatus(null);
+              setError(null);
+            }}
+          >
+            Cancel
+          </button>
+        </div>
       ) : status ? (
         <p className={`upload-status ${status.status}`}>
           {status.status === "failed" ? `Failed: ${status.error ?? "no reason given"}` : "Ready."}
@@ -320,7 +351,7 @@ export function UploadPanel({
             </p>
           ))
         : null}
-      {error ? <p className="upload-status failed">{error}</p> : null}
+      {error && !status?.polytomies ? <p className="upload-status failed">{error}</p> : null}
     </section>
   );
 }

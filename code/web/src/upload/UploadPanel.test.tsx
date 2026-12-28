@@ -45,6 +45,49 @@ describe("UploadPanel", () => {
   });
 });
 
+describe("a tree with polytomies", () => {
+  it("asks first, and on agreement has the server resolve them without uploading again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const refused = {
+      id: "c1",
+      status: "failed",
+      error: "The left tree (mario.nwk) has 9 polytomies (the largest with 12 children). PhyloDelta compares rooted binary trees.",
+      polytomies: { left: { count: 9, largest: 12, added: 31 } },
+    } as unknown as ComparisonStatus;
+    const ready = { id: "c1", status: "ready" } as unknown as ComparisonStatus;
+    const upload = vi.spyOn(api, "upload").mockResolvedValue({ id: "c1" } as never);
+    const resolve = vi.spyOn(api, "resolvePolytomies").mockResolvedValue({ id: "c1" } as never);
+    vi.spyOn(api, "status").mockResolvedValueOnce(refused).mockResolvedValueOnce(ready);
+    const onReady = vi.fn();
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    await act(async () =>
+      createRoot(host).render(<UploadPanel onReady={onReady} metrics={[metric("rf", "Robinson-Foulds")]} />),
+    );
+    const inputs = host.querySelectorAll<HTMLInputElement>('input[type="file"]');
+    for (const [i, name] of ["mario.nwk", "nj.nwk"].entries()) {
+      Object.defineProperty(inputs[i], "files", { value: [new File(["(A,B,C,D);"], name)] });
+      await act(async () => inputs[i].dispatchEvent(new Event("change", { bubbles: true })));
+    }
+    const button = (text: string) =>
+      [...host.querySelectorAll("button")].find((b) => b.textContent === text)!;
+    await act(async () => button("Upload and compare").click());
+
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("has 9 polytomies");
+    expect(host.textContent).toContain("Do you want to continue?");
+    expect(host.textContent).not.toContain("Failed:");
+
+    await act(async () => button("Resolve and continue").click());
+    await act(async () => vi.runAllTimersAsync());
+    expect(resolve).toHaveBeenCalledWith("c1");
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledWith("c1");
+    vi.useRealTimers();
+  });
+});
+
 describe("uploadStage", () => {
   // Said beside a spinner while the form is paused: each stage the wait goes through.
   it("names each stage of an upload in order", () => {

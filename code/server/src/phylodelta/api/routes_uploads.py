@@ -25,6 +25,7 @@ import json
 from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile, status
 
 from .. import db, rerooting, retention, uploads
+from ..db import jobs as queue
 from . import errors
 from .access import comparison_missing
 from .identity import current_owner
@@ -146,6 +147,15 @@ def upload_comparison(
         ),
         examples=["rf", "rf,triplet"],
     ),
+    resolve_polytomies: bool = Form(
+        default=False,
+        description=(
+            "Resolve any polytomies with zero-length branches instead of "
+            "refusing the tree. Left false, a tree with polytomies fails with "
+            "`polytomies` in its status, and POST "
+            "`/comparisons/{id}/resolve-polytomies` resolves them after the fact."
+        ),
+    ),
 ) -> UploadAccepted:
     """Receive a bundle and record it as pending.
 
@@ -209,6 +219,7 @@ def upload_comparison(
             right_source=bundle.files["right_tree"].original_name,
             store_path=f"pairs/{bundle.comparison_id}",
             metrics=",".join(chosen),
+            resolve_polytomies=resolve_polytomies,
         )
     except Exception:
         # The bytes are on disk but nothing refers to them. Remove them rather
@@ -258,6 +269,18 @@ def _isolate_report(record) -> dict[str, dict]:
     return {str(k): v for k, v in parsed.items() if isinstance(v, dict)}
 
 
+def _polytomies(record) -> dict[str, dict] | None:
+    """The row's polytomy refusal, guarded as above."""
+    raw = getattr(record, "polytomies", None)
+    try:
+        parsed = json.loads(raw) if raw else None
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    return {str(k): v for k, v in parsed.items() if isinstance(v, dict)} or None
+
+
 @router.get(
     "/{comparison_id}/status",
     response_model=ComparisonStatusResponse,
@@ -300,10 +323,48 @@ def comparison_status(
         created_at=_isoformat(record.created_at) or "",
         finished_at=_isoformat(record.finished_at),
         error=record.error,
+        polytomies=_polytomies(record),
         ready=record.status is db.ComparisonStatus.READY,
         rerooted_from=record.rerooted_from,
         reroot=json.loads(record.reroot) if record.reroot else None,
         superseded_by=record.superseded_by,
+    )
+
+
+@router.post(
+    "/{comparison_id}/resolve-polytomies",
+    response_model=UploadAccepted,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Build a comparison refused for polytomies, resolving them.",
+    response_description="Queued again; poll the status endpoint.",
+)
+def resolve_polytomies(
+    owner: str = Depends(current_owner),
+    comparison_id: str = Path(description="A comparison that failed with `polytomies`."),
+) -> UploadAccepted:
+    """The uploader's agreement to have polytomies resolved.
+
+    The same comparison is queued again from the upload it kept, so nothing is
+    sent twice. Each polytomy is resolved by pairing its children in file order
+    under zero-length branches; the added nodes are marked, and differences
+    inside them mean nothing.
+    """
+    record = db.comparison_for(owner, comparison_id)
+    if record is None:
+        raise comparison_missing(owner, comparison_id, "GET /api/v1/datasets lists what you have.")
+    if not queue.request_resolution(owner, comparison_id):
+        raise errors.ApiError(
+            409,
+            "nothing_to_resolve",
+            "This comparison was not refused for polytomies.",
+            "Only a failed comparison whose status lists `polytomies` can be resolved.",
+        )
+    return UploadAccepted(
+        id=record.id,
+        status="pending",
+        left_id=record.left_id,
+        right_id=record.right_id,
+        poll=f"{API_PREFIX}/comparisons/{record.id}/status",
     )
 
 

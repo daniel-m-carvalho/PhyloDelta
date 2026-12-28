@@ -130,6 +130,7 @@ def finish(
     error: str | None = None,
     metric_errors: dict[str, str] | None = None,
     isolate_report: dict[str, dict] | None = None,
+    polytomies: dict[str, dict] | None = None,
 ) -> None:
     """Record a job as ready, or as failed with a reason.
 
@@ -142,6 +143,9 @@ def finish(
 
     ``isolate_report`` is the same idea for typing data: per side, how
     the table met its tree, or why it was not used.
+
+    ``polytomies`` goes with a failure that resolving them would fix: per
+    side, what the tree has.
     """
     with session() as active:
         active.execute(
@@ -155,8 +159,39 @@ def finish(
                 # failure attached to a comparison that now has the metric.
                 metric_errors=json.dumps(metric_errors) if metric_errors else None,
                 isolate_report=json.dumps(isolate_report) if isolate_report else None,
+                polytomies=json.dumps(polytomies) if polytomies else None,
                 finished_at=_now(),
             )
+        )
+
+
+def request_resolution(owner_id: str, comparison_id: str) -> bool:
+    """Queue a comparison refused for polytomies again, resolving them this time.
+
+    Only that refusal, and only by its owner: anything else is False. The
+    upload is still there, because a failed job keeps its bundle.
+    """
+    with session() as active:
+        return bool(
+            active.execute(
+                update(Comparison)
+                .where(
+                    Comparison.id == comparison_id,
+                    Comparison.owner_id == owner_id,
+                    Comparison.status == ComparisonStatus.FAILED,
+                    Comparison.polytomies.is_not(None),
+                )
+                .values(
+                    status=ComparisonStatus.PENDING,
+                    resolve_polytomies=True,
+                    polytomies=None,
+                    error=None,
+                    attempts=0,
+                    worker=None,
+                    heartbeat_at=None,
+                    finished_at=None,
+                )
+            ).rowcount
         )
 
 

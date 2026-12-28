@@ -167,3 +167,21 @@ def test_it_says_so_when_the_extension_is_missing(tmp_path, monkeypatch):
         write_succinct_tree(tmp_path / "s", parse_newick("(A,B);"),
                             TreeMeta(id="t", species="s", method="upgma", source="",
                                      n_nodes=0, n_leaves=0, max_depth=0))
+
+
+@pytest.mark.parametrize("which", [0, 1], ids=["columnar", "succinct"])
+def test_a_label_can_be_read_while_another_thread_maps_them(tmp_path, monkeypatch, which):
+    """Readers are shared between request threads. Another thread's read is run
+    here between the mapping of the two label files, which used to fail."""
+    reader = both_stores(tmp_path, parse_newick("((A,B),C);"))[which]
+    mapped, seen = np.memmap, []
+
+    def interrupted(path, *args, **kwargs):
+        if "offsets" in str(path) and not seen:
+            seen.append(None)
+            seen[0] = reader.label(2)
+        return mapped(path, *args, **kwargs)
+
+    monkeypatch.setattr(np, "memmap", interrupted)
+    assert reader.label(3) == "B"
+    assert seen == ["A"]

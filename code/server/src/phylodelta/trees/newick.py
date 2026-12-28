@@ -55,6 +55,9 @@ class TreeArrays:
     leaf_count: np.ndarray  # u32, leaves under i in the FULL tree
     branch_len: np.ndarray  # f32, NaN when the Newick gave no length
     labels: list[str]  # "" when unnamed
+    #: bool, True for a node this server added to make the tree binary (it is
+    #: not in the source file). None when there are none.
+    added: np.ndarray | None = None
 
     @property
     def n_nodes(self) -> int:

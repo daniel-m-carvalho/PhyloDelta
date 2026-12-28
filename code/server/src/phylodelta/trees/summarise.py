@@ -378,7 +378,7 @@ def count_leaves(root: DisplayNode) -> int:
 
 
 def divergence_priority(
-    similarity: np.ndarray, parent: np.ndarray
+    similarity: np.ndarray, parent: np.ndarray, added: np.ndarray | None = None
 ) -> np.ndarray:
     """Score each node by the worst disagreement anywhere beneath it.
 
@@ -394,10 +394,16 @@ def divergence_priority(
     measurement. ``max`` rather than sum (which re-derives subtree size) or
     mean (which averages one badly diverged clade away).
 
+    A node in ``added`` scores nothing of its own: it was invented to make the
+    tree binary, so its disagreement is not one between the two files. It still
+    passes on what lies beneath it, which may be real.
+
     Computed by one reverse pass over pre-order: a node's children always follow
     it, so by the time the loop reaches a node its descendants are final.
     """
     diverged = np.where(np.isnan(similarity), 1.0, 1.0 - similarity.astype(np.float64))
+    if added is not None:
+        diverged[np.asarray(added, dtype=bool)] = 0.0
 
     for i in range(len(diverged) - 1, 0, -1):
         p = int(parent[i])

@@ -101,6 +101,7 @@ curl -X POST $BASE/comparisons \
 | `name` | Optional display name. |
 | `left_species`, `right_species` | Optional. Declaring them lets the result say whether matching leaf names are the same organisms. |
 | `metrics` | Optional, comma-separated metric names (default `rf`). See [Metrics](#9-metrics). |
+| `resolve_polytomies` | Optional, `true` to resolve any polytomies with zero-length branches instead of being asked first. See [Trees with polytomies](#trees-with-polytomies). |
 
 The response (`202 Accepted`) gives the comparison id and where to poll:
 
@@ -122,7 +123,29 @@ curl $BASE/comparisons/$ID/status
 | `metrics` | The metrics that were asked for. |
 | `metrics_ready` | Those that can be read. |
 | `metrics_failed` | Metrics asked for that produced nothing, each with its reason. A comparison can be `ready` with entries here: one failing metric does not fail the comparison. |
+| `polytomies` | Set when it failed only because a tree has polytomies: per side that has them, `count`, `largest` (the most children) and `added` (nodes resolving them adds). |
 | `isolates` | Per side (`left`, `right`), how its isolate table met its tree: `key_column`, `rows`, `rows_unmatched` (with up to ten `unmatched_examples`), `rows_without_key`, `leaves`, `leaves_without_rows`. Matching is exact after trimming spaces. A table whose key names no leaf is not used and has `error` saying so; the comparison is still `ready`. |
+
+### Trees with polytomies
+
+PhyloDelta compares rooted binary trees. A root with three children is the unrooted form
+neighbour-joining tools write; it is rooted on its longest branch without asking (`resolved_root`
+on the tree). Any other node with more than two children is a polytomy. An upload that has them
+fails with `polytomies` in its status, and `error` gives the question to put to the user, naming
+each tree and file. Agreeing builds the same comparison again from the upload the server kept:
+
+```bash
+curl -X POST $BASE/comparisons/$ID/resolve-polytomies
+# → 202 {"id":"<same id>","status":"pending",…}; poll as above
+```
+
+Any other comparison is refused with **409** `nothing_to_resolve`. Each polytomy's children are
+paired in file order, round by round, under zero-length branches: differences inside a polytomy are
+then arbitrary, and `rf`, SPR, MAST and triplet distances are inflated by them. The RF summary then
+also has `rf_in_files` (and `rf_in_files_normalised`), which leaves the added clades out and is the
+number the web app shows. The tree records
+`polytomies`, `largest_polytomy` and `added_nodes`, and a slice marks every node that is not in the
+file in `added`, which the web app draws grey.
 
 ## 4. List what you have
 

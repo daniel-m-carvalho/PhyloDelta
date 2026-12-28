@@ -10,7 +10,7 @@ import {
   type NodeKeyOf,
   keyByClade,
 } from "../data/comparison";
-import { BRANCH_COLOR } from "../tree/layout";
+import { ADDED_COLOR, BRANCH_COLOR, isAdded } from "../tree/layout";
 import type { TreeOperator } from "./operator";
 
 /**
@@ -259,6 +259,7 @@ export class ComparisonOperator implements TreeOperator {
   private colorNodes: boolean;
   private leafColor: string;
   private absentLabel?: string;
+  private addedLabel?: string;
   private absentColor?: string;
   private isUnmeasured?: (node: NewickNode) => boolean;
   private unmeasuredColor: string;
@@ -476,6 +477,16 @@ export class ComparisonOperator implements TreeOperator {
     this.refresh();
   }
 
+  /**
+   * Key the grey of nodes added to make the tree binary, or stop keying it
+   * when given nothing. Only the caller knows whether this tree has any: one
+   * hidden in a wedge is not in what is drawn.
+   */
+  setAddedLabel(label?: string): void {
+    this.addedLabel = label;
+    this.renderLegend();
+  }
+
   /** Replace the membership-mode set of differing node keys and re-color. */
   setDiffering(differing: Iterable<string> | undefined): void {
     this.differing = differing ? new Set(differing) : undefined;
@@ -514,6 +525,9 @@ export class ComparisonOperator implements TreeOperator {
     if (!nodeId) return data;
     const layoutNode = this.viewer.getNodeMap().get(nodeId);
     if (!layoutNode) return data;
+    // A node added to make the tree binary keeps its own grey: a value there
+    // would describe a clade the source never stated.
+    if (isAdded(layoutNode.source)) return data;
     // Color every branch by its node's value, terminal leaf branches included,
     // so the colored path continues all the way to the tips. (Only the leaf
     // *marker* stays neutral — see nodeStyle.)
@@ -896,7 +910,14 @@ export class ComparisonOperator implements TreeOperator {
    */
   private renderLegend(): void {
     this.legendEl.innerHTML = "";
+    this.renderModeLegend();
+    // Added branches are grey in every mode, so they are keyed in every mode.
+    if (this.addedLabel) {
+      this.legendEl.appendChild(this.swatchRow(ADDED_COLOR, this.addedLabel));
+    }
+  }
 
+  private renderModeLegend(): void {
     if (this.mode === "categories") {
       if (this.categoryTitle) {
         const heading = document.createElement("div");

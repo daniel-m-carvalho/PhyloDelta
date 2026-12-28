@@ -33,6 +33,8 @@ export interface SliceNodes {
   true_leaf_count: number[];
   /** True where this tip stands for a clade that was not expanded. */
   truncated: boolean[];
+  /** True where the server added the node to make the tree binary; absent when it added none. */
+  added?: boolean[] | null;
 }
 
 export interface ComparisonValues {
@@ -89,6 +91,13 @@ export interface TreeSummary {
   n_nodes: number;
   n_leaves: number;
   max_depth: number;
+  /** Three children at the root (unrooted): rooted on the longest branch, one clade added. */
+  resolved_root?: boolean;
+  /** Polytomies resolved at ingest with the uploader's agreement; 0 when none. */
+  polytomies?: number;
+  largest_polytomy?: number;
+  /** Nodes resolving them added: clades not in the source file. */
+  added_nodes?: number;
 }
 
 export interface PairSummary {
@@ -154,6 +163,14 @@ export interface UploadAccepted {
   poll: string;
 }
 
+export interface PolytomyCounts {
+  count: number;
+  /** The most children any of them has. */
+  largest: number;
+  /** Nodes resolving them adds. */
+  added: number;
+}
+
 export interface ComparisonStatus {
   id: string;
   status: "pending" | "running" | "ready" | "failed";
@@ -161,6 +178,11 @@ export interface ComparisonStatus {
   created_at: string;
   finished_at: string | null;
   error: string | null;
+  /**
+   * Set when it failed only because a tree has polytomies, per side that has
+   * them. `api.resolvePolytomies` builds it again with them resolved.
+   */
+  polytomies?: Partial<Record<"left" | "right", PolytomyCounts>> | null;
   ready: boolean;
   /** Metrics the upload asked for — the record of the request, not of the result. */
   metrics?: string[];

@@ -64,6 +64,31 @@ class TreeSummary(BaseModel):
             "This is why fixed-depth chunking was rejected."
         )
     )
+    resolved_root: bool = Field(
+        False,
+        description=(
+            "The source tree had three children at its root -- the unrooted "
+            "form neighbour-joining tools write -- and was made binary by "
+            "joining two of them under a new zero-length branch. That clade is "
+            "not in the source file."
+        ),
+    )
+    polytomies: int = Field(
+        0,
+        description=(
+            "Polytomies resolved at ingest, with the uploader's agreement, by "
+            "pairing each one's children in file order under zero-length "
+            "branches. Differences inside them are arbitrary."
+        ),
+    )
+    largest_polytomy: int = Field(0, description="The most children any of them had.")
+    added_nodes: int = Field(
+        0,
+        description=(
+            "Nodes resolving them added, which are clades not in the source "
+            "file. Slices mark them, and the node added for `resolved_root`, in `added`."
+        ),
+    )
 
 
 class PairSummary(BaseModel):
@@ -301,15 +326,6 @@ class TreeDetail(TreeSummary):
             "numbering, not offsets into the source file."
         ),
     )
-    resolved_root: bool = Field(
-        False,
-        description=(
-            "The source tree had three children at its root -- the unrooted "
-            "form neighbour-joining tools write -- and was made binary by "
-            "joining two of them under a new zero-length branch. That clade is "
-            "not in the source file."
-        ),
-    )
     created: str = ""
 
 
@@ -384,6 +400,13 @@ class SliceNodes(BaseModel):
     label: list[str]
     branch_len: list[float | None] = Field(
         description="null where the source Newick gave no length."
+    )
+    added: list[bool] | None = Field(
+        None,
+        description=(
+            "True where this server added the node to make the tree binary, "
+            "so it is not in the source file. Absent when the tree has none."
+        ),
     )
     true_leaf_count: list[int] = Field(
         description=(
@@ -488,7 +511,10 @@ class ComparisonSummary(BaseModel):
             "full symmetric difference of the rooted clade sets, as DendroPy "
             "and ETE3 report it; `rf_normalised` divides it by the maximum for "
             "these two trees, so 1 means no clade in common. The `rf-treediff` "
-            "metric reports half of `rf`, which is TreeDiff's own convention."
+            "metric reports half of `rf`, which is TreeDiff's own convention. "
+            "`rf_in_files` and `rf_in_files_normalised` are present only when "
+            "nodes were added to make a tree binary: the same distance over the "
+            "clades the two files state, leaving the added ones out."
         )
     )
     shared_leaves: int
@@ -726,6 +752,12 @@ class IsolateJoinReport(BaseModel):
     )
 
 
+class PolytomyCounts(BaseModel):
+    count: int = Field(description="Nodes with more than two children.")
+    largest: int = Field(description="The most children any of them has.")
+    added: int = Field(description="Nodes resolving them adds: k - 2 for each.")
+
+
 class ComparisonStatusResponse(BaseModel):
     """Where an uploaded comparison has got to.
 
@@ -778,6 +810,15 @@ class ComparisonStatusResponse(BaseModel):
     )
     error: str | None = Field(
         None, description="Why it failed. Null unless status is 'failed'."
+    )
+    polytomies: dict[str, PolytomyCounts] | None = Field(
+        None,
+        description=(
+            "Set when it failed only because a tree has polytomies, keyed `left` "
+            "and `right` (a side without any is absent). POST "
+            "`/comparisons/{id}/resolve-polytomies` builds it again with them "
+            "resolved by zero-length branches."
+        ),
     )
     ready: bool = Field(
         description=(

@@ -97,6 +97,7 @@ def record_upload(
     metrics: str = "rf",
     rerooted_from: str | None = None,
     reroot: str | None = None,
+    resolve_polytomies: bool = False,
 ) -> None:
     """Record an accepted bundle: two pending trees and a pending comparison.
 
@@ -137,6 +138,7 @@ def record_upload(
                 metrics=metrics,
                 rerooted_from=rerooted_from,
                 reroot=reroot,
+                resolve_polytomies=resolve_polytomies,
             )
         )
 

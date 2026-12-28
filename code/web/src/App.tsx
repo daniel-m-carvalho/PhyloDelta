@@ -34,6 +34,7 @@ import {
 } from "./comparison/metric";
 import { pairName, treeName } from "./names";
 import { describeKey, unusedTables } from "./upload/isolateReport";
+import { hasAdded, resolutionNotes } from "./comparison/resolution";
 
 declare global {
   interface Window {
@@ -74,6 +75,8 @@ export function App() {
   /** The open comparison's /status: its isolate joins and its re-root relations. */
   const [chosenStatus, setChosenStatus] = useState<ComparisonStatus | null>(null);
   const isolateJoins = chosenStatus?.isolates;
+  // What was added to make either tree binary: said above the trees and in the report.
+  const notes = chosen ? resolutionNotes(chosen, datasets) : [];
   /**
    * A re-root being built. Held here, not in the view: the user stays on
    * the original and keeps using it, and the build outlives anything they open
@@ -638,8 +641,10 @@ export function App() {
           ) : null}
           {/* A table that matched no leaf was not used. Said above the
               trees, not only in a menu: otherwise its side simply has no bars,
-              which looks like a tree without isolate data, not a mistake. */}
-          {unusedTables(isolateJoins).map((line) => (
+              which looks like a tree without isolate data, not a mistake.
+              What was added to make a tree binary is said here too: the grey
+              nodes need a reason next to them. */}
+          {[...notes, ...unusedTables(isolateJoins)].map((line) => (
             <p key={line} className="caution">
               {line}
             </p>
@@ -654,6 +659,8 @@ export function App() {
             }
             onNavigate={(l, r) => setView({ comparison: chosen.id, left: l, right: r })}
             isolateSets={isolateSetsFor(chosen, datasets)}
+            notes={notes}
+            added={{ left: hasAdded(chosen.left, datasets), right: hasAdded(chosen.right, datasets) }}
             names={{
               pair: pairName(chosen, datasets),
               left: treeName(chosen.left, datasets),

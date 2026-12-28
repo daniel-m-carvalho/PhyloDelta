@@ -197,23 +197,49 @@ refuses a worker that has not loaded it (§30.3).
 ### 4.3 The store holds a rooted binary tree
 
 The store's contract to the rest of the backend is a rooted binary tree, `n_nodes == 2·n_leaves − 1`,
-asserted at ingest by `assert_rooted_binary`. Three rules get real files there:
+asserted at ingest by `assert_rooted_binary`. Four rules get real files there:
 
 * **Unary nodes are suppressed.** An internal node with one child is removed and its branch length
   added to its child's; the count is recorded as `suppressed_unary`. A unary node duplicates a
   bipartition (its cluster equals its child's), which miscounts RF and makes TreeDiff abort, and
   wastes a slice entry on a branch point that is not one. Suppression preserves every root-to-leaf
   distance. `vibrio-nj-tree.nwk` is written `(X);`, a root with one child.
-* **A root of degree three is resolved.** That is how rapidNJ and most neighbour-joining tools write
+* **A root of degree three is rooted on its longest branch.** That is how rapidNJ and most neighbour-joining tools write
   an *unrooted* tree. After unary suppression, the child on the **longest branch** stays under the
   root and the other two are joined under a new node with a zero-length branch; recorded as
   `resolved_root` in `meta.json` and `GET /trees/{id}`. Longest rather than first, so the stored tree
   does not depend on which clade the tool wrote first (NaN counts as shortest, ties go to file
   order). Midpoint rooting was rejected because it re-roots the whole tree, where this adds exactly
   one clade and keeps every root-to-leaf distance.
-* **Real polytomies are refused by name.** Four or more children at the root, or any multifurcation
-  below it, would mean choosing among many binary trees. `NotRootedBinary` reaches the user as "The
-  left tree (a.nwk) was not accepted: it is not a binary tree: its root has 4 children …".
+* **Polytomies are resolved once the uploader agrees.** Four or more children at the root, or any
+  multifurcation below it, is a node whose order of splits the method could not decide. An upload
+  that has them fails first, after both trees are read, with the figures per side in `polytomies` on
+  the status and the question in `error`: "The left tree (a.nwk) has 9 polytomies (the largest with
+  12 children). PhyloDelta compares rooted binary trees. We can resolve them with zero-length
+  branches, but differences inside them are then arbitrary, and SPR, MAST and triplet distances will
+  be inflated. The RF shown leaves the added clades out." `POST /comparisons/{id}/resolve-polytomies` (or `resolve_polytomies` on the
+  upload) queues the same comparison again from the bundle a failed job keeps, so nothing is sent
+  twice. Each polytomy's children are paired in file order, round by round, an odd one passing to the
+  next round, under new nodes with zero-length branches (NaN in a tree without lengths): `k − 2`
+  nodes for `k` children, about log₂ k levels deeper, every root-to-leaf distance and the leaf order
+  unchanged. The counts are recorded as `polytomies`, `largest_polytomy` and `added_nodes`. The CLI
+  resolves without asking. A degree-three root is not counted here: it is a rooting, not a polytomy.
+* **What was added is marked.** The node a degree-three root gains and every node a polytomy is
+  resolved into are clades the file never stated. Each is set in an optional `added.u8` column, sent
+  as `added` in a slice and drawn grey (`ADDED_COLOR`), and the gradient leaves it out. The web app
+  says why above the trees and in the exported report, one line per tree. The mark is on the branch
+  above a node, so a re-root moves it with the branch lengths: seen from the new root an invented
+  split can be the complement of a real clade, and the old root's two edges become one branch,
+  invented only if both were. A re-rooted tree is read back already binary, so what the file had is
+  carried from the stored original; on the re-rooted side `resolved_root` is cleared and
+  `added_nodes` counted again from what is drawn.
+* **What was added is not counted as a difference.** `rf` stays the distance between the two binary
+  trees, as TreeDiff computes it. When a tree has added nodes the RF metric also reports
+  `rf_in_files`, over the clades the two files state, and the header shows that one: it is the RF of
+  the trees as written, so it does not change with the order of a polytomy's children. A clade that
+  matches only an added node is not shared. Added nodes score nothing in `order=difference` (§13), or
+  a large polytomy would take the whole budget. SPR, MAST and triplet are computed on the binary
+  trees and have no such correction.
 
 The stored pre-order indices are therefore **this store's canonical form, not offsets into the
 source file**, which is coherent because identity is defined in the store (§3.1).
