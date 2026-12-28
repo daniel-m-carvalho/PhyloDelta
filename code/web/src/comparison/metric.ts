@@ -93,6 +93,22 @@ export function headline(
   to?: number;
 } | null {
   const scalars = summary.summary;
+  if (scalars.rf_in_files !== undefined) {
+    // Nodes were added to make a tree binary. The number shown is the one the
+    // two files have, which how the polytomies were resolved cannot change.
+    return {
+      label: "RF",
+      title:
+        "Robinson-Foulds distance: clades in one tree but not the other, counted in both " +
+        "directions. Clades added to make a tree binary are left out; with them it is " +
+        `${Number(scalars.rf).toLocaleString()}.`,
+      value: Number(scalars.rf_in_files),
+      normalised:
+        scalars.rf_in_files_normalised !== undefined
+          ? Number(scalars.rf_in_files_normalised)
+          : undefined,
+    };
+  }
   if (scalars.rf !== undefined) {
     return {
       label: "RF",

@@ -18,6 +18,7 @@ from phylodelta.trees.normalise import (
     resolve_trifurcating_root,
     suppress_unary,
 )
+from phylodelta.trees.reconcile import restrict_to_leaves
 
 
 def test_nothing_to_do_returns_the_same_object():
@@ -270,3 +271,13 @@ def test_re_rooting_an_unrooted_tree_leaves_nothing_grey():
 def test_the_trifurcating_root_node_is_marked_added():
     arrays, _ = resolve_trifurcating_root(parse_newick("((A:1,B:1):0.5,C:9,(D:1,E:1):2);"))
     assert int(np.count_nonzero(arrays.added)) == 1
+
+
+def test_a_stated_clade_left_with_an_added_child_is_not_added():
+    """Restricted to A, B and D, the file's {A,B,C} and the invented {A,B} are
+    one clade. The file states it, so it is not grey."""
+    arrays, _ = resolve_polytomies(parse_newick("((A,B,C),D);"))
+    assert _added_clades(arrays) == {frozenset("AB")}
+    restricted, _ = suppress_unary(restrict_to_leaves(arrays, {"A", "B", "D"}))
+    _assert_consistent(restricted)
+    assert _added_clades(restricted) == set()

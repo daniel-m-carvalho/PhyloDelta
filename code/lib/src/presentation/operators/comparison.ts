@@ -10,7 +10,7 @@ import {
   type NodeKeyOf,
   keyByClade,
 } from "../data/comparison";
-import { BRANCH_COLOR, isAdded } from "../tree/layout";
+import { ADDED_COLOR, BRANCH_COLOR, isAdded } from "../tree/layout";
 import type { TreeOperator } from "./operator";
 
 /**
@@ -259,6 +259,7 @@ export class ComparisonOperator implements TreeOperator {
   private colorNodes: boolean;
   private leafColor: string;
   private absentLabel?: string;
+  private addedLabel?: string;
   private absentColor?: string;
   private isUnmeasured?: (node: NewickNode) => boolean;
   private unmeasuredColor: string;
@@ -474,6 +475,16 @@ export class ComparisonOperator implements TreeOperator {
     this.unmeasuredLabel = isUnmeasured ? label : undefined;
     this.renderLegend();
     this.refresh();
+  }
+
+  /**
+   * Key the grey of nodes added to make the tree binary, or stop keying it
+   * when given nothing. Only the caller knows whether this tree has any: one
+   * hidden in a wedge is not in what is drawn.
+   */
+  setAddedLabel(label?: string): void {
+    this.addedLabel = label;
+    this.renderLegend();
   }
 
   /** Replace the membership-mode set of differing node keys and re-color. */
@@ -899,7 +910,14 @@ export class ComparisonOperator implements TreeOperator {
    */
   private renderLegend(): void {
     this.legendEl.innerHTML = "";
+    this.renderModeLegend();
+    // Added branches are grey in every mode, so they are keyed in every mode.
+    if (this.addedLabel) {
+      this.legendEl.appendChild(this.swatchRow(ADDED_COLOR, this.addedLabel));
+    }
+  }
 
+  private renderModeLegend(): void {
     if (this.mode === "categories") {
       if (this.categoryTitle) {
         const heading = document.createElement("div");

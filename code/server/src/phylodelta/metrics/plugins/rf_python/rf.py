@@ -62,6 +62,37 @@ def _shared_by_day(
     return int(np.isin(codes, right_codes).sum())
 
 
+def _in_files(
+    left: TreeArrays, right: TreeArrays, correspondence: Correspondence
+) -> dict[str, float | int]:
+    """RF over the clades the two files state, without the nodes added to either.
+
+    Empty when nothing was added, and it would only repeat ``rf``. This is RF
+    of the trees as written, polytomies included, so unlike ``rf`` it does not
+    depend on the order in which a file lists a polytomy's children.
+
+    A clade counts as shared only if **both** files state it: one matching a
+    node invented in the other tree is, in the files, in one tree only.
+    """
+    if not any(side.added is not None and np.any(side.added) for side in (left, right)):
+        return {}
+
+    def stated(arrays: TreeArrays) -> np.ndarray:
+        internal = _internal_mask(arrays)
+        return internal if arrays.added is None else internal & ~np.asarray(arrays.added, dtype=bool)
+
+    stated_left, stated_right = stated(left), stated(right)
+    exact = np.flatnonzero(stated_left & (correspondence.left.similarity == 1.0))
+    shared = int(stated_right[correspondence.left.corresponds[exact]].sum())
+    total = int(stated_left.sum()) + int(stated_right.sum())
+    distance = total - 2 * shared
+    # As for `rf`: the two roots are shared by construction, so not counted.
+    return {
+        "rf_in_files": distance,
+        "rf_in_files_normalised": distance / max(total - 2, 1),
+    }
+
+
 def compute(
     left: TreeArrays, right: TreeArrays, correspondence: Correspondence
 ) -> MetricResult:
@@ -133,6 +164,7 @@ def compute(
             "clusters_left": internal_left,
             "clusters_right": internal_right,
             "n_leaves": left.n_leaves,
+            **_in_files(left, right, correspondence),
         },
         left=MetricSide(columns={"exact": left_exact}),
         right=MetricSide(columns={"exact": right_exact}),

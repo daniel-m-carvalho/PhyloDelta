@@ -133,7 +133,8 @@ def get_pair(pair_id: str, metric: str) -> PairReader:
 
 
 def divergence_priority_for(
-    pair_id: str, side: str, parent, source: tuple[str, object] | None = None
+    pair_id: str, side: str, parent, source: tuple[str, object] | None = None,
+    added: np.ndarray | None = None,
 ) -> np.ndarray:
     """Cached ``order=difference`` priority for one side of a pair.
 
@@ -142,7 +143,8 @@ def divergence_priority_for(
     between them does not invalidate it and a metric with no per-node columns
     still supports the navigation. A metric's own correspondence ranks by its
     own similarity: "most different first" then means what that metric
-    calls different. ``source`` is what `correspondence_for` returned.
+    calls different. ``source`` is what `correspondence_for` returned, and
+    ``added`` the tree's `TreeReader.added`, which is not ranked.
     """
 
     name, reader = source if source is not None else ("jaccard", None)
@@ -154,7 +156,7 @@ def divergence_priority_for(
 
     reader = reader if reader is not None else get_correspondence(pair_id)
     similarity = np.asarray(reader.column(side, "similarity"))
-    value = divergence_priority(similarity, parent)
+    value = divergence_priority(similarity, parent, added)
     with _lock:
         return _priorities.setdefault(key, value)
 

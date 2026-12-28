@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DatasetsResponse, PairSummary, TreeSummary } from "../api/types";
-import { resolutionNotes } from "./resolution";
+import { hasAdded, resolutionNotes } from "./resolution";
 
 const tree = (id: string, extra: Partial<TreeSummary> = {}): TreeSummary => ({
   id, display_name: id, species: "", method: "", n_nodes: 3, n_leaves: 2, max_depth: 1, ...extra,
@@ -25,6 +25,24 @@ describe("resolutionNotes", () => {
     expect(resolutionNotes(pair, datasets)).toEqual([
       "mario: 9 polytomies resolved arbitrarily (31 nodes added, grey); differences inside them have no meaning.",
       "nj: the file is unrooted (three children at its root); PhyloDelta rooted it on the longest branch, adding one clade not in the file (grey).",
+    ]);
+  });
+});
+
+describe("hasAdded", () => {
+  it("is true for a resolved polytomy or root, and false once a re-root left none", () => {
+    const datasets = {
+      trees: [
+        tree("a", { polytomies: 2, added_nodes: 3 }),
+        tree("b", { resolved_root: true }),
+        tree("c", { polytomies: 1, added_nodes: 0 }),
+        tree("d"),
+      ],
+      pairs: [],
+      isolates: [],
+    } as DatasetsResponse;
+    expect(["a", "b", "c", "d", "gone"].map((id) => hasAdded(id, datasets))).toEqual([
+      true, true, false, false, false,
     ]);
   });
 });

@@ -122,6 +122,15 @@ def suppress_unary_with_map(arrays: TreeArrays) -> tuple[TreeArrays, int, np.nda
     for i in range(1, new_n):
         new_depth[i] = new_depth[new_parent[i]] + 1
 
+    # A suppressed node has its child's clade, so the clade is invented only
+    # if every node of the chain was: one the file states is enough.
+    added = _added_or_none(arrays)
+    if added is not None:
+        added = added.copy()
+        for i in range(1, n):
+            if not keep[parent[i]]:
+                added[i] &= added[parent[i]]
+
     result = TreeArrays(
         parent=new_parent,
         subtree_end=new_end.astype(np.uint32),
@@ -129,7 +138,7 @@ def suppress_unary_with_map(arrays: TreeArrays) -> tuple[TreeArrays, int, np.nda
         leaf_count=np.asarray(arrays.leaf_count)[kept_idx].astype(np.uint32),
         branch_len=new_branch[kept_idx].astype(np.float32),
         labels=[arrays.labels[i] for i in kept_idx],
-        added=None if arrays.added is None else np.asarray(arrays.added)[kept_idx],
+        added=None if added is None else added[kept_idx],
     )
     return result, removed, kept_idx.astype(np.int64)
 

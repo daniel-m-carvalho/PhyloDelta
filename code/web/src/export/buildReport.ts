@@ -41,6 +41,7 @@ export interface ReportInput {
   absent?: { label: string; color: string };
   /** Set when small clades were drawn grey, their value saying nothing. */
   unmeasured?: { label: string; color: string };
+  added?: { label: string; color: string };
   /** Set when the leaves were painted by moved leaves instead. */
   leafCategories?: { description: string; swatches: { label: string; color: string }[] } | null;
   /** What was added to make a tree binary: the grey branches, explained. */
@@ -75,6 +76,7 @@ export function toReportInput(input: ReportInput): ComparisonReportInput {
       gradientLabels: input.gradientLabels,
       absent: input.absent,
       unmeasured: input.unmeasured,
+      added: input.added,
       leafCategories: input.leafCategories ?? null,
     },
     footnotes: [

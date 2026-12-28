@@ -122,6 +122,7 @@ def restrict_to_leaves_with_map(
         leaf_count=new_leaf_count,
         branch_len=np.asarray(arrays.branch_len)[kept].astype(np.float32),
         labels=[arrays.labels[i] for i in kept],
+        added=None if arrays.added is None else np.asarray(arrays.added)[kept],
     ), kept.astype(np.int64)
 
 

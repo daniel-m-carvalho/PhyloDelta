@@ -6,6 +6,15 @@
 import type { DatasetsResponse, PairSummary } from "../api/types";
 import { treeName } from "../names";
 
+/** The legend's name for the grey of added branches. */
+export const ADDED_LABEL = "Added to make the tree binary";
+
+/** Whether a tree has nodes its file does not: a re-root can leave none. */
+export function hasAdded(id: string, datasets: DatasetsResponse | null): boolean {
+  const tree = datasets?.trees.find((candidate) => candidate.id === id);
+  return Boolean(tree?.resolved_root || tree?.added_nodes);
+}
+
 export function resolutionNotes(pair: PairSummary, datasets: DatasetsResponse | null): string[] {
   return [pair.left, pair.right].flatMap((id) => {
     const tree = datasets?.trees.find((candidate) => candidate.id === id);

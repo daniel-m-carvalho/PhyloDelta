@@ -6,6 +6,8 @@ distance.
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pytest
 
@@ -13,6 +15,11 @@ from phylodelta.metrics import registry
 from phylodelta.metrics.plugins.rf_python.rf import compute
 from phylodelta.trees.correspondence import compute_correspondence
 from phylodelta.trees.newick import parse_newick
+from phylodelta.trees.normalise import (
+    resolve_polytomies,
+    resolve_trifurcating_root,
+    suppress_unary,
+)
 from phylodelta.trees.reconcile import reconcile
 from phylodelta.trees.store import read_tree
 
@@ -218,3 +225,75 @@ def test_cross_species_comparison_runs_and_reports_what_it_matched(real_store):
     # Two unrelated trees land very close to the ratio's maximum of 1.
     assert r.summary["shared_clusters"] < 10
     assert r.summary["rf_normalised"] > 0.99
+
+
+# --- without the clades added to make a tree binary -------------------------
+
+def _random_newick(leaves, rng):
+    """A random tree with polytomies, as nested Newick text."""
+    nodes = list(leaves)
+    rng.shuffle(nodes)
+    while len(nodes) > 1:
+        k = min(len(nodes), int(rng.choice([2, 2, 3, 5])))
+        joined = "(" + ",".join(nodes[:k]) + ")"
+        nodes = [*nodes[k:], joined]
+        rng.shuffle(nodes)
+    return nodes[0] + ";"
+
+
+def _stated_clades(newick, shared):
+    """The clades of a file over the shared leaves, read from its text alone."""
+    found, open_at, leaves = set(), [], []
+    for token in re.findall(r"[(),;]|[^(),;]+", newick):
+        if token == "(":
+            open_at.append(len(leaves))
+        elif token == ")":
+            clade = frozenset(leaves[open_at.pop():]) & shared
+            if len(clade) > 1:
+                found.add(clade)
+        elif token not in ",;":
+            leaves.append(token)
+    return found
+
+
+def _ingested(newick):
+    arrays, _ = resolve_trifurcating_root(suppress_unary(parse_newick(newick))[0])
+    return resolve_polytomies(arrays)[0]
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_rf_in_files_is_the_rf_of_the_trees_as_written(seed):
+    """Against a count that never sees an added node: the clade sets of the
+    two texts. The leaf sets differ, so restriction is covered as well."""
+    rng = np.random.default_rng(seed)
+    names = [f"t{i}" for i in range(24)]
+    texts = [_random_newick(names[:21], rng), _random_newick(names[3:], rng)]
+    shared = frozenset(names[3:21])
+    left, right, _ = reconcile(*(_ingested(t) for t in texts))
+    summary = rf(left, right).summary
+
+    a, b = (_stated_clades(t, shared) for t in texts)
+    # Absent when nothing added is left; `rf` is then the same count.
+    assert summary.get("rf_in_files", summary["rf"]) == len(a ^ b)
+    assert summary.get("rf_in_files_normalised", summary["rf_normalised"]) == pytest.approx(
+        len(a ^ b) / (len(a) + len(b) - 2)
+    )
+
+
+def test_rf_in_files_does_not_depend_on_the_order_children_are_written():
+    other = parse_newick("(((A,B),(C,D)),((E,F),G));")
+    one = rf(_ingested("((A,B,C,D),(E,F,G));"), other).summary
+    two = rf(_ingested("((A,C,B,D),(G,E,F));"), other).summary
+    assert one["rf"] != two["rf"]
+    assert one["rf_in_files"] == two["rf_in_files"] == 3
+
+
+def test_rf_in_files_is_absent_when_nothing_was_added():
+    a, b = parse_newick("((A,B),(C,D));"), parse_newick("((A,C),(B,D));")
+    assert "rf_in_files" not in rf(a, b).summary
+
+
+def test_a_clade_matching_only_an_added_one_is_not_shared():
+    """{A,B} is stated on the right and invented on the left."""
+    summary = rf(_ingested("((A,B,C),D);"), parse_newick("(((A,B),C),D);")).summary
+    assert (summary["rf"], summary["rf_in_files"]) == (0, 1)

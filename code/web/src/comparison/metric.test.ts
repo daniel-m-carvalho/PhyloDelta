@@ -39,6 +39,14 @@ describe("headline", () => {
     });
   });
 
+  it("shows RF without the added clades where some were added, and says what it is with them", () => {
+    const top = headline(
+      summary({ rf: 352, rf_normalised: 0.669, rf_in_files: 302, rf_in_files_normalised: 0.64 }),
+    );
+    expect(top).toMatchObject({ label: "RF", value: 302, normalised: 0.64 });
+    expect(top?.title).toContain("with them it is 352");
+  });
+
   it("shows the triplet distance for a triplet comparison", () => {
     expect(headline(summary({ triplet: 40 }))).toMatchObject({ label: "Triplet", value: 40 });
   });

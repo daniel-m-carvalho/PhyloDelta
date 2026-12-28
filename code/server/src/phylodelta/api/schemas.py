@@ -511,7 +511,10 @@ class ComparisonSummary(BaseModel):
             "full symmetric difference of the rooted clade sets, as DendroPy "
             "and ETE3 report it; `rf_normalised` divides it by the maximum for "
             "these two trees, so 1 means no clade in common. The `rf-treediff` "
-            "metric reports half of `rf`, which is TreeDiff's own convention."
+            "metric reports half of `rf`, which is TreeDiff's own convention. "
+            "`rf_in_files` and `rf_in_files_normalised` are present only when "
+            "nodes were added to make a tree binary: the same distance over the "
+            "clades the two files state, leaving the added ones out."
         )
     )
     shared_leaves: int

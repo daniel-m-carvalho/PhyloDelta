@@ -268,6 +268,24 @@ describe("ComparisonOperator — legend labels", () => {
   });
 });
 
+describe("ComparisonOperator — the key to added branches", () => {
+  const text = (h: ReturnType<typeof makeHarness>) => h.viewer.getContainer().textContent ?? "";
+
+  it("is there only when asked for, and in every mode", () => {
+    const h = makeHarness(namedTree());
+    const cmp = new ComparisonOperator({ enabled: true });
+    cmp.attach(h.viewer);
+    h.render();
+    expect(text(h)).not.toContain("Added");
+    cmp.setAddedLabel("Added to make the tree binary");
+    expect(text(h)).toContain("Added to make the tree binary");
+    cmp.setMode("categories");
+    expect(text(h)).toContain("Added to make the tree binary");
+    cmp.setAddedLabel(undefined);
+    expect(text(h)).not.toContain("Added");
+  });
+});
+
 describe("ComparisonOperator — categories mode", () => {
   const KEPT = { color: "#0000ff", label: "Kept" };
   const MOVED = { color: "#ffff00", label: "Moved" };
