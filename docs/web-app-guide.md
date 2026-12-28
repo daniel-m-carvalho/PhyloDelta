@@ -53,6 +53,14 @@ the page and come back: the comparison appears in your list when it is done. If 
 metrics could not be computed, the panel says which and why; the rest of the comparison is still
 usable.
 
+PhyloDelta compares rooted binary trees. If either file has a **polytomy** (a node with more than
+two children), the panel stops and says how many each tree has and the largest, then asks **Do you
+want to continue?** **Resolve and continue** resolves each polytomy with zero-length branches and
+computes the comparison without uploading the files again. **Cancel** closes the question, and the comparison is not computed. The nodes added
+are drawn dark grey, and differences inside a resolved polytomy have no meaning
+([Reading a comparison](reading-a-comparison.md#colours)). A file whose root has three children is
+the unrooted form, and it is rooted on its longest branch without asking. That node is grey too.
+
 ## 2. Open a comparison
 
 [![Opening a comparison](videos/02-open-comparison.webp)](videos/02-open-comparison.mp4)
