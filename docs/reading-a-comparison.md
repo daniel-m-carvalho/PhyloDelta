@@ -52,6 +52,7 @@ The colour legend sits at the bottom left of each panel.
 | **Blue → cyan → green → yellow** | **Increasingly diverged**: the most similar clade in the other tree shares a smaller part of the leaves. Yellow is the least similar. |
 | **Red** branch | **Not in the other tree**: a leaf present in only this tree, so it has no counterpart to compare with. |
 | **Grey** branch | **Nothing to measure**: a single leaf always matches itself, so its score would be blue whatever the trees do. Grey says the colour has nothing to tell, rather than claim they agree. Under Triplet, clades of two leaves are grey too: they hold no group of three. |
+| **Dark grey** branch, keyed **Added to make the tree binary** | **Not in the file**: PhyloDelta added this node to make the tree binary, either to resolve a polytomy or to root a file whose root has three children. It carries no value. A line above the trees names each tree that has such nodes and how many, and differences inside a resolved polytomy have no meaning. Robinson-Foulds leaves these clades out of the RF in the top bar. Robinson-Foulds (TreeDiff), SPR, MAST and Triplet count them. |
 | **Black** | No comparison colour on the branches: the trees are coloured by **Nothing** or by a leaf colouring such as MAST's **Kept or moved** (**View options → Colour the trees by**), or the colour has been moved to the triangles (**Colour the divergence on: Clades**). |
 
 How the colour is computed: for each clade, PhyloDelta finds the clade in the other tree that shares
