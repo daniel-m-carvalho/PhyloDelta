@@ -73,7 +73,7 @@ cd code && npm install && npm start
 | `code/web/` | The web app: React + Vite. |
 | `code/lib/` | `phylo-tree-viewer`, the rendering library the web app is built on (Sigma.js, WebGL). Backend-agnostic: it never fetches. |
 | `code/bench/` | The benchmark harness and its results (`results/TABLES.md`). |
-| `datasets/` | The demo trees (Newick) and isolate data (EnteroBase exports). |
+| `datasets/` | The demo trees (Newick) and isolate data (EnteroBase exports), plus `pyogenes_emm1/`: a *Streptococcus pyogenes* emm1 pair to upload (see its README). |
 | `deploy/` | Notes for running it on a server. |
 | `docs/` | The guides above and the design record. |
 
