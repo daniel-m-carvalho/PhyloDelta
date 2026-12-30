@@ -762,7 +762,7 @@ export function ComparisonView({
    * now be drawn as part of a wedge; the slice says which (`markAt`,
    * `exact: false`). Every new slice re-places the mark on whatever stands for
    * the leaf, steadily lit (`flash: false`), and the chip switches to "Found
-   * inside … (in this clade)" and back as the view moves.
+   * inside … (in this subtree)" and back as the view moves.
    *
    * After the slice, not with it: the keys the highlight matches on are minted
    * by the library during layout, so nothing can be pointed at until the new
@@ -1392,13 +1392,13 @@ export function Side({
               <em
                 className="found-approx"
                 title={
-                  "This clade is too large to draw at the current detail, so " +
-                  "the mark is on the clade holding the leaf rather than on " +
+                  "This subtree is too large to draw at the current detail, so " +
+                  "the mark is on the wedge holding the leaf rather than on " +
                   "the leaf. Expand it, or raise the detail, to reach the leaf."
                 }
               >
                 {" "}
-                (in this clade)
+                (in this subtree)
               </em>
             )}
             <button

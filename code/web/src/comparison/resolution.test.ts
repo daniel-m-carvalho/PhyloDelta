@@ -24,7 +24,7 @@ describe("resolutionNotes", () => {
     } as DatasetsResponse;
     expect(resolutionNotes(pair, datasets)).toEqual([
       "mario: 9 polytomies resolved arbitrarily (31 nodes added, grey); differences inside them have no meaning.",
-      "nj: the file is unrooted (three children at its root); PhyloDelta rooted it on the longest branch, adding one clade not in the file (grey).",
+      "nj: the file is unrooted (three children at its root); PhyloDelta rooted it on the longest branch, adding one branch not in the file (grey).",
     ]);
   });
 });

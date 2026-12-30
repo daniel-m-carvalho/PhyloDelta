@@ -77,16 +77,16 @@ def tree_ancestor(
     there. Without this, "find this leaf in the other tree" would root a panel
     at a single tip.
 
-    There is deliberately **no ceiling**: on ladder-shaped clades the smallest
+    There is deliberately **no ceiling**: on ladder-shaped subtrees the smallest
     ancestor meeting the floor can be a large part of the tree, but stopping
-    early leaves jumps on clades too small to show where the leaf sits. Keeping
+    early leaves jumps on subtrees too small to show where the leaf sits. Keeping
     the target drawn is `keep`'s job on the slice, so the climb is free to go
     as wide as the floor requires.
 
     **`keep` holds at any subtree size, not at any budget.** It works by sending
     the branch that contains the node first, which costs nothing while there is
     budget left to send — but the per-child allotment still has to reach 2 for a
-    clade to be expanded rather than drawn as a wedge, and down a deep path from
+    subtree to be expanded rather than drawn as a wedge, and down a deep path from
     a distant root it does not. Within the ancestor this endpoint picks it is
     reliable; across the whole tree it is best-effort.
 

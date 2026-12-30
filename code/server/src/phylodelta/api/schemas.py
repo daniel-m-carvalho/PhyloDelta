@@ -69,7 +69,7 @@ class TreeSummary(BaseModel):
         description=(
             "The source tree had three children at its root -- the unrooted "
             "form neighbour-joining tools write -- and was made binary by "
-            "joining two of them under a new zero-length branch. That clade is "
+            "joining two of them under a new zero-length branch. That branch is "
             "not in the source file."
         ),
     )
@@ -85,7 +85,7 @@ class TreeSummary(BaseModel):
     added_nodes: int = Field(
         0,
         description=(
-            "Nodes resolving them added, which are clades not in the source "
+            "Nodes resolving them added, which are branches not in the source "
             "file. Slices mark them, and the node added for `resolved_root`, in `added`."
         ),
     )
@@ -223,7 +223,7 @@ class PresentationDescription(BaseModel):
             "`gradient`: each branch by the comparison's `similarity`. "
             "`categories`: each leaf by `columns`, disjoint counts that are 0 or 1 at a "
             "leaf — `categories[0]` names a leaf in none, `categories[i]` one in "
-            "`columns[i-1]` — and a collapsed clade by how many of its leaves are in each."
+            "`columns[i-1]` — and a wedge by how many of its leaves are in each."
         )
     )
     description: str = ""
@@ -234,7 +234,7 @@ class PresentationDescription(BaseModel):
     min_leaves: int = Field(
         1,
         description=(
-            "`gradient` only: a clade of fewer leaves has nothing to score — a leaf "
+            "`gradient` only: a branch with fewer leaves below it has nothing to score — a leaf "
             "always matches itself — and is drawn as such, not on the ramp."
         ),
     )
@@ -417,7 +417,7 @@ class SliceNodes(BaseModel):
     )
     truncated: list[bool] = Field(
         description=(
-            "True where this tip stands for a clade that was not expanded. "
+            "True where this tip stands for a subtree that was not expanded. "
             "Its true_leaf_count is how many leaves it represents, and it is "
             "the node to request next to expand it."
         )
@@ -428,7 +428,7 @@ class KeptNode(BaseModel):
     """What became of the node `?keep=` asked to have drawn.
 
     `keep` is best-effort. It sends the branch containing the node first, which
-    costs nothing while budget remains, but a clade still needs an allotment of
+    costs nothing while budget remains, but a subtree still needs an allotment of
     two to be expanded rather than drawn as a wedge, and down a deep path from a
     distant root it does not get one.
 
@@ -455,13 +455,13 @@ class KeptNode(BaseModel):
         description=(
             "The label of the node asked for, not of `node`. Where it was not "
             "drawn the slice has no other record of its name, and a client "
-            "saying \"found inside this clade\" needs to say found *what*."
+            "saying \"found inside this subtree\" needs to say found *what*."
         )
     )
 
 
 class TreeSlice(BaseModel):
-    """A subtree reduced to a leaf budget, largest clades first."""
+    """A subtree reduced to a leaf budget, largest subtrees first."""
 
     tree: str
     root: int = Field(description="Stored node id this slice is rooted at.")
@@ -508,13 +508,13 @@ class ComparisonSummary(BaseModel):
         description=(
             "Metric-specific scalars, e.g. rf, rf_normalised, shared_clusters. "
             "Free-form because metrics differ; render generically. `rf` is the "
-            "full symmetric difference of the rooted clade sets, as DendroPy "
+            "full symmetric difference of the rooted branch sets, as DendroPy "
             "and ETE3 report it; `rf_normalised` divides it by the maximum for "
-            "these two trees, so 1 means no clade in common. The `rf-treediff` "
+            "these two trees, so 1 means no branch in common. The `rf-treediff` "
             "metric reports half of `rf`, which is TreeDiff's own convention. "
             "`rf_in_files` and `rf_in_files_normalised` are present only when "
             "nodes were added to make a tree binary: the same distance over the "
-            "clades the two files state, leaving the added ones out."
+            "branches the two files state, leaving the added ones out."
         )
     )
     shared_leaves: int
@@ -573,7 +573,7 @@ class ComparisonValues(BaseModel):
         "jaccard",
         description=(
             "Which correspondence `similarity` and `corresponds` come from: "
-            "`jaccard`, the pair's shared best-corresponding-clade search, or the "
+            "`jaccard`, the pair's shared best-corresponding-node search, or the "
             "name of the metric whose own correspondence was asked for with "
             "`correspondence=metric` (GET /api/metrics says which metrics have one)."
         ),
@@ -582,7 +582,7 @@ class ComparisonValues(BaseModel):
         description=(
             "How alike this node is to its counterpart in the other tree, 0..1, "
             "as the correspondence named in `correspondence` measures it. For "
-            "`jaccard`, the overlap with the best corresponding clade. "
+            "`jaccard`, the overlap with the best corresponding node. "
             "null where the node has no counterpart — it exists only in this "
             "tree, or was excluded when the leaf sets were reconciled. "
             "Drives the branch colour gradient."
@@ -598,9 +598,9 @@ class ComparisonValues(BaseModel):
     exact: list[bool] = Field(
         default_factory=list,
         description=(
-            "Robinson-Foulds' verdict: is this clade present in the other tree "
+            "Robinson-Foulds' verdict: is this branch present in the other tree "
             "identically? Empty for a metric that does not define one. It is "
-            "binary by nature and saturates on large clades, so it suits a "
+            "binary by nature and saturates on large ones, so it suits a "
             "filter or overlay rather than a colour scale — use `similarity` "
             "for that."
         ),

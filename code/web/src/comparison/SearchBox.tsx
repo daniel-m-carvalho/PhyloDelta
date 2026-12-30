@@ -199,7 +199,7 @@ function kindOf(row: SearchRow) {
   if (!clade && !repeated) return null;
   return (
     <span className="search-kind">
-      {clade ? ` · clade of ${clade.leaves.toLocaleString()} leaves` : null}
+      {clade ? ` · subtree of ${clade.leaves.toLocaleString()} leaves` : null}
       {repeated ? " · on more than one node; the first is shown" : null}
     </span>
   );

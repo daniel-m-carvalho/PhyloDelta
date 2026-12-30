@@ -7,7 +7,7 @@
   "requires": [
     "${native}/TreeDiff/trip_sht_nodes"
   ],
-  "description": "Number of leaf triples resolved differently by the two trees. Finer-grained than Robinson-Foulds, which judges a whole clade present or absent; a triple disagreement is a smaller unit than a clade, so this does not saturate on large clades the way RF does. Computed by TreeDiff's trip_sht program, run as a separate process, in a copy that also writes how many triples each node decides alike, so every clade can be coloured by the share of its own triples the two trees resolve the same way. TreeDiff was released with Branco, Vaz & Francisco (2024), but that paper covers Robinson-Foulds only; no publication describes its triplet programs.",
+  "description": "Number of leaf triples resolved differently by the two trees. Finer-grained than Robinson-Foulds, which judges a whole branch present or absent; a triple disagreement is a smaller unit than a branch, so this does not saturate on large ones the way RF does. Computed by TreeDiff's trip_sht program, run as a separate process, in a copy that also writes how many triples each node decides alike, so every branch can be coloured by the share of the triples below it the two trees resolve the same way. TreeDiff was released with Branco, Vaz & Francisco (2024), but that paper covers Robinson-Foulds only; no publication describes its triplet programs.",
   "reference": {
     "citation": "TreeDiff (trip_sht), with a PhyloDelta patch that writes its per-node counts. Open-source C++ tool; its triplet programs are not described in a publication.",
     "url": "https://github.com/pedroparedesbranco/TreeDiff"
@@ -19,7 +19,7 @@
       "label": "Triplets grouped alike",
       "kind": "gradient",
       "legend": ["All alike", "None alike"],
-      "description": "Branches: blue where every three leaves inside the clade are grouped the same way in both trees, yellow where none are, grey where the clade has fewer than three leaves",
+      "description": "Branches: blue where every three leaves below the branch are grouped the same way in both trees, yellow where none are, grey where there are fewer than three",
       "min_leaves": 3
     }
   ],
@@ -51,17 +51,17 @@
         "name": "similarity",
         "dtype": "float32",
         "semantics": "ratio",
-        "label": "Share of the clade's triples grouped alike",
+        "label": "Share of the triples below this branch grouped alike",
         "render": "gradient",
-        "description": "1 - D/C(leaves, 3), where D is the triplet distance between the two trees restricted to the clade's leaves; 1 for a clade of fewer than three leaves."
+        "description": "1 - D/C(leaves, 3), where D is the triplet distance between the two trees restricted to the leaves below this branch; 1 for fewer than three leaves."
       },
       {
         "name": "corresponds",
         "dtype": "uint32",
         "semantics": "index",
-        "label": "The smallest clade of the other tree holding this clade's leaves",
+        "label": "The smallest subtree of the other tree holding these leaves",
         "render": "link",
-        "description": "Where all of the clade's triples are decided in the other tree. A leaf is linked to itself."
+        "description": "Where all of the triples below this branch are decided in the other tree. A leaf is linked to itself."
       }
     ]
   }

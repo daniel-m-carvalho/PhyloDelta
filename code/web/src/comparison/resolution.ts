@@ -24,7 +24,7 @@ export function resolutionNotes(pair: PairSummary, datasets: DatasetsResponse | 
     if (tree.resolved_root) {
       notes.push(
         `${name}: the file is unrooted (three children at its root); PhyloDelta rooted it ` +
-          "on the longest branch, adding one clade not in the file (grey).",
+          "on the longest branch, adding one branch not in the file (grey).",
       );
     }
     if (tree.polytomies) {

@@ -125,7 +125,7 @@ export function buildComparisonReport(input: ComparisonReportInput): Report {
       body: [
         // Said plainly, because a reader cannot tell it from the picture:
         // these are summaries, and a triangle is a clade never opened.
-        "Each panel shows a summary of its tree, not the whole of it. A triangle is a clade that was not expanded, sized by how many leaves it stands for.",
+        "Each panel shows a summary of its tree, not the whole of it. A triangle is a subtree that was not expanded, sized by how many leaves it stands for.",
       ],
       images,
     });
@@ -206,11 +206,11 @@ function viewSetup(view: ComparisonView): Report["sections"][number] {
   } else if (view.gradient) {
     body.push(
       view.gradientOn === "clades"
-        ? "Each collapsed clade's wedge is coloured by how much the two trees disagree at that clade. Branch colour carries no meaning here."
-        : "Branches are coloured by how much the two trees disagree at the clade they lead into.",
+        ? "Each wedge is coloured by how much the two trees disagree at the subtree it stands for. Branch colour carries no meaning here."
+        : "Branches are coloured by how much the two trees disagree at the subtree they lead into.",
     );
     const [low, high] = view.gradientLabels ?? [
-      "Identical — the same clade in both trees",
+      "Identical — the same group of leaves in both trees",
       "Diverged — shares few leaves with its best match",
     ];
     swatches.push(
@@ -227,7 +227,7 @@ function viewSetup(view: ComparisonView): Report["sections"][number] {
     }
     if (view.unmeasured) {
       body.push(
-        "Grey branches have a value that says nothing: the clade is too small " +
+        "Grey branches have a value that says nothing: the subtree is too small " +
           "for the metric to measure anything in it, so it is not drawn as agreement.",
       );
       swatches.push({ label: view.unmeasured.label, color: view.unmeasured.color });

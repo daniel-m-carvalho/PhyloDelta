@@ -77,10 +77,10 @@ navigated and the view options. Bookmark it, refresh, or send it to someone, and
 [![Navigating a tree](videos/03-navigate.webp)](videos/03-navigate.mp4)
 
 A tree too large to draw whole is shown as a summary: groups of leaves are drawn as **triangles**
-(collapsed clades). A triangle's height is in proportion to the leaves it holds, measured against
-the largest triangle on screen, which is always full height, so the same clade can look smaller
+(wedges). A triangle's height is in proportion to the leaves it holds, measured against
+the largest triangle on screen, which is always full height, so the same subtree can look smaller
 beside a bigger one. Hover over a triangle for its exact number of leaves. **View options → Wedge
-size → Logarithmic** draws the heights by log₂ of the count instead, so small clades stay visible.
+size → Logarithmic** draws the heights by log₂ of the count instead, so small subtrees stay visible.
 Which groups are opened first is the **Navigation order** option: the largest, or the ones the two trees
 disagree on most. You go deeper by opening them.
 
@@ -88,8 +88,8 @@ disagree on most. You go deeper by opening them.
   already drawn. Once a panel is zoomed or moved, a small **fit** button (four corners) appears in
   its outer top corner, top-left on the left panel and top-right on the right. Click it to put that
   tree back to fit its panel.
-- **Open a clade:** right-click a triangle, then **Expand this clade**. The panel then shows that
-  clade alone, in more detail. On any other internal point, the same menu offers **Focus this
+- **Open a wedge:** right-click a triangle, then **Expand this wedge**. The panel then shows that
+  subtree alone, in more detail. On any other internal point, the same menu offers **Focus this
   subtree**.
 - **Go back:** right-click empty space, then **Go back** (one level out), or **Reset to the whole
   tree**.
@@ -128,7 +128,7 @@ Right-click a leaf in one panel, then **Find this leaf in the other tree**. The 
 the same leaf, shown with enough of its surroundings to read, and marks it. The header names it:
 
 - **Found: 1203**, the leaf itself is drawn and marked.
-- **Found inside: 1203 (in this clade)**, the leaf is inside a triangle too large to open at this
+- **Found inside: 1203 (in this subtree)**, the leaf is inside a triangle too large to open at this
   level of detail. The triangle that holds it is marked; open it to reach the leaf.
 - **Found: 1203 (outside this view)**, you have moved to a part of the tree that does not contain
   it. Go back to see it again.
@@ -143,21 +143,21 @@ The mark stays until you clear it with **×** on the chip, or **Esc**.
 
 | Option | What it does |
 |---|---|
-| **Colour the trees by** | Only the colourings the comparison's metric offers, one at a time, plus **Nothing** (the trees in black). Robinson-Foulds: **Divergence**, how much each clade disagrees, on the branches. Triplet: **Triplets grouped alike**, the share of each clade's groups of three leaves that both trees arrange the same way. MAST: **Share of each clade kept**, on the branches, or **Kept or moved**, on the leaves ([below](#moved-leaves)). SPR: **How intact each clade is**, on the branches, or **Largest block, moved together or moved alone**, on the leaves. A grey branch has nothing to measure (a single leaf, or under Triplet a clade of two). See [Reading a comparison](reading-a-comparison.md). |
-| **Colour the divergence on: Branches / Clades** | With a colouring on the branches: put the colour on the branches, or on the collapsed triangles. |
+| **Colour the trees by** | Only the colourings the comparison's metric offers, one at a time, plus **Nothing** (the trees in black). Robinson-Foulds: **Divergence**, how much each branch disagrees, on the branches. Triplet: **Triplets grouped alike**, the share of the groups of three leaves below each branch that both trees arrange the same way. MAST: **Share of each clade kept**, on the branches, or **Kept or moved**, on the leaves ([below](#moved-leaves)). SPR: **How intact each subtree is**, on the branches, or **Largest block, moved together or moved alone**, on the leaves. A grey branch has nothing to measure (a single leaf, or under Triplet a branch with two leaves below it). See [Reading a comparison](reading-a-comparison.md). |
+| **Colour the divergence on: Branches / Wedges** | With a colouring on the branches: put the colour on the branches, or on the collapsed triangles. |
 | **Isolate data** | A bar on each leaf counting its isolates ([section 7](#7-isolate-data)). |
-| **Clade sizes** | Label every triangle with its number of leaves. |
+| **Wedge sizes** | Label every triangle with its number of leaves. |
 | **Branch lengths** | Write each branch's length beside it, where there is room. Zoom in to see more. |
 | **Tree layout: Cladogram / Phylogram** | Cladogram: positions by depth, to read the shape. Phylogram: positions by branch length, to read distance. |
 | **Branch length scale: Linear / Logarithmic** | Phylogram only. Logarithmic draws each branch as log(1 + length), so a few very long branches no longer squash the rest. Labels still show the real length. |
-| **Navigation order: Largest clades first / Most different first** | Where the detail goes. Largest first opens the biggest clades. Most different first opens the clades the two trees disagree on most, so a divergent clade the other order leaves folded is drawn. Fetches the trees again. |
+| **Navigation order: Largest subtrees first / Most different first** | Where the detail goes. Largest first opens the biggest subtrees. Most different first opens the subtrees the two trees disagree on most, so a divergent subtree the other order leaves folded is drawn. Fetches the trees again. |
 | **Wedge size: Proportional / Logarithmic** | How a triangle's height follows its leaves: in proportion, against the largest triangle on screen, or by log₂ of the count. Only the drawing changes. |
-| **Tree order: Order to match the other tree** | Puts each node's children in the order of their counterparts in the other tree, so shared clades line up across the two panels. The left tree is then drawn in its file's order. Only the drawing changes: no clade or value moves. |
+| **Tree order: Order to match the other tree** | Puts each node's children in the order of their counterparts in the other tree, so shared subtrees line up across the two panels. The left tree is then drawn in its file's order. Only the drawing changes: no clade or value moves. |
 
 ### Moved leaves
 
 A comparison by **MAST (maximum agreement subtree)** shows **Moved leaves N of M** in the top bar, and offers two
-colourings. **Share of each clade kept** colours each branch from blue (all of its leaves kept) to
+colourings. **Share of each subtree kept** colours each branch from blue (all of its leaves kept) to
 yellow (all moved). **Kept or moved** paints each **leaf** by whether it is in the *maximum
 agreement subtree*, the largest set of leaves both trees arrange in exactly the same way:
 
@@ -213,7 +213,7 @@ screen but paused: the panels show the build's progress, and they, the search an
 cannot be used. **Back** still works. The new one opens when it is ready, with the number before
 re-rooting beside the new one. The current comparison is kept and marked *superseded*,
 unless you tick **Replace this comparison** in the dialog. Not offered on the root or on a child
-of the root, which would give the same clades.
+of the root, which would give the same branches.
 
 ## 10. Remove a comparison
 

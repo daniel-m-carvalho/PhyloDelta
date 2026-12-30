@@ -4,7 +4,7 @@
   "version": "1",
   "kind": "python",
   "entrypoint": "phylodelta.metrics.plugins.mast.mast:compute",
-  "description": "The maximum agreement subtree (MAST) is the largest set of leaves that both trees arrange identically; every other leaf has moved. Where several sets are equally large, one is chosen by a fixed rule, so which leaves are called moved can differ from another tool's choice while their number cannot. The number of moved leaves is also an upper bound on the SPR distance: each moved leaf can be put back with one prune-and-regraft move. Computed for rooted binary trees by a table over every pair of clades, so its memory grows with the square of the tree: about 2.4 GB at 35,000 leaves. Where the server sets a memory budget for one metric (PHYLODELTA_METRIC_MEMORY), a pair whose table would not fit it is declined, and the reason gives both numbers.",
+  "description": "The maximum agreement subtree (MAST) is the largest set of leaves that both trees arrange identically; every other leaf has moved. Where several sets are equally large, one is chosen by a fixed rule, so which leaves are called moved can differ from another tool's choice while their number cannot. The number of moved leaves is also an upper bound on the SPR distance: each moved leaf can be put back with one prune-and-regraft move. Computed for rooted binary trees by a table over every pair of branches, so its memory grows with the square of the tree: about 2.4 GB at 35,000 leaves. Where the server sets a memory budget for one metric (PHYLODELTA_METRIC_MEMORY), a pair whose table would not fit it is declined, and the reason gives both numbers.",
   "reference": {
     "citation": "PhyloDelta's own implementation, following the method of Steel, M.; Warnow, T. Kaikoura tree theorems: Computing the maximum agreement subtree. Information Processing Letters 1993, 48, 77-82.",
     "doi": "10.1016/0020-0190(93)90181-8"
@@ -20,10 +20,10 @@
   "presentations": [
     {
       "name": "branches",
-      "label": "Share of each clade kept",
+      "label": "Share of each subtree kept",
       "kind": "gradient",
       "legend": ["All kept", "All moved"],
-      "description": "Branches: blue where none of the clade's leaves moved, yellow where all did"
+      "description": "Branches: blue where none of the leaves below the branch moved, yellow where all did"
     },
     {
       "name": "leaves",
@@ -70,25 +70,25 @@
         "name": "moved",
         "dtype": "float32",
         "semantics": "count",
-        "label": "Moved leaves in this clade",
+        "label": "Moved leaves below this branch",
         "render": "overlay",
-        "description": "How many of this clade's leaves are outside the agreement subtree: 1 or 0 at a leaf. Empty (NaN) where the node is not part of the compared pair, such as a leaf only one tree has."
+        "description": "How many of the leaves below this branch are outside the agreement subtree: 1 or 0 at a leaf. Empty (NaN) where the node is not part of the compared pair, such as a leaf only one tree has."
       },
       {
         "name": "similarity",
         "dtype": "float32",
         "semantics": "ratio",
-        "label": "Share of the clade's leaves in the agreement subtree",
+        "label": "Share of the leaves below this branch in the agreement subtree",
         "render": "gradient",
-        "description": "1 where every leaf of the clade is in the agreement subtree, 0 where every one moved; a leaf's own 1 or 0. Empty (NaN) where the node is not part of the compared pair."
+        "description": "1 where every leaf below this branch is in the agreement subtree, 0 where every one moved; a leaf's own 1 or 0. Empty (NaN) where the node is not part of the compared pair."
       },
       {
         "name": "corresponds",
         "dtype": "uint32",
         "semantics": "index",
-        "label": "Where the clade's kept leaves meet in the other tree",
+        "label": "Where the kept leaves below this branch meet in the other tree",
         "render": "link",
-        "description": "The other tree's node holding this clade's kept leaves: their lowest common ancestor there. A clade that keeps no leaf is linked by all of its leaves; a leaf is linked to itself."
+        "description": "The other tree's node holding the kept leaves below this branch: their lowest common ancestor there. A branch that keeps no leaf is linked by all of its leaves; a leaf is linked to itself."
       }
     ]
   }

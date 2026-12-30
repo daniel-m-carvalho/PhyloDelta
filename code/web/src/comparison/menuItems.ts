@@ -36,7 +36,7 @@ export function menuTitle(menu: PendingMenu, states: [SideState, SideState]): st
   const node = state.tree?.byStoredId.get(menu.storedId);
   const leaves = node ? state.tree?.trueLeafCountOf(node) : undefined;
   const label = (node?.metadata?.label as string) || "";
-  const named = label && label !== "_" ? label : "unnamed clade";
+  const named = label && label !== "_" ? label : "unnamed subtree";
   return leaves && leaves > 1 ? `${named} — ${leaves.toLocaleString()} leaves` : named;
 }
 
@@ -82,7 +82,7 @@ export const REROOT_COST = "Builds a new comparison and recomputes every metric"
 export function rerootRefusal(side: SideState, storedId: number): string | undefined {
   if (storedId === 0) return "This is the root: a tree is re-rooted on the branch above a node";
   if (side.tree?.parentOfStoredId.get(storedId) === 0) {
-    return "A child of the root: rooting here gives the same clades, so every metric would answer as before";
+    return "A child of the root: rooting here gives the same branches, so every metric would answer as before";
   }
   return undefined;
 }
@@ -110,7 +110,7 @@ export function buildMenu(
     const alreadyHere = here.path[here.path.length - 1] === storedId;
 
     items.push({
-      label: isWedge ? "Expand this clade" : "Focus this subtree",
+      label: isWedge ? "Expand this wedge" : "Focus this subtree",
       detail: leaves > 1 ? `${leaves.toLocaleString()} leaves — fetches a new slice` : undefined,
       disabledBecause:
         !node
@@ -133,12 +133,12 @@ export function buildMenu(
     items.push({
       label: "Find this leaf in the other tree",
       detail:
-        partner !== undefined ? `Shows its clade in ${there.treeId}` : undefined,
+        partner !== undefined ? `Shows its subtree in ${there.treeId}` : undefined,
       // Only a clade is refused outright. A leaf with no counterpart stays
       // clickable and answers when clicked: "not in the other tree" is the
       // result of asking, not a reason the question cannot be put.
       disabledBecause: !isLeaf
-        ? "Only leaves can be located exactly; a clade is matched by overlap"
+        ? "Only leaves can be located exactly; a branch is matched by overlap"
         : undefined,
       onSelect: !isLeaf
         ? undefined
