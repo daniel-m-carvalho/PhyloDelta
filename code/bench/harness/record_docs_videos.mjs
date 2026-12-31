@@ -327,7 +327,7 @@ function comparisonHelpers(page, self) {
       if (!fits.length) throw new Error("no branch point of that size on screen");
       return fits.sort((a, b) => Math.abs(a.y - mid) - Math.abs(b.y - mid))[0];
     },
-    /** The collapsed clade nearest the middle of a panel. */
+    /** The wedge nearest the middle of a panel. */
     middleWedge: async (side) => {
       const box = await self().panelBox(side);
       const mid = box.y + box.height * 0.45;
@@ -419,12 +419,12 @@ await record(browser, "03-navigate", async (h) => {
   await h.click(".ptv-reset-view");
   await h.pause(1600);
 
-  await h.caption("Triangles are collapsed clades. Right-click one → Expand this clade", 400);
+  await h.caption("Triangles are wedges, groups of leaves folded up. Right-click one → Expand this wedge", 400);
   await h.menuOnNode(await h.wedgeOfSize(0, 150, 1500), null);
   await h.pause(900);
-  await h.click(page.locator(".context-menu-item", { hasText: "Expand this clade" }));
+  await h.click(page.locator(".context-menu-item", { hasText: "Expand this wedge" }));
   await h.settle();
-  await h.caption("The panel now shows that clade alone, in more detail", 2600);
+  await h.caption("The panel now shows that subtree alone, in more detail", 2600);
 
   await h.caption("Click a node to select it, then right-click anywhere in the panel to act on it", 400);
   const branch = await h.internalOfSize(0, 10, 1000);
@@ -502,7 +502,7 @@ await record(browser, "06-view-options", async (h) => {
   await h.captionSide("left");
   h.begin();
   await h.caption("View options holds every display setting", 400);
-  await h.viewMenu("Clade sizes");
+  await h.viewMenu("Wedge sizes");
   await h.pause(1500);
   await h.caption("Branch lengths: each branch's length, where there is room", 400);
   await h.click(viewItem(page, "Branch lengths"));
@@ -515,14 +515,14 @@ await record(browser, "06-view-options", async (h) => {
   await h.click(viewItem(page, "Logarithmic").first());
   await h.settle();
   await h.pause(1800);
-  await h.caption("Colour the divergence on the clades instead of the branches", 400);
-  await h.click(viewItem(page, "Clades"));
+  await h.caption("Colour the divergence on the wedges instead of the branches", 400);
+  await h.click(viewItem(page, "Wedges"));
   await h.pause(1800);
-  await h.caption("Wedge size: logarithmic keeps small clades visible beside big ones", 400);
+  await h.caption("Wedge size: logarithmic keeps small wedges visible beside big ones", 400);
   // The second "Logarithmic": the first is the branch length scale.
   await h.click(viewItem(page, "Logarithmic").last());
   await h.pause(1800);
-  await h.caption("Navigation order: open the clades the two trees disagree on most", 400);
+  await h.caption("Navigation order: open the subtrees the two trees disagree on most", 400);
   await h.click(viewItem(page, "Most different first"));
   await h.settle();
   await h.pause(1800);
@@ -694,7 +694,7 @@ if (!ONLY || ONLY.includes("annotated")) {
       .sort((a, b) => Math.abs(leavesOf[a.storedId] - 1000) - Math.abs(leavesOf[b.storedId] - 1000))[0];
   });
   await page.mouse.click(clade.x, clade.y, { button: "right" });
-  await page.click(".context-menu-item:has-text('Expand this clade')");
+  await page.click(".context-menu-item:has-text('Expand this wedge')");
   await settled();
   const leaves = (await page.evaluate(() => window.__phylodelta.drawn(0))).filter((n) => n.leaf);
   const from = leaves[Math.floor(leaves.length / 2)];

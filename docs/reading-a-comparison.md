@@ -35,7 +35,7 @@ it for its definition.
 
 | Metric | Meaning |
 |---|---|
-| **RF** (Robinson-Foulds) | Number of branches in one tree with no identical branch in the other, counted in both directions. **0 = the trees have the same shape.** *Normalised* divides by the largest possible value: 0 identical, 1 nothing shared. Clades PhyloDelta added to make a tree binary are left out. |
+| **RF** (Robinson-Foulds) | Number of branches in one tree with no identical branch in the other, counted in both directions. **0 = the trees have the same shape.** *Normalised* divides by the largest possible value: 0 identical, 1 nothing shared. Branches PhyloDelta added to make a tree binary are left out. |
 | **Triplet** | Number of groups of three leaves that the two trees relate differently. Finer-grained than RF: it does not jump to "different" for a whole large subtree because one leaf moved. |
 
 A **yellow banner** under the top bar appears when the two trees' species were not declared, or
@@ -53,7 +53,7 @@ The colour legend sits at the bottom left of each panel.
 | **Red** branch | **Not in the other tree**: a leaf present in only this tree, so it has no counterpart to compare with. |
 | **Grey** branch | **Nothing to measure**: a single leaf always matches itself, so its score would be blue whatever the trees do. Grey says the colour has nothing to tell, rather than claim they agree. Under Triplet, branches with two leaves below them are grey too: they hold no group of three. |
 | **Dark grey** branch, keyed **Added to make the tree binary** | **Not in the file**: PhyloDelta added this node to make the tree binary, either to resolve a polytomy or to root a file whose root has three children. It carries no value. A line above the trees names each tree that has such nodes and how many, and differences inside a resolved polytomy have no meaning. Robinson-Foulds leaves these branches out of the RF in the top bar. Robinson-Foulds (TreeDiff), SPR, MAST and Triplet count them. |
-| **Black** | No comparison colour on the branches: the trees are coloured by **Nothing** or by a leaf colouring such as MAST's **Kept or moved** (**View options → Colour the trees by**), or the colour has been moved to the triangles (**Colour the divergence on: Clades**). |
+| **Black** | No comparison colour on the branches: the trees are coloured by **Nothing** or by a leaf colouring such as MAST's **Kept or moved** (**View options → Colour the trees by**), or the colour has been moved to the triangles (**Colour the divergence on: Wedges**). |
 
 How the colour is computed: for each branch, PhyloDelta finds the branch in the other tree that shares
 the most leaves with it, measured as *shared leaves ÷ leaves in either*. Identical branches score 1 and
@@ -128,7 +128,7 @@ identically, where every block but one is a move. Leaves that moved together sha
 
 | You see | It means |
 |---|---|
-| **Black triangle** | A **wedge**: a group of leaves folded up to fit the screen. Its height is in proportion to the number of leaves it holds, against the largest triangle on screen (or by log₂ of the count, under **Wedge size → Logarithmic**); hover to see the count. Right-click → **Expand this clade** to open it. |
+| **Black triangle** | A **wedge**: a group of leaves folded up to fit the screen. Its height is in proportion to the number of leaves it holds, against the largest triangle on screen (or by log₂ of the count, under **Wedge size → Logarithmic**); hover to see the count. Right-click → **Expand this wedge** to open it. |
 | **"N leaves"** beside triangles | Wedge sizes, when **View options → Wedge sizes** is on. |
 | **Small dot with a name** | A **leaf**, with its name (in the demo trees, a sequence type). Not every name is printed when they would overlap; zoom in to see more. |
 | **Light grey line to the tips** | *Phylogram only.* Branches end at their real length; the light line only carries the leaf across to the aligned column of names. It is layout, not distance. |

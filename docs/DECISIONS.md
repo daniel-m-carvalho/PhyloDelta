@@ -718,7 +718,7 @@ phangorn's, never in size. Polytomies are refused by name.
 a clade's `similarity` is the share of its leaves in the agreement subtree, its counterpart the LCA
 in the other tree of its kept leaves (of all its leaves if none is kept); a leaf is linked to itself.
 The LCA of a leaf set is the LCA of its first and last leaf in the other tree's order, so one fold up
-the tree and one vectorised LCA query give every counterpart. Presentations: "Share of each clade
+the tree and one vectorised LCA query give every counterpart. Presentations: "Share of each subtree
 kept" (branches) and "Kept or moved" (leaves). The header reads "Moved leaves 14,736 of 17,645".
 
 **Evidence.** Sizes equal phangorn's on every ladder rung it finishes and on random pairs; native and
@@ -763,7 +763,7 @@ block of every forest for agreement rather than trusting rspr.
   leaf would read as moved.
 * `corresponds`: the smallest clade of the other tree holding the clade's leaves.
 
-Presentations: "How intact each clade is" (branches) and "Largest block, moved together or moved
+Presentations: "How intact each subtree is" (branches) and "Largest block, moved together or moved
 alone" (leaves: blue, teal, yellow, and red for a leaf in one tree only).
 
 rspr is built without the Makefile's `-march=native`, which would tie the image to the build
@@ -1617,7 +1617,7 @@ blinking past five seconds must be stoppable (WCAG 2.2.2). The library's default
 The mark is also the slice's `keep`, with one lifetime: set by a jump, moved by the next, cleared by
 ×, and kept through back, reset and focusing (the server answers whether the node is inside the new
 root). Inside, the node stays drawn and marked; behind a wedge, the wedge is marked and the chip says
-"Found inside: 6555 (in this clade)"; outside the view, `markOffView` and "(outside this view)" with
+"Found inside: 6555 (in this subtree)"; outside the view, `markOffView` and "(outside this view)" with
 nothing lit. A jump that takes the mark from the other panel takes it whole: highlight, chip and pin.
 
 ### 26.3 After every redraw the mark is re-placed by stored id, or removed
@@ -1681,7 +1681,7 @@ leaves it hides. The report rasterises the same DOM overlays, so it draws the we
 
 ### 27.3 Navigation order
 
-"Largest clades first / Most different first" sets `order` (§13), written to the URL (`o=difference`)
+"Largest subtrees first / Most different first" sets `order` (§13), written to the URL (`o=difference`)
 when not the default and part of the slice cache key, since it is a different node set; the jump's
 `around` slice carries it, so a jump lands in the order the panel is drawn in.
 
