@@ -4,7 +4,7 @@
   "version": "2",
   "kind": "python",
   "entrypoint": "phylodelta.metrics.plugins.rf_python.rf:compute",
-  "description": "Robinson-Foulds distance over clades. The per-clade similarity gradient is not part of this metric: it comes from the pair's shared correspondence, and this metric's exact-match verdict is derived from it.",
+  "description": "Robinson-Foulds distance over branches. The per-branch similarity gradient is not part of this metric: it comes from the pair's shared correspondence, and this metric's exact-match verdict is derived from it.",
   "reference": {"citation": "PhyloDelta's own implementation, following the method of Branco, A.P.; Vaz, C.; Francisco, A.P. Computing RF Tree Distance over Succinct Representations. Algorithms 2024, 17, 15.", "doi": "10.3390/a17010015"},
   "capabilities": {
     "per_clade": true,
@@ -15,22 +15,22 @@
   "outputs": {
     "summary": [
       {"key": "rf", "label": "Robinson-Foulds distance",
-       "description": "Clades present in one tree but not the other, summed over both directions: the symmetric difference |C(T1)\\C(T2)| + |C(T2)\\C(T1)|. Version 2 reports the full difference; version 1 halved it, following TreeDiff, and was exactly half of what DendroPy and ETE3 return."},
+       "description": "Branches present in one tree but not the other, summed over both directions: the symmetric difference |C(T1)\\C(T2)| + |C(T2)\\C(T1)|. Version 2 reports the full difference; version 1 halved it, following TreeDiff, and was exactly half of what DendroPy and ETE3 return."},
       {"key": "rf_normalised", "label": "Normalised RF",
-       "description": "RF divided by the largest value it could take for these two trees, counting internal clusters excluding each root: 0 is identical, 1 shares no clade at all. In version 1 this divided the halved RF by the full maximum and so could never exceed 0.5."},
-      {"key": "shared_clusters", "label": "Shared clades"},
-      {"key": "clusters_left", "label": "Clades in the left tree"},
-      {"key": "clusters_right", "label": "Clades in the right tree"},
+       "description": "RF divided by the largest value it could take for these two trees, counting internal clusters excluding each root: 0 is identical, 1 shares no branch at all. In version 1 this divided the halved RF by the full maximum and so could never exceed 0.5."},
+      {"key": "shared_clusters", "label": "Shared branches"},
+      {"key": "clusters_left", "label": "Branches in the left tree"},
+      {"key": "clusters_right", "label": "Branches in the right tree"},
       {"key": "n_leaves", "label": "Leaves compared"},
-      {"key": "rf_in_files", "label": "RF without added clades",
-       "description": "Robinson-Foulds distance over the clades the two files state, leaving out those added to make a tree binary. Reported only when some were added. It does not depend on how a polytomy was resolved."},
-      {"key": "rf_in_files_normalised", "label": "Normalised RF without added clades",
+      {"key": "rf_in_files", "label": "RF without added branches",
+       "description": "Robinson-Foulds distance over the branches the two files state, leaving out those added to make a tree binary. Reported only when some were added. It does not depend on how a polytomy was resolved."},
+      {"key": "rf_in_files_normalised", "label": "Normalised RF without added branches",
        "description": "The above divided by the largest value it could take for these two trees, excluding each root."}
     ],
     "columns": [
       {"name": "exact", "dtype": "uint8", "semantics": "boolean",
-       "label": "Clade present identically", "render": "overlay",
-       "description": "Whether this clade appears in the other tree with exactly the same leaves. Binary by nature and saturating on large clades, so it suits a filter or overlay rather than a colour scale."}
+       "label": "Branch present identically", "render": "overlay",
+       "description": "Whether the same group of leaves is a branch of the other tree too. Binary by nature and saturating on large groups, so it suits a filter or overlay rather than a colour scale."}
     ]
   }
 }

@@ -20,8 +20,8 @@ from ..trees.summarise import Summariser
 Order = Literal["size", "difference"]
 
 ORDER_DESCRIPTION = (
-    "Where the budget spends its detail. `size` expands the largest clades "
-    "first — the overview. `difference` expands the clades containing the most "
+    "Where the budget spends its detail. `size` expands the largest subtrees "
+    "first — the overview. `difference` expands the subtrees containing the most "
     "disagreement first, so the user lands on the changes; it requires a "
     "comparison, since the ordering is computed from its values."
 )
@@ -77,7 +77,7 @@ Source = Literal["shared", "metric"]
 
 SOURCE_DESCRIPTION = (
     "Which correspondence colours the values and links the panels (§8.6). "
-    "`shared`: the pair's Jaccard best-corresponding clade, the same for every "
+    "`shared`: the pair's Jaccard best-corresponding node, the same for every "
     "metric. `metric`: the one `metric` declares — its own, for a metric whose "
     "GET /api/metrics entry says `correspondence: self`, else the shared one. "
     "`order=difference` ranks by the same one."
@@ -99,7 +99,7 @@ def summariser_for(
     if pair is None:
         raise errors.bad_request(
             "order_needs_comparison",
-            "order=difference ranks clades by how much disagreement they "
+            "order=difference ranks subtrees by how much disagreement they "
             "contain, so it needs a comparison.",
             "Pass compare=<pair>, or use GET /api/comparisons/{pair}/slice.",
         )

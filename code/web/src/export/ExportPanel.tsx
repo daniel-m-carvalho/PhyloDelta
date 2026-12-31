@@ -89,7 +89,7 @@ export function ExportPanel({
           />
           Include the two trees as they look now
           <span className="switch-note">
-            Captured from the current view — the same clades expanded, the same colouring.
+            Captured from the current view — the same subtrees expanded, the same colouring.
           </span>
         </label>
 

@@ -1,7 +1,7 @@
 /**
  * What the right-click menu offers.
  *
- * Built from the real slice fixture, so "this clade has 8,441 leaves" is a
+ * Built from the real slice fixture, so "this wedge has 8,441 leaves" is a
  * fact about the vibrio tree rather than something invented here.
  */
 
@@ -55,7 +55,7 @@ function actions(): SideActions & { calls: string[] } {
   };
 }
 
-/** A wedge from the real slice — a tip standing for a clade nobody expanded. */
+/** A wedge from the real slice — a tip standing for a subtree nobody expanded. */
 function aWedge(state: SideState): number {
   const id = [...state.tree!.truncated][0];
   if (id === undefined) throw new Error("no wedge in the fixture");
@@ -72,7 +72,7 @@ describe("right-clicking a node", () => {
     const menu: PendingMenu = { side: 0, at, storedId: aWedge(left) };
     const items = buildMenu(menu, [left, sideOf()], [actions(), actions()]);
 
-    const expand = by(items, "Expand this clade");
+    const expand = by(items, "Expand this wedge");
     expect(expand.disabledBecause).toBeUndefined();
     // The point of attaching the menu to the node: it can say what it will do.
     expect(expand.detail).toMatch(/leaves — fetches a new slice/);
@@ -84,7 +84,7 @@ describe("right-clicking a node", () => {
     const storedId = aWedge(left);
 
     const items = buildMenu({ side: 0, at, storedId }, [left, sideOf()], [act, actions()]);
-    by(items, "Expand this clade").onSelect!();
+    by(items, "Expand this wedge").onSelect!();
 
     expect(act.calls).toEqual([`focus:${storedId}`]);
   });
@@ -95,8 +95,8 @@ describe("right-clicking a node", () => {
     const already = sideOf({ path: [storedId], canGoBack: true });
 
     const items = buildMenu({ side: 0, at, storedId }, [already, sideOf()], [actions(), actions()]);
-    expect(by(items, "Expand this clade").disabledBecause).toMatch(/Already showing/);
-    expect(by(items, "Expand this clade").onSelect).toBeUndefined();
+    expect(by(items, "Expand this wedge").disabledBecause).toMatch(/Already showing/);
+    expect(by(items, "Expand this wedge").onSelect).toBeUndefined();
   });
 
   it("locates a LEAF in the other tree, and sends only that panel", () => {
@@ -121,7 +121,7 @@ describe("right-clicking a node", () => {
     expect(leftAct.calls).toEqual([]);
   });
 
-  it("points at the leaf's exact counterpart, not at a clade guess", () => {
+  it("points at the leaf's exact counterpart, not at a guess from overlap", () => {
     // Leaves correspond by label, so this is the same sequence type on both
     // sides, not a best-overlap guess.
     const left = sideOf();
@@ -186,8 +186,8 @@ describe("right-clicking a node", () => {
     expect(rightAct.focusWithContext).not.toHaveBeenCalled();
   });
 
-  it("refuses to locate a clade, because that match is only an approximation", () => {
-    // A clade is matched by best leaf overlap, so the "corresponding" clade may
+  it("refuses to locate a branch, because that match is only an approximation", () => {
+    // A branch is matched by best leaf overlap, so the "corresponding" one may
     // share most of its leaves or almost none. Offering the jump would present
     // a guess as a location.
     const left = sideOf();
@@ -201,9 +201,9 @@ describe("right-clicking a node", () => {
     expect(jump.onSelect).toBeUndefined();
   });
 
-  it("offers only actions on that clade", () => {
+  it("offers only actions on that wedge", () => {
     // View actions ("Expand all", navigation) belong to the view menu: under a
-    // clade, "Expand all" would read as "expand this clade", which the first
+    // wedge, "Expand all" would read as "expand this wedge", which the first
     // item already does.
     const left = sideOf();
     const labels = buildMenu(
@@ -212,11 +212,11 @@ describe("right-clicking a node", () => {
       [actions(), actions()],
     ).map((item) => item.label);
 
-    // A menu opened on a clade is about that clade and nothing else.
-    expect(labels).toEqual(["Expand this clade", "Find this leaf in the other tree"]);
+    // A menu opened on a wedge is about that wedge and nothing else.
+    expect(labels).toEqual(["Expand this wedge", "Find this leaf in the other tree"]);
   });
 
-  it("titles the menu with the clade and its size", () => {
+  it("titles the menu with the subtree and its size", () => {
     const left = sideOf();
     expect(menuTitle({ side: 0, at, storedId: aWedge(left) }, [left, sideOf()])).toMatch(
       /\d[\d,]* leaves/,
@@ -230,7 +230,7 @@ describe("right-clicking empty canvas", () => {
 
   it("offers no node actions, because there is no node", () => {
     const labels = items().map((item) => item.label);
-    expect(labels).not.toContain("Expand this clade");
+    expect(labels).not.toContain("Expand this wedge");
     expect(labels).not.toContain("Find this leaf in the other tree");
     expect(labels).toContain("Expand all");
     expect(labels).toContain("Collapse all");

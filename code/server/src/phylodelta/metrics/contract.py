@@ -550,7 +550,7 @@ def _presentations_from(
         # A leaf always matches itself: its branch says nothing, and is grey.
         return (Presentation(
             name="divergence", label="Divergence", kind="gradient", min_leaves=2,
-            description="Branches: blue where the clade also exists in the other tree, yellow where its leaves are scattered, grey on a leaf",
+            description="Branches: blue where the same group of leaves is a branch of the other tree too, yellow where they are scattered there, grey on a leaf",
         ),)
     if not isinstance(declared, list) or not declared:
         raise ValueError(f"metric {metric!r}: 'presentations' must be a non-empty list")

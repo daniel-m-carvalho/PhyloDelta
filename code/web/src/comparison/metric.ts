@@ -42,7 +42,7 @@ const DIVERGENCE: Presentation = {
   label: "Divergence",
   kind: "gradient",
   description:
-    "Branches: blue where the clade also exists in the other tree, yellow where its leaves are scattered, grey on a leaf",
+    "Branches: blue where the same group of leaves is a branch of the other tree too, yellow where they are scattered there, grey on a leaf",
   column: "",
   categories: [],
   // A leaf always matches itself: its branch says nothing.
@@ -99,8 +99,8 @@ export function headline(
     return {
       label: "RF",
       title:
-        "Robinson-Foulds distance: clades in one tree but not the other, counted in both " +
-        "directions. Clades added to make a tree binary are left out; with them it is " +
+        "Robinson-Foulds distance: branches in one tree but not the other, counted in both " +
+        "directions. Branches added to make a tree binary are left out; with them it is " +
         `${Number(scalars.rf).toLocaleString()}.`,
       value: Number(scalars.rf_in_files),
       normalised:
@@ -117,7 +117,7 @@ export function headline(
       // The normalised figure is a fraction of the maximum for these two trees,
       // so 1 means no clade in common.
       title:
-        "Robinson-Foulds distance: clades in one tree but not the other, " +
+        "Robinson-Foulds distance: branches in one tree but not the other, " +
         "counted in both directions",
       value: Number(scalars.rf),
       normalised: scalars.rf_normalised !== undefined ? Number(scalars.rf_normalised) : undefined,

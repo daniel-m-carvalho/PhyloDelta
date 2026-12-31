@@ -23,11 +23,11 @@
   "presentations": [
     {
       "name": "branches",
-      "label": "How intact each clade is",
+      "label": "How intact each subtree is",
       "kind": "gradient",
       "min_leaves": 2,
       "legend": ["Intact", "Fragmented"],
-      "description": "Branches: blue where the clade moved as one piece, yellow where it broke apart, grey on a leaf"
+      "description": "Branches: blue where the subtree moved as one piece, yellow where it broke apart, grey on a leaf"
     },
     {
       "name": "leaves",
@@ -87,39 +87,39 @@
         "name": "moved",
         "dtype": "float32",
         "semantics": "count",
-        "label": "Leaves of this clade outside the largest block",
+        "label": "Leaves below this branch outside the largest block",
         "render": "overlay",
-        "description": "How many of the clade's leaves are in a block other than the agreement forest's largest: 1 or 0 at a leaf. Empty (NaN) outside the compared pair."
+        "description": "How many of the leaves below this branch are in a block other than the agreement forest's largest: 1 or 0 at a leaf. Empty (NaN) outside the compared pair."
       },
       {
         "name": "grouped",
         "dtype": "float32",
         "semantics": "count",
-        "label": "Leaves of this clade moved with others",
+        "label": "Leaves below this branch moved with others",
         "render": "overlay",
-        "description": "How many of the clade's leaves are in a moved block of two or more leaves: 1 or 0 at a leaf. Empty (NaN) outside the compared pair."
+        "description": "How many of the leaves below this branch are in a moved block of two or more leaves: 1 or 0 at a leaf. Empty (NaN) outside the compared pair."
       },
       {
         "name": "alone",
         "dtype": "float32",
         "semantics": "count",
-        "label": "Leaves of this clade moved alone",
+        "label": "Leaves below this branch moved alone",
         "render": "overlay",
-        "description": "How many of the clade's leaves are moved blocks of one leaf: 1 or 0 at a leaf. With the column before, they add up to the moved leaves. Empty (NaN) outside the compared pair."
+        "description": "How many of the leaves below this branch are moved blocks of one leaf: 1 or 0 at a leaf. With the column before, they add up to the moved leaves. Empty (NaN) outside the compared pair."
       },
       {
         "name": "similarity",
         "dtype": "float32",
         "semantics": "ratio",
-        "label": "How intact the clade is",
+        "label": "How intact the subtree is",
         "render": "gradient",
-        "description": "1 - (pieces - 1) / (leaves - 1), where pieces is how many forest blocks the clade's leaves fall into; a leaf is 1."
+        "description": "1 - (pieces - 1) / (leaves - 1), where pieces is how many forest blocks the leaves below this branch fall into; a leaf is 1."
       },
       {
         "name": "corresponds",
         "dtype": "uint32",
         "semantics": "index",
-        "label": "The smallest clade of the other tree holding this clade's leaves",
+        "label": "The smallest subtree of the other tree holding these leaves",
         "render": "link",
         "description": "A leaf is linked to itself."
       }

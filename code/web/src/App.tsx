@@ -431,9 +431,9 @@ export function App() {
               },
               {
                 key: "clades",
-                label: "Clade sizes",
+                label: "Wedge sizes",
                 checked: options.cladeSizes,
-                note: "Label every collapsed clade with its leaf count",
+                note: "Label every wedge with its leaf count",
               },
               {
                 key: "lengths",
@@ -483,9 +483,9 @@ export function App() {
               // server, so switching fetches new slices.
               {
                 key: "order:size",
-                label: "Largest clades first",
+                label: "Largest subtrees first",
                 checked: options.order !== "difference",
-                note: "Detail goes to the biggest clades",
+                note: "Detail goes to the biggest subtrees",
                 group: "order",
                 heading: "Navigation order",
               },
@@ -509,7 +509,7 @@ export function App() {
                 key: "wedges:log",
                 label: "Logarithmic",
                 checked: options.wedges === "log",
-                note: "Height by log2 of the leaves hidden: small clades stay visible",
+                note: "Height by log2 of the leaves hidden: small subtrees stay visible",
                 group: "wedges",
               },
               {

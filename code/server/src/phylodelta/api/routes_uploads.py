@@ -142,7 +142,7 @@ def upload_comparison(
             "Which comparison metrics to compute, comma-separated. Defaults to "
             "`rf`. GET /api/v1/metrics lists what this server has and which are "
             "available. Several cost little more than one: the reconciliation "
-            "and the clade correspondence are done once per pair and every "
+            "and the node correspondence are done once per pair and every "
             "metric runs against them."
         ),
         examples=["rf", "rf,triplet"],

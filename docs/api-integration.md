@@ -73,7 +73,7 @@ curl $BASE/me
 | **Tree id** | e.g. `vibrio-upgma` (demo trees) or an opaque id (uploaded trees). |
 | **Pair / comparison id** | The two tree ids joined by `__`, e.g. `vibrio-nj__vibrio-upgma`. |
 | **Node id** | An integer: the node's position in a pre-order walk of the stored tree. The root is `0`. The same id addresses a node in every endpoint. |
-| **Slice** | A part of a tree reduced to at most `budget` tips. Groups that do not fit become **wedges**: one tip standing for a whole clade (`truncated: true`, `true_leaf_count` = how many leaves it hides). |
+| **Slice** | A part of a tree reduced to at most `budget` tips. Groups that do not fit become **wedges**: one tip standing for a whole subtree (`truncated: true`, `true_leaf_count` = how many leaves it hides). |
 | **Positional arrays** | Slice nodes come as parallel arrays: entry *k* of every array describes the same node. Comparison values are aligned the same way, so no join is needed. |
 | **`null`** | Means "no counterpart / no value", never "zero". Draw it as its own thing. |
 
@@ -142,7 +142,7 @@ curl -X POST $BASE/comparisons/$ID/resolve-polytomies
 Any other comparison is refused with **409** `nothing_to_resolve`. Each polytomy's children are
 paired in file order, round by round, under zero-length branches: differences inside a polytomy are
 then arbitrary, and `rf`, SPR, MAST and triplet distances are inflated by them. The RF summary then
-also has `rf_in_files` (and `rf_in_files_normalised`), which leaves the added clades out and is the
+also has `rf_in_files` (and `rf_in_files_normalised`), which leaves the added branches out and is the
 number the web app shows. The tree records
 `polytomies`, `largest_polytomy` and `added_nodes`, and a slice marks every node that is not in the
 file in `added`, which the web app draws grey.
@@ -223,25 +223,25 @@ curl "$BASE/trees/vibrio-upgma/slice?budget=4&compare=vibrio-nj__vibrio-upgma&me
 | Parameter | |
 |---|---|
 | `budget` | Maximum tips to return (1–50,000). Size it to the screen: the web app uses about one tip per 14 pixels of panel height. |
-| `root` | Node id to start from (default: the tree's root). Use it to open a clade. |
+| `root` | Node id to start from (default: the tree's root). Use it to open a subtree. |
 | `compare`, `metric` | Pair id and metric: adds the aligned `comparison` block. |
 | `keep` | A node that must be drawn as itself, not folded into a wedge. `kept` in the response says where it ended up: the node itself (`exact: true`), or the wedge holding it (`exact: false`) when the budget is too small to reach it. |
 | `around`, `min_leaves` | Instead of `root`/`keep`: show this node *in context*, rooted at its nearest ancestor with at least `min_leaves` leaves (default 20), with the node kept. The chosen root comes back as `root`. One request for a "jump to this leaf". |
-| `order` | `size` (default) or `difference`: which clades get the budget first. |
+| `order` | `size` (default) or `difference`: which subtrees get the budget first. |
 
 Reading the arrays:
 
 - `parent` is an index into the same arrays (`-1` for the slice root), not a node id.
 - A node with `truncated: true` is a wedge; `true_leaf_count` says how many leaves it stands for.
 - `similarity` is how well each node matches its best counterpart in the other tree (1.0 = identical
-  clade). It is what the web app colours by (divergence = 1 − similarity). `null` means no
+  branch). It is what the web app colours by (divergence = 1 − similarity). `null` means no
   counterpart.
 - `corresponds` is that counterpart's node id in the other tree. `exact` is `true` when the
   counterpart has exactly the same leaves.
 
 ## 7. Navigate, search and jump
 
-**Open a clade:** request a slice with `root=<node id>`. **Go back:** request the previous root.
+**Open a subtree:** request a slice with `root=<node id>`. **Go back:** request the previous root.
 
 **Search by name** (one tree at a time; exact match first, then names that start with the query):
 
@@ -307,7 +307,7 @@ reports, and `reference`, which says where its implementation comes from:
 ```
 
 Each also has `correspondence`: what colours the trees and links the two panels. `jaccard` is the
-pair's shared best-matching-clade search, the same for every metric. `self` means the metric pairs
+pair's shared best-matching-node search, the same for every metric. `self` means the metric pairs
 the trees itself — `mast` does, by its agreement subtree — and its `similarity` column in `outputs`
 says what the score means. To get those values in a slice, add `correspondence=metric` along with
 `metric`:
@@ -379,7 +379,7 @@ curl -X POST $BASE/comparisons/$ID/reroot -H 'Content-Type: application/json' \
 ```
 
 - The request roots `side`'s tree on the branch above `node` (a stored id), at its midpoint. Not
-  the root, and not a child of the root, which gives the same clades: both are refused at once,
+  the root, and not a child of the root, which gives the same branches: both are refused at once,
   `reroot_refused`. The re-root itself happens in the build, so a tree that would become deeper
   than 65,535 levels comes back as a failed build, its status's `error` saying so.
 - `replace: true` deletes the original once the new comparison is ready. Without it the original
