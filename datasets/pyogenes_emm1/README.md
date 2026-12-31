@@ -39,9 +39,12 @@ reconciliation is needed: PhyloDelta compares all 265.
 ## Trying it
 
 These are **not** demo species, so `phylodelta build-all` ignores this folder
-(see `server/src/phylodelta/catalogue.py`); the pair is meant to be uploaded.
+(see `code/server/src/phylodelta/catalogue.py`); the pair is meant to be uploaded.
 In the web app, upload `emm1-fasttree.nwk` and `emm1-upgma.nwk` with
-`emm1-lineages.tsv` as the isolate data, and choose the metrics.
+`emm1-lineages.tsv` as the isolate data, and choose `FILE` under **Column with
+the leaf names**: the table has no `ST` column, so nothing is chosen for you.
+Then choose a metric. A comparison is made by one metric, so upload the pair
+again for each of the others.
 
 The upload is refused the first time, because the FastTree tree is not binary,
 and reports what it found: 9 polytomies, the largest with 42 children. Ask for
